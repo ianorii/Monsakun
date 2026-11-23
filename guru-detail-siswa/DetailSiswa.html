@@ -1,0 +1,467 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monsakun — Detail Siswa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="be9e75b69e56fd8b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#2E170D',
+        'paper': '#FFFDF6',
+        'lemon': '#FFEC35',
+        'lima': '#8ED12F',
+        'jeruk': '#FF8A1F',
+        'ceri': '#E02F4B',
+        'beri': '#FF86AE',
+        'kola': '#C98B5E',
+        'primary': '#686000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEC35',
+        'on-primary-container': '#2E170D',
+        'secondary': '#416900',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D3FF98',
+        'on-secondary-container': '#102000',
+        'tertiary': '#944A00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFE4D4',
+        'on-tertiary-container': '#301400',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'surface': '#FFFDF6',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1D5',
+        'surface-container': '#EFE7C8',
+        'surface-container-high': '#E9E3C7',
+        'on-surface': '#2E170D',
+        'on-surface-variant': '#5D4034',
+        'outline': '#2E170D',
+        'outline-variant': '#CDC7AC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Baloo 2"', 'sans-serif'],
+        'headline': ['"Baloo 2"', 'sans-serif'],
+        'title': ['"Baloo 2"', 'sans-serif'],
+        'body': ['"Lexend"', 'sans-serif'],
+        'label': ['"Lexend"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '800' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'stage-shift': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'stage-shift': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease',
+        'stage-shift': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Lexend:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .sticker-card {
+      border: 3px solid #2E170D;
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn {
+      border: 3px solid #2E170D;
+      box-shadow: 0 6px 0 #2E170D;
+    }
+    .sticker-btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    .sticker-btn-sm {
+      border: 3px solid #2E170D;
+      box-shadow: 0 3px 0 #2E170D;
+    }
+    .sticker-btn-sm:hover {
+      transform: translateY(1px);
+      box-shadow: 0 2px 0 #2E170D;
+    }
+    .sticker-btn-sm:active {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    .dash-bg {
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFF7D6 55%, #FFEFA8 100%);
+    }
+    .sidebar-grad {
+      background: linear-gradient(180deg, #FFF36D 0%, #FFEC35 62%, #FFC94D 100%);
+    }
+  </style>
+</head>
+<body class="dash-bg text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Navigasi Guru (identik dengan Dasbor Guru & Daftar Siswa) -->
+    <aside class="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-0 lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <a href="../monsakun-hero/MonsakunHero.html" class="sticker-btn-sm inline-flex items-center rounded-full bg-surface-container-lowest px-3.5 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+            <span class="font-display text-title-lg text-ink tracking-tight">Monsakun</span>
+          </a>
+          <span class="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-3 py-0.5 font-label text-body-md">
+            Guru
+          </span>
+        </div>
+
+        <!-- Pilih Kelas -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="class-select" class="font-label text-body-md font-semibold text-on-primary-container">Kelas aktif</label>
+          <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 focus:ring-0 focus:border-ink">
+            <option value="2A" selected>Kelas 2A · 28 siswa</option>
+            <option value="2B">Kelas 2B · 26 siswa</option>
+            <option value="3A">Kelas 3A · 30 siswa</option>
+          </select>
+        </div>
+
+        <!-- Menu Utama -->
+        <nav aria-label="Navigasi Dasbor Guru" class="flex flex-row lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../guru-dashboard/GuruDashboard.html" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span>Ringkasan kelas</span>
+          </a>
+          <a href="../guru-daftar-siswa/DaftarSiswa.html" aria-current="page" class="sticker-btn-sm flex items-center justify-between gap-gutter-sm rounded-full bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+              <span>Daftar siswa</span>
+            </span>
+            <span class="inline-flex items-center justify-center rounded-full bg-error text-on-error border-2 border-ink px-2 py-0.5 font-label text-body-md tabular-nums">4</span>
+          </a>
+          <a href="../guru-susun-soal/WorkpageSusunSoal.html" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
+            <span>Paket soal cerita</span>
+          </a>
+          <a href="../guru-dashboard/GuruDashboard.html#laporan-mingguan" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span>Laporan mingguan</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Profil Guru -->
+      <div class="hidden lg:flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
+        <div class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">RS</div>
+        <div class="min-w-0">
+          <p class="font-title text-title-md text-on-surface truncate">Ibu Ratna Sari</p>
+          <p class="font-body text-body-md text-on-surface-variant truncate">SDN Menteng 03</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 p-gutter-lg lg:p-page-margin max-w-[1280px] mx-auto w-full flex flex-col gap-gutter-xl">
+
+      <!-- Contextual Back Header + Identitas Siswa -->
+      <header class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <a href="../guru-daftar-siswa/DaftarSiswa.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-4 py-2 font-label text-body-md font-semibold transition-transform duration-press">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Kembali ke Daftar Siswa</span>
+          </a>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <label for="student-switcher" class="font-label text-body-md font-semibold text-on-surface-variant">Pilih siswa:</label>
+            <select id="student-switcher" class="rounded-full bg-surface-container-lowest border-2 border-ink px-4 py-1.5 font-label text-body-md font-semibold text-on-surface focus:ring-0 focus:border-ink">
+              <option value="2024004" selected>Bima Santoso</option>
+              <option value="2024001">Siti Nurhaliza</option>
+              <option value="2024002">Raka Pratama</option>
+              <option value="2024003">Dimas Wijaya</option>
+              <option value="2024005">Fajar Hidayat</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kartu Identitas Siswa -->
+        <div class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span id="detail-avatar" class="w-16 h-16 rounded-full bg-error-container border-[3px] border-ink flex items-center justify-center font-display text-headline-md text-ink shrink-0">BS</span>
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 id="detail-name" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Bima Santoso</h1>
+                <span id="detail-status-pill" class="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+                  <span>Perlu Bantuan</span>
+                </span>
+              </div>
+              <p id="detail-meta" class="font-body text-body-lg text-on-surface-variant">NIS 2024004 · Kelas 2A · SDN Menteng 03</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <button id="send-practice-btn" type="button" class="sticker-btn inline-flex items-center gap-2 rounded-full bg-primary-container text-on-primary-container font-label text-body-lg font-semibold px-gutter-lg py-2.5 cursor-pointer transition-transform duration-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+              <span id="send-practice-label">Kirim paket latihan</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3 Kartu Ringkasan Siswa -->
+      <section aria-label="Ringkasan belajar siswa" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <h2 class="font-title text-title-lg text-on-surface">Akurasi keseluruhan</h2>
+          <p id="metric-acc" class="font-display text-display-lg text-on-surface tabular-nums">58%</p>
+          <p id="metric-done" class="font-body text-body-md text-on-surface-variant tabular-nums">7 / 15 soal selesai minggu ini</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <h2 class="font-title text-title-lg text-on-surface">Rata-rata percobaan</h2>
+          <p id="metric-tries" class="font-display text-display-lg text-on-surface tabular-nums">2,4x</p>
+          <p class="font-body text-body-md text-on-surface-variant">percobaan per soal cerita</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <h2 class="font-title text-title-lg text-on-surface">Kendala utama</h2>
+          <p id="metric-issue" class="font-headline text-headline-md text-error">Pola selisih</p>
+          <p id="metric-issue-sub" class="font-body text-body-md text-on-surface-variant">Sering menukar urutan kartu 1 &amp; 2</p>
+        </article>
+      </section>
+
+      <!-- Baris Tengah: Analisis Miskonsepsi + Susunan Kartu Terakhir -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+        <!-- Kiri: Analisis Miskonsepsi (5 kolom) -->
+        <article class="lg:col-span-5 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface">Pola kesalahan</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Jenis kekeliruan saat menyusun 3 kartu cerita</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">Arah hubungan terbalik</span>
+                <span class="font-label text-body-md font-semibold text-error tabular-nums">2 kali</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
+                <div class="h-full bg-error" style="width: 66%;"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">Urutan kartu tertukar</span>
+                <span class="font-label text-body-md font-semibold text-on-surface tabular-nums">1 kali</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
+                <div class="h-full bg-jeruk" style="width: 33%;"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">Tokoh cerita salah</span>
+                <span class="font-label text-body-md font-semibold text-on-surface-variant tabular-nums">0 kali</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
+                <div class="h-full bg-lima" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kanan: Susunan Kartu Terakhir (7 kolom) -->
+        <article class="lg:col-span-7 sticker-card bg-surface-container-low rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface">Susunan kartu terakhir</h2>
+              <p class="font-body text-body-md text-on-surface-variant">Paket #4 · Soal 10 − 3 = ?</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Salah: arah hubungan terbalik</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+            <div class="bg-surface-container-lowest border-2 border-ink rounded-lg p-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Slot 1 · Awal cerita</span>
+              <p class="font-body text-body-lg text-on-surface font-medium">Budi punya 10 apel.</p>
+            </div>
+            <div class="bg-error-container border-2 border-ink rounded-lg p-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-error-container">Slot 2 · Perlu diperbaiki</span>
+              <p class="font-body text-body-lg text-on-error-container font-medium">Budi membeli 3 apel lagi.</p>
+            </div>
+            <div class="bg-surface-container-lowest border-2 border-ink rounded-lg p-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Slot 3 · Pertanyaan</span>
+              <p class="font-body text-body-lg text-on-surface font-medium">Berapa apel Budi sekarang?</p>
+            </div>
+          </div>
+
+          <p id="detail-note" class="font-body text-body-md text-on-surface bg-surface-container-lowest border-2 border-ink rounded-lg px-3.5 py-2.5">
+            <strong class="text-on-surface">Catatan guru:</strong> Sering menukar urutan kartu kalimat 1 dan kalimat 2 pada soal &#34;? − 3 = 5&#34; serta memilih kartu penjumlahan pada soal pengurangan.
+          </p>
+        </article>
+      </section>
+
+      <!-- Riwayat Pengerjaan Soal -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Riwayat pengerjaan terbaru</h2>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="sticker-card bg-surface-container-lowest rounded-xl overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead class="bg-surface-container-low border-b-[3px] border-ink">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Waktu</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Paket &amp; Soal</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Pola cerita</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Percobaan</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Hasil</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant text-body-lg">
+              <tr>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">Hari ini, 08:42</td>
+                <td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">Paket #4 · 10 − 3 = ?</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface">Pengurangan diambil</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">2 kali</td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+                    <span>Perlu Ulasan</span>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">Hari ini, 08:36</td>
+                <td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">Paket #4 · ? − 3 = 5</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface">Perbandingan selisih</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">3 kali</td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+                    <span>Perlu Ulasan</span>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">Kemarin, 10:15</td>
+                <td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">Paket #3 · 5 + 4 = ?</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface">Penjumlahan gabung</td>
+                <td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">1 kali</td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-secondary-container text-on-secondary-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+                    <span>Tepat</span>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var data = {
+        '2024004': { name: 'Bima Santoso', initials: 'BS', bg: 'bg-error-container', status: 'Perlu Bantuan', pill: 'bg-error-container text-on-error-container', icon: 'warning', acc: '58%', done: '7 / 15 soal selesai minggu ini', tries: '2,4x', issue: 'Pola selisih', sub: 'Sering menukar urutan kartu 1 & 2', note: 'Sering menukar urutan kartu kalimat 1 dan kalimat 2 pada soal "? − 3 = 5" serta memilih kartu penjumlahan pada soal pengurangan.' },
+        '2024001': { name: 'Siti Nurhaliza', initials: 'SN', bg: 'bg-lima', status: 'Tuntas', pill: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle', acc: '96%', done: '15 / 15 soal selesai minggu ini', tries: '1,1x', issue: 'Tidak ada', sub: 'Semua pola tuntas di percobaan pertama', note: 'Aktif berlatih setiap hari. Semua pola penjumlahan dan pengurangan tuntas.' },
+        '2024002': { name: 'Raka Pratama', initials: 'RP', bg: 'bg-lemon', status: 'Tuntas', pill: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle', acc: '91%', done: '14 / 15 soal selesai minggu ini', tries: '1,2x', issue: 'Pengurangan', sub: 'Hanya 1 kali mengulang di soal bertingkat', note: 'Sangat teliti menyusun kartu awal dan kartu perubahan.' },
+        '2024003': { name: 'Dimas Wijaya', initials: 'DW', bg: 'bg-jeruk', status: 'Berlatih', pill: 'bg-tertiary-container text-on-tertiary-container', icon: 'schedule', acc: '76%', done: '11 / 15 soal selesai minggu ini', tries: '1,6x', issue: 'Kalimat tanya', sub: 'Perlu ketelitian membaca kartu ke-3', note: 'Sedang menyelesaikan Paket #4 bagian perbandingan selisih.' },
+        '2024005': { name: 'Fajar Hidayat', initials: 'FH', bg: 'bg-error-container', status: 'Perlu Bantuan', pill: 'bg-error-container text-on-error-container', icon: 'warning', acc: '54%', done: '6 / 15 soal selesai minggu ini', tries: '2,6x', issue: 'Kartu ke-3', sub: 'Butuh pendampingan membaca pertanyaan', note: 'Membutuhkan pendampingan membaca kalimat tanya pada kartu ke-3.' }
+      };
+
+      var switcher = document.getElementById('student-switcher');
+
+      function applyStudent(nis) {
+        var s = data[nis] || data['2024004'];
+        document.getElementById('detail-name').textContent = s.name;
+        document.getElementById('detail-meta').textContent = 'NIS ' + nis + ' · Kelas 2A · SDN Menteng 03';
+        var av = document.getElementById('detail-avatar');
+        av.textContent = s.initials;
+        av.className = 'w-16 h-16 rounded-full border-[3px] border-ink flex items-center justify-center font-display text-headline-md text-ink shrink-0 ' + s.bg;
+
+        var pill = document.getElementById('detail-status-pill');
+        pill.className = 'inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold ' + s.pill;
+        pill.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + s.icon + '</span><span>' + s.status + '</span>';
+
+        document.getElementById('metric-acc').textContent = s.acc;
+        document.getElementById('metric-done').textContent = s.done;
+        document.getElementById('metric-tries').textContent = s.tries;
+        document.getElementById('metric-issue').textContent = s.issue;
+        document.getElementById('metric-issue-sub').textContent = s.sub;
+        document.getElementById('detail-note').innerHTML = '<strong class="text-on-surface">Catatan guru:</strong> ' + s.note;
+        if (data[nis]) switcher.value = nis;
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var initialNis = params.get('nis');
+      if (initialNis && data[initialNis]) {
+        applyStudent(initialNis);
+      }
+
+      switcher.addEventListener('change', function (e) {
+        applyStudent(e.target.value);
+      });
+
+      document.getElementById('send-practice-btn').addEventListener('click', function () {
+        var lbl = document.getElementById('send-practice-label');
+        lbl.textContent = 'Paket latihan terkirim!';
+        setTimeout(function () { lbl.textContent = 'Kirim paket latihan'; }, 2200);
+      });
+    })();
+  </script>
+
+
+</body></html>

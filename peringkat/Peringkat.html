@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monsakun — Peringkat Kelas</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="be9e75b69e56fd8b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#2E170D',
+        'paper': '#FFFDF6',
+        'lemon': '#FFEC35',
+        'lima': '#8ED12F',
+        'jeruk': '#FF8A1F',
+        'ceri': '#E02F4B',
+        'beri': '#FF86AE',
+        'kola': '#C98B5E',
+        'primary': '#686000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEC35',
+        'on-primary-container': '#2E170D',
+        'secondary': '#416900',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D3FF98',
+        'on-secondary-container': '#102000',
+        'tertiary': '#944A00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFE4D4',
+        'on-tertiary-container': '#301400',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'surface': '#FFFDF6',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1D5',
+        'surface-container': '#EFE7C8',
+        'surface-container-high': '#E9E3C7',
+        'on-surface': '#2E170D',
+        'on-surface-variant': '#5D4034',
+        'outline': '#2E170D',
+        'outline-variant': '#CDC7AC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Baloo 2"', 'sans-serif'],
+        'headline': ['"Baloo 2"', 'sans-serif'],
+        'title': ['"Baloo 2"', 'sans-serif'],
+        'body': ['"Lexend"', 'sans-serif'],
+        'label': ['"Lexend"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '800' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'stage-shift': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'stage-shift': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease',
+        'stage-shift': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Lexend:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .stage-bg {
+      background:
+        radial-gradient(50% 45% at 12% 15%, rgba(255, 255, 255, 0.4), transparent 70%),
+        radial-gradient(45% 45% at 88% 85%, rgba(142, 209, 47, 0.28), transparent 70%),
+        linear-gradient(145deg, #FFF36D 0%, #FFEC35 55%, #FFB74D 100%);
+    }
+    .sticker-card {
+      border: 3px solid #2E170D;
+      box-shadow: 0 5px 0 #2E170D;
+    }
+    .sticker-btn {
+      border: 3px solid #2E170D;
+      box-shadow: 0 6px 0 #2E170D;
+    }
+    .sticker-btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    .sticker-btn-sm {
+      border: 3px solid #2E170D;
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn-sm:hover {
+      transform: translateY(1px);
+      box-shadow: 0 3px 0 #2E170D;
+    }
+    .sticker-btn-sm:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-primary-container text-on-surface font-body antialiased">
+
+  <div class="stage-bg min-h-screen flex flex-col justify-between p-gutter-lg lg:p-page-margin gap-gutter-xl">
+
+    <!-- Top Nav -->
+    <header class="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-gutter-md">
+      <a href="../monsakun-hero/MonsakunHero.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-on-surface px-4 py-2 font-label text-label-md transition-transform duration-press">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Beranda</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../story-puzzle/StoryPuzzle.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-5 py-2 font-label text-label-md transition-transform duration-press">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-md">Main untuk naik peringkat</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Leaderboard -->
+    <main class="max-w-5xl mx-auto w-full flex flex-col gap-gutter-xl my-auto">
+
+      <!-- Title & Class Filter -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <img src="../images/teman_monsa_juara.png" alt class="hidden sm:block w-24 h-24 rounded-xl border-[3px] border-ink object-cover bg-surface-container-lowest shrink-0" data-stitch-original-src="ec55c1f389f92e8d===../../images/teman_monsa_juara.jpg">
+          <div class="flex flex-col gap-1">
+            <span class="inline-flex items-center self-start rounded-full bg-surface-container-lowest border-2 border-ink px-3 py-0.5 font-label text-label-sm text-ink">
+              Pekan ini · SDN Menteng 03
+            </span>
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-ink text-balance" data-design-text-token="display-lg">
+              Peringkat Penyusun Cerita
+            </h1>
+            <p class="font-body text-body-lg text-ink" data-design-text-token="body-lg">
+              Yeay! Kumpulkan poin dari setiap kartu cerita yang tersusun tepat.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0" role="group" aria-label="Pilih kelas">
+          <button type="button" data-class="2A" aria-pressed="true" class="class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 font-label text-label-md cursor-pointer">Kelas 2A</button>
+          <button type="button" data-class="2B" aria-pressed="false" class="class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 font-label text-label-md cursor-pointer">Kelas 2B</button>
+          <button type="button" data-class="3A" aria-pressed="false" class="class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 font-label text-label-md cursor-pointer">Kelas 3A</button>
+        </div>
+      </section>
+
+      <!-- Podium Top 3 -->
+      <section aria-label="Tiga besar minggu ini" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-end">
+        <!-- Juara 2 -->
+        <article class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col items-center text-center gap-gutter-sm order-2 md:order-1">
+          <span class="w-10 h-10 rounded-full bg-surface-container-low border-2 border-ink flex items-center justify-center font-display text-title-lg text-ink">2</span>
+          <div class="w-14 h-14 rounded-full bg-beri border-[3px] border-ink flex items-center justify-center font-display text-headline-md text-ink">RP</div>
+          <div>
+            <h2 id="p2-name" class="font-title text-title-lg text-on-surface">Raka Pratama</h2>
+            <p id="p2-meta" class="font-body text-body-md text-on-surface-variant tabular-nums">14 soal · 91% akurasi</p>
+          </div>
+          <span id="p2-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-3.5 py-1 font-label text-label-md text-ink tabular-nums">280 poin</span>
+        </article>
+
+        <!-- Juara 1 -->
+        <article class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-xl md:pb-12 flex flex-col items-center text-center gap-gutter-sm order-1 md:order-2">
+          <span class="inline-flex items-center gap-1 rounded-full bg-lima border-2 border-ink px-3 py-0.5 font-label text-label-sm text-ink">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">emoji_events</span>
+            Juara 1
+          </span>
+          <div class="w-16 h-16 rounded-full bg-lima border-[3px] border-ink flex items-center justify-center font-display text-headline-md text-ink">SN</div>
+          <div>
+            <h2 id="p1-name" class="font-headline text-headline-md text-on-surface">Siti Nurhaliza</h2>
+            <p id="p1-meta" class="font-body text-body-md text-on-surface-variant tabular-nums">15 soal · 96% akurasi</p>
+          </div>
+          <span id="p1-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-4 py-1 font-label text-label-lg text-ink tabular-nums">320 poin</span>
+        </article>
+
+        <!-- Juara 3 -->
+        <article class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col items-center text-center gap-gutter-sm order-3">
+          <span class="w-10 h-10 rounded-full bg-surface-container-low border-2 border-ink flex items-center justify-center font-display text-title-lg text-ink">3</span>
+          <div class="w-14 h-14 rounded-full bg-jeruk border-[3px] border-ink flex items-center justify-center font-display text-headline-md text-ink">NP</div>
+          <div>
+            <h2 id="p3-name" class="font-title text-title-lg text-on-surface">Nadia Putri</h2>
+            <p id="p3-meta" class="font-body text-body-md text-on-surface-variant tabular-nums">15 soal · 89% akurasi</p>
+          </div>
+          <span id="p3-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-3.5 py-1 font-label text-label-md text-ink tabular-nums">265 poin</span>
+        </article>
+      </section>
+
+      <!-- Full Leaderboard Table -->
+      <section aria-label="Daftar peringkat lengkap" class="sticker-card bg-surface-container-lowest rounded-xl overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[600px]">
+          <thead class="bg-surface-container-low border-b-[3px] border-ink">
+            <tr>
+              <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
+              <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
+              <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Cerita tuntas</th>
+              <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
+              <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Total poin</th>
+            </tr>
+          </thead>
+          <tbody id="rank-tbody" class="divide-y divide-outline-variant">
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+
+    <footer class="max-w-5xl mx-auto w-full flex items-center justify-between font-body text-body-md text-ink">
+      <span>Poin diperbarui otomatis setiap kali kamu menyelesaikan 3 kartu cerita.</span>
+      <a href="../guru-dashboard/GuruDashboard.html" class="font-label text-label-md underline underline-offset-4">Dasbor Guru</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var dataByClass = {
+        '2A': [
+          { rank: 1, name: 'Siti Nurhaliza', initials: 'SN', done: '15 soal', acc: '96%', pts: '320 poin' },
+          { rank: 2, name: 'Raka Pratama', initials: 'RP', done: '14 soal', acc: '91%', pts: '280 poin' },
+          { rank: 3, name: 'Nadia Putri', initials: 'NP', done: '15 soal', acc: '89%', pts: '265 poin' },
+          { rank: 4, name: 'Dimas Wijaya', initials: 'DW', done: '11 soal', acc: '76%', pts: '210 poin' },
+          { rank: 5, name: 'Ayu Lestari', initials: 'AL', done: '10 soal', acc: '74%', pts: '195 poin' },
+          { rank: 6, name: 'Bima Santoso', initials: 'BS', done: '7 soal', acc: '58%', pts: '140 poin' }
+        ],
+        '2B': [
+          { rank: 1, name: 'Tari Wulandari', initials: 'TW', done: '15 soal', acc: '95%', pts: '310 poin' },
+          { rank: 2, name: 'Bagas Prakoso', initials: 'BP', done: '14 soal', acc: '90%', pts: '275 poin' },
+          { rank: 3, name: 'Lina Kartika', initials: 'LK', done: '13 soal', acc: '88%', pts: '250 poin' },
+          { rank: 4, name: 'Gilang Ramadhan', initials: 'GR', done: '11 soal', acc: '81%', pts: '205 poin' }
+        ],
+        '3A': [
+          { rank: 1, name: 'Hana Kusuma', initials: 'HK', done: '15 soal', acc: '98%', pts: '340 poin' },
+          { rank: 2, name: 'Reza Mahendra', initials: 'RM', done: '15 soal', acc: '93%', pts: '305 poin' },
+          { rank: 3, name: 'Dina Safitri', initials: 'DS', done: '14 soal', acc: '90%', pts: '285 poin' },
+          { rank: 4, name: 'Kevin Permana', initials: 'KP', done: '12 soal', acc: '82%', pts: '230 poin' }
+        ]
+      };
+
+      var tbody = document.getElementById('rank-tbody');
+      var tabs = document.querySelectorAll('.class-tab');
+
+      function renderClass(cls) {
+        var rows = dataByClass[cls] || dataByClass['2A'];
+        if (rows[0]) {
+          document.getElementById('p1-name').textContent = rows[0].name;
+          document.getElementById('p1-meta').textContent = rows[0].done + ' · ' + rows[0].acc + ' akurasi';
+          document.getElementById('p1-pts').textContent = rows[0].pts;
+        }
+        if (rows[1]) {
+          document.getElementById('p2-name').textContent = rows[1].name;
+          document.getElementById('p2-meta').textContent = rows[1].done + ' · ' + rows[1].acc + ' akurasi';
+          document.getElementById('p2-pts').textContent = rows[1].pts;
+        }
+        if (rows[2]) {
+          document.getElementById('p3-name').textContent = rows[2].name;
+          document.getElementById('p3-meta').textContent = rows[2].done + ' · ' + rows[2].acc + ' akurasi';
+          document.getElementById('p3-pts').textContent = rows[2].pts;
+        }
+
+        tbody.innerHTML = '';
+        rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.className = 'hover:bg-surface-container-low/50';
+          tr.innerHTML =
+            '<td class="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#' + r.rank + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-title text-title-md text-on-surface">' + r.name + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant tabular-nums">' + r.done + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">' + r.acc + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">' + r.pts + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var cls = tab.getAttribute('data-class');
+          tabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute('aria-pressed', active ? 'true' : 'false');
+            t.className = active
+              ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 font-label text-label-md cursor-pointer'
+              : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 font-label text-label-md cursor-pointer';
+          });
+          renderClass(cls);
+        });
+      });
+
+      renderClass('2A');
+    })();
+  </script>
+
+
+</body></html>

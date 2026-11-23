@@ -1,0 +1,502 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monsakun — Susun Cerita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="be9e75b69e56fd8b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#2E170D',
+        'paper': '#FFFDF6',
+        'lemon': '#FFEC35',
+        'lima': '#8ED12F',
+        'jeruk': '#FF8A1F',
+        'ceri': '#E02F4B',
+        'beri': '#FF86AE',
+        'kola': '#C98B5E',
+        'primary': '#686000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEC35',
+        'on-primary-container': '#2E170D',
+        'secondary': '#416900',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D3FF98',
+        'on-secondary-container': '#102000',
+        'tertiary': '#944A00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFE4D4',
+        'on-tertiary-container': '#301400',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'surface': '#FFFDF6',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1D5',
+        'surface-container': '#EFE7C8',
+        'surface-container-high': '#E9E3C7',
+        'on-surface': '#2E170D',
+        'on-surface-variant': '#5D4034',
+        'outline': '#2E170D',
+        'outline-variant': '#CDC7AC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Baloo 2"', 'sans-serif'],
+        'headline': ['"Baloo 2"', 'sans-serif'],
+        'title': ['"Baloo 2"', 'sans-serif'],
+        'body': ['"Lexend"', 'sans-serif'],
+        'label': ['"Lexend"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '800' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'stage-shift': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'stage-shift': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease',
+        'stage-shift': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Lexend:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .stage-bg {
+      background:
+        radial-gradient(50% 45% at 10% 15%, rgba(255, 255, 255, 0.4), transparent 70%),
+        radial-gradient(45% 45% at 90% 85%, rgba(255, 134, 174, 0.28), transparent 70%),
+        linear-gradient(145deg, #FFF36D 0%, #FFEC35 55%, #FFB74D 100%);
+    }
+    [data-stage="lima"] .stage-bg {
+      background:
+        radial-gradient(50% 45% at 10% 15%, rgba(255, 236, 53, 0.35), transparent 70%),
+        linear-gradient(145deg, #A8E645 0%, #8ED12F 55%, #5BB529 100%);
+    }
+    [data-stage="jeruk"] .stage-bg {
+      background:
+        radial-gradient(50% 45% at 10% 15%, rgba(255, 236, 53, 0.35), transparent 70%),
+        linear-gradient(145deg, #FFB04F 0%, #FF8A1F 55%, #FF6542 100%);
+    }
+    [data-stage="beri"] .stage-bg {
+      background:
+        radial-gradient(50% 45% at 10% 15%, rgba(255, 236, 53, 0.32), transparent 70%),
+        linear-gradient(145deg, #FFA1C2 0%, #FF86AE 55%, #FF9E6D 100%);
+    }
+    .sticker-card {
+      border: 3px solid #2E170D;
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn {
+      border: 3px solid #2E170D;
+      box-shadow: 0 6px 0 #2E170D;
+    }
+    .sticker-btn:hover:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    .sticker-btn-sm {
+      border: 3px solid #2E170D;
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn-sm:hover:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 3px 0 #2E170D;
+    }
+    .sticker-btn-sm:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    .slot-empty {
+      border: 3px dashed #2E170D;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-primary-container text-on-surface font-body antialiased" data-stage="lemon">
+
+  <div class="stage-bg min-h-screen flex flex-col justify-between p-gutter-lg lg:p-page-margin gap-gutter-lg">
+
+    <!-- Top Game Bar -->
+    <header class="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../monsakun-hero/MonsakunHero.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-on-surface px-4 py-2 font-label text-label-md transition-transform duration-press">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-md">Beranda</span>
+        </a>
+        <span class="hidden sm:inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 font-label text-label-md text-on-surface">
+          <span id="puzzle-pack" data-design-text-token="label-md">Paket #1 · Penjumlahan</span>
+        </span>
+      </div>
+
+      <!-- Progress Steps -->
+      <div class="flex items-center gap-gutter-sm bg-surface-container-lowest border-[3px] border-ink rounded-full px-4 py-1.5">
+        <span id="puzzle-counter" class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">Soal 1 / 3</span>
+        <div id="step-dots" class="flex items-center gap-1.5" aria-hidden="true">
+          <span class="w-3.5 h-3.5 rounded-full bg-lima border-2 border-ink"></span>
+          <span class="w-3.5 h-3.5 rounded-full bg-surface-container-low border-2 border-ink"></span>
+          <span class="w-3.5 h-3.5 rounded-full bg-surface-container-low border-2 border-ink"></span>
+        </div>
+      </div>
+
+      <!-- Score & Stage Color Picker -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest border-[3px] border-ink px-3.5 py-1.5 font-label text-label-md text-on-surface tabular-nums">
+          <span class="material-symbols-outlined text-[18px] text-tertiary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+          <span id="score-value" data-design-text-token="label-md">120 poin</span>
+        </div>
+        <div class="hidden md:flex items-center gap-1.5" role="group" aria-label="Pilih warna panggung">
+          <button type="button" data-pick="lemon" aria-label="Panggung Lemon" aria-pressed="true" class="w-7 h-7 rounded-full bg-lemon border-2 border-ink cursor-pointer"></button>
+          <button type="button" data-pick="lima" aria-label="Panggung Lima" aria-pressed="false" class="w-7 h-7 rounded-full bg-lima border-2 border-ink cursor-pointer"></button>
+          <button type="button" data-pick="jeruk" aria-label="Panggung Jeruk" aria-pressed="false" class="w-7 h-7 rounded-full bg-jeruk border-2 border-ink cursor-pointer"></button>
+          <button type="button" data-pick="beri" aria-label="Panggung Beri" aria-pressed="false" class="w-7 h-7 rounded-full bg-beri border-2 border-ink cursor-pointer"></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Gameplay Stage -->
+    <main class="max-w-4xl mx-auto w-full flex flex-col gap-gutter-lg my-auto">
+
+      <!-- Target Equation Card -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Kalimat matematika target" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1 text-center md:text-left">
+          <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Misi hari ini</span>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+            Susun 3 kartu cerita yang cocok dengan angka ini:
+          </h1>
+        </div>
+        <div id="target-equation" class="font-display text-display-lg text-ink bg-surface-container-low border-[3px] border-ink rounded-xl px-6 py-2 tabular-nums shrink-0">
+          5 + 3 = <span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span>
+        </div>
+      </section>
+
+      <!-- 3 Story Card Slots -->
+      <section aria-label="Area susunan cerita" class="sticker-card bg-surface-container-low rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Urutan ceritamu</h2>
+          <button id="hint-btn" type="button" class="sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-surface-container-lowest text-on-surface px-3.5 py-1 font-label text-label-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lightbulb</span>
+            <span data-design-text-token="label-sm">Petunjuk</span>
+          </button>
+        </div>
+
+        <div id="story-slots" class="grid grid-cols-1 gap-gutter-sm">
+          <!-- 3 slots rendered by JS -->
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="feedback-banner" class="hidden rounded-lg border-[3px] border-ink px-gutter-md py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm" role="status" aria-live="polite">
+          <div class="flex items-center gap-gutter-sm">
+            <span id="feedback-icon" class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">check_circle</span>
+            <p id="feedback-text" class="font-title text-title-md text-on-surface"></p>
+          </div>
+          <button id="next-btn" type="button" class="hidden sticker-btn-sm rounded-full bg-surface-container-lowest text-on-surface font-label text-label-md px-4 py-1.5 shrink-0 cursor-pointer">
+            Lanjut soal berikutnya →
+          </button>
+        </div>
+      </section>
+
+      <!-- Card Bank -->
+      <section aria-label="Pilihan kartu cerita" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-ink" data-design-text-token="title-lg">Pilih 3 kartu dari 5 pilihan</h2>
+          <span class="font-body text-body-md text-ink" data-design-text-token="body-md">Klik kartu untuk memasang ke urutan</span>
+        </div>
+
+        <div id="card-bank" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+          <!-- 5 choice cards rendered by JS -->
+        </div>
+      </section>
+
+      <!-- Bottom Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-2">
+        <button id="reset-btn" type="button" class="sticker-btn-sm inline-flex items-center gap-gutter-sm rounded-full bg-surface-container-lowest text-on-surface font-label px-gutter-lg py-2.5 cursor-pointer transition-transform duration-press">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">refresh</span>
+          <span data-design-text-token="label-lg">Acak ulang</span>
+        </button>
+
+        <button id="check-btn" type="button" class="sticker-btn inline-flex items-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-xl py-3 cursor-pointer transition-transform duration-press">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-lg">Periksa cerita</span>
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Footer Hint -->
+    <footer class="max-w-5xl mx-auto w-full flex items-center justify-between text-ink font-body text-body-md">
+      <span>Tips: Baca dari Kartu 1 sampai Kartu 3 seperti cerita pendek.</span>
+      <a href="../guru-dashboard/GuruDashboard.html" class="font-label text-label-md underline underline-offset-4">Lihat Dasbor Guru</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var puzzles = [
+        {
+          pack: 'Paket #1 · Penjumlahan',
+          eqHtml: '5 + 3 = <span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span>',
+          answerText: '5 + 3 = 8',
+          hint: 'Mulai dengan jumlah apel awal (5), lalu yang ditambahkan (3), dan akhiri dengan pertanyaan jumlah seluruhnya.',
+          correctOrder: ['c1', 'c2', 'c3'],
+          cards: [
+            { id: 'c1', text: 'Di piring ada 5 apel merah.' },
+            { id: 'c2', text: 'Ibu meletakkan 3 apel lagi di piring.' },
+            { id: 'c3', text: 'Berapa jumlah semua apel di piring sekarang?' },
+            { id: 'd1', text: 'Adik memakan 3 apel dari piring.' },
+            { id: 'd2', text: 'Di piring ada 8 apel hijau.' }
+          ]
+        },
+        {
+          pack: 'Paket #4 · Perbandingan selisih',
+          eqHtml: '<span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span> - 3 = 5',
+          answerText: '8 - 3 = 5',
+          hint: 'Cerita dimulai dari jumlah jeruk yang belum diketahui, lalu 3 jeruk diambil, dan tersisa 5 jeruk.',
+          correctOrder: ['c1', 'c2', 'c3'],
+          cards: [
+            { id: 'c1', text: 'Di keranjang ada beberapa buah jeruk.' },
+            { id: 'c2', text: 'Adik mengambil 3 jeruk untuk bekal sekolah.' },
+            { id: 'c3', text: 'Sekarang tersisa 5 jeruk di dalam keranjang.' },
+            { id: 'd1', text: 'Kakak membeli 5 jeruk tambahan.' },
+            { id: 'd2', text: 'Di keranjang ada 3 jeruk manis.' }
+          ]
+        },
+        {
+          pack: 'Paket #2 · Penjumlahan bertambah',
+          eqHtml: '4 + <span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span> = 9',
+          answerText: '4 + 5 = 9',
+          hint: 'Awali dengan 4 buku di rak, lalu ada tambahan beberapa buku hingga totalnya menjadi 9.',
+          correctOrder: ['c1', 'c2', 'c3'],
+          cards: [
+            { id: 'c1', text: 'Di meja belajar ada 4 buku cerita.' },
+            { id: 'c2', text: 'Raka menaruh beberapa buku lagi di meja.' },
+            { id: 'c3', text: 'Sekarang ada 9 buku cerita semuanya.' },
+            { id: 'd1', text: 'Raka meminjamkan 4 buku ke temannya.' },
+            { id: 'd2', text: 'Di tas ada 9 pensil warna.' }
+          ]
+        }
+      ];
+
+      var slotLabels = [
+        'Kartu 1 · Keadaan awal',
+        'Kartu 2 · Perubahan',
+        'Kartu 3 · Hasil atau pertanyaan'
+      ];
+
+      var currentIdx = 0;
+      var score = 120;
+      var slots = [null, null, null];
+
+      var slotsEl = document.getElementById('story-slots');
+      var bankEl = document.getElementById('card-bank');
+      var eqEl = document.getElementById('target-equation');
+      var packEl = document.getElementById('puzzle-pack');
+      var counterEl = document.getElementById('puzzle-counter');
+      var dotsEl = document.getElementById('step-dots');
+      var scoreEl = document.getElementById('score-value');
+      var feedbackEl = document.getElementById('feedback-banner');
+      var feedbackIcon = document.getElementById('feedback-icon');
+      var feedbackText = document.getElementById('feedback-text');
+      var nextBtn = document.getElementById('next-btn');
+
+      // Pre-fill first 2 slots on initial load so the puzzle immediately demonstrates how cards snap in
+      slots = ['c1', 'c2', null];
+
+      function renderDots() {
+        dotsEl.innerHTML = '';
+        for (var i = 0; i < puzzles.length; i++) {
+          var dot = document.createElement('span');
+          dot.className = i <= currentIdx
+            ? 'w-3.5 h-3.5 rounded-full bg-lima border-2 border-ink'
+            : 'w-3.5 h-3.5 rounded-full bg-surface-container-low border-2 border-ink';
+          dotsEl.appendChild(dot);
+        }
+      }
+
+      function hideFeedback() {
+        feedbackEl.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+      }
+
+      function render() {
+        var p = puzzles[currentIdx];
+        eqEl.innerHTML = p.eqHtml;
+        packEl.textContent = p.pack;
+        counterEl.textContent = 'Soal ' + (currentIdx + 1) + ' / ' + puzzles.length;
+        scoreEl.textContent = score + ' poin';
+        renderDots();
+
+        // Render 3 slots
+        slotsEl.innerHTML = '';
+        for (var i = 0; i < 3; i++) {
+          var cardId = slots[i];
+          var slotBtn = document.createElement('button');
+          slotBtn.type = 'button';
+
+          if (cardId) {
+            var cardObj = p.cards.find(function (c) { return c.id === cardId; });
+            slotBtn.className = 'sticker-btn-sm w-full text-left rounded-lg bg-surface-container-lowest px-gutter-md py-3 flex items-center justify-between gap-gutter-sm cursor-pointer transition-transform duration-press';
+            slotBtn.innerHTML =
+              '<div class="flex items-center gap-gutter-sm">' +
+                '<span class="w-7 h-7 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-label text-label-sm text-ink shrink-0">' + (i + 1) + '</span>' +
+                '<span class="font-title text-title-md text-on-surface">' + cardObj.text + '</span>' +
+              '</div>' +
+              '<span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0" aria-hidden="true">close</span>';
+            (function (slotIndex) {
+              slotBtn.addEventListener('click', function () {
+                slots[slotIndex] = null;
+                hideFeedback();
+                render();
+              });
+            })(i);
+          } else {
+            slotBtn.className = 'slot-empty w-full text-left rounded-lg bg-surface-container-lowest/60 px-gutter-md py-3 flex items-center gap-gutter-sm cursor-pointer';
+            slotBtn.innerHTML =
+              '<span class="w-7 h-7 rounded-full bg-surface-container-lowest border-2 border-ink flex items-center justify-center font-label text-label-sm text-ink shrink-0">' + (i + 1) + '</span>' +
+              '<span class="font-body text-body-md text-on-surface-variant">' + slotLabels[i] + ' — pilih kartu di bawah</span>';
+          }
+          slotsEl.appendChild(slotBtn);
+        }
+
+        // Render 5 bank cards
+        bankEl.innerHTML = '';
+        p.cards.forEach(function (c) {
+          var isUsed = slots.indexOf(c.id) !== -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isUsed;
+          btn.className = isUsed
+            ? 'rounded-lg border-2 border-ink/40 bg-surface-container-low px-gutter-md py-3 text-left font-body text-body-md text-on-surface-variant cursor-not-allowed flex items-center justify-between gap-gutter-sm'
+            : 'sticker-btn-sm rounded-lg bg-surface-container-lowest px-gutter-md py-3 text-left font-title text-title-md text-on-surface cursor-pointer transition-transform duration-press';
+          if (isUsed) {
+            btn.innerHTML = '<span class="line-through">' + c.text + '</span><span class="font-label text-label-sm text-on-surface-variant shrink-0">Terpasang</span>';
+          } else {
+            btn.textContent = c.text;
+          }
+          if (!isUsed) {
+            btn.addEventListener('click', function () {
+              var emptyIdx = slots.indexOf(null);
+              if (emptyIdx !== -1) {
+                slots[emptyIdx] = c.id;
+                hideFeedback();
+                render();
+              }
+            });
+          }
+          bankEl.appendChild(btn);
+        });
+      }
+
+      document.getElementById('check-btn').addEventListener('click', function () {
+        var p = puzzles[currentIdx];
+        if (slots.indexOf(null) !== -1) {
+          feedbackEl.className = 'rounded-lg border-[3px] border-ink bg-tertiary-container text-on-tertiary-container px-gutter-md py-3 flex items-center justify-between gap-gutter-sm';
+          feedbackIcon.textContent = 'info';
+          feedbackText.textContent = 'Pasang 3 kartu cerita dulu sebelum diperiksa ya!';
+          nextBtn.classList.add('hidden');
+          return;
+        }
+
+        var isCorrect = slots[0] === p.correctOrder[0] && slots[1] === p.correctOrder[1] && slots[2] === p.correctOrder[2];
+        if (isCorrect) {
+          score += 20;
+          scoreEl.textContent = score + ' poin';
+          feedbackEl.className = 'rounded-lg border-[3px] border-ink bg-secondary-container text-on-secondary-container px-gutter-md py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm';
+          feedbackIcon.textContent = 'check_circle';
+          feedbackText.textContent = 'Hebat! Ceritamu pas dengan ' + p.answerText + '.';
+          nextBtn.classList.remove('hidden');
+        } else {
+          feedbackEl.className = 'rounded-lg border-[3px] border-ink bg-error-container text-on-error-container px-gutter-md py-3 flex items-center justify-between gap-gutter-sm';
+          feedbackIcon.textContent = 'error';
+          feedbackText.textContent = 'Urutan atau kartu ceritanya belum pas. Coba tukar kartunya!';
+          nextBtn.classList.add('hidden');
+        }
+      });
+
+      nextBtn.addEventListener('click', function () {
+        currentIdx = (currentIdx + 1) % puzzles.length;
+        slots = [null, null, null];
+        hideFeedback();
+        render();
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', function () {
+        slots = [null, null, null];
+        hideFeedback();
+        render();
+      });
+
+      document.getElementById('hint-btn').addEventListener('click', function () {
+        var p = puzzles[currentIdx];
+        feedbackEl.className = 'rounded-lg border-[3px] border-ink bg-surface-container-lowest text-on-surface px-gutter-md py-3 flex items-center justify-between gap-gutter-sm';
+        feedbackIcon.textContent = 'lightbulb';
+        feedbackText.textContent = p.hint;
+        nextBtn.classList.add('hidden');
+      });
+
+      var stageButtons = document.querySelectorAll('[data-pick]');
+      stageButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.body.setAttribute('data-stage', btn.getAttribute('data-pick'));
+          stageButtons.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+        });
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>
