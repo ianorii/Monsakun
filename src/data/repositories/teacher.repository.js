@@ -18,6 +18,17 @@ class TeacherRepository {
     if (!id) return null;
     return this.db.get('SELECT * FROM teachers WHERE id = ?', [id]);
   }
+
+  /** Inserts a new teacher account and returns the stored row. */
+  create({ id, email, passwordHash, name, defaultClassId }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    this.db.run(
+      `INSERT INTO teachers (id, email, password_hash, name, default_class_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [id, cleanEmail, passwordHash, name, defaultClassId || '2A']
+    );
+    return this.findById(id);
+  }
 }
 
 module.exports = TeacherRepository;

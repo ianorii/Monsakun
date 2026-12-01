@@ -220,10 +220,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Profil Guru + Keluar (Desktop) -->
       <div class="hidden lg:flex flex-col gap-gutter-sm">
         <div class="flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
-          <div class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">RS</div>
+          <div data-teacher-initials class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">—</div>
           <div class="min-w-0">
-            <p class="font-title text-title-md text-on-surface truncate">Ibu Ratna Sari</p>
-            <p class="font-body text-body-md text-on-surface-variant truncate">SDN Menteng 03</p>
+            <p data-teacher-name class="font-title text-title-md text-on-surface truncate">—</p>
+            <p class="font-body text-body-md text-on-surface-variant truncate">Guru</p>
           </div>
         </div>
         <a href="../login/Masuk.html" data-logout-link class="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-beri text-ink px-4 py-2.5 min-h-[44px] font-label text-label-md transition-transform duration-press">

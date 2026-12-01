@@ -296,6 +296,59 @@ test('3-Layered Architecture: Data Access + Business Logic + HTTP Presentation',
     assert.equal(switch2A.status, 200);
     assert.equal((await switch2A.json()).session.classId, '2A');
   });
+
+  await t.test('Full-stack Teacher Sign Up -> duplicate email guard -> login with new account', async () => {
+    const regTeacherRes = await fetch(`${baseUrl}/api/auth/register-teacher`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Bapak Budi Santoso',
+        email: 'budi.guru@sdn.id',
+        password: 'guruPassword1'
+      })
+    });
+    assert.equal(regTeacherRes.status, 201);
+    const regTeacherData = await regTeacherRes.json();
+    assert.equal(regTeacherData.session.role, 'teacher');
+    assert.equal(regTeacherData.session.name, 'Bapak Budi Santoso');
+    assert.equal(regTeacherData.teacher.email, 'budi.guru@sdn.id');
+    const teacherCookie = extractCookie(
+      regTeacherRes.headers.getSetCookie ? regTeacherRes.headers.getSetCookie() : regTeacherRes.headers.get('set-cookie')
+    );
+
+    // Newly signed-up teacher can immediately open BerandaGuru
+    const guruRes = await fetch(`${baseUrl}/guru-home/BerandaGuru.html`, {
+      headers: { Cookie: teacherCookie },
+      redirect: 'manual'
+    });
+    assert.equal(guruRes.status, 200);
+
+    // Duplicate email rejected
+    const dupTeacher = await fetch(`${baseUrl}/api/auth/register-teacher`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Guru Duplikat',
+        email: 'budi.guru@sdn.id',
+        password: 'password99'
+      })
+    });
+    assert.equal(dupTeacher.status, 400);
+
+    // Login again with newly created teacher account
+    const loginNewTeacher = await fetch(`${baseUrl}/api/auth/login-teacher`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'budi.guru@sdn.id',
+        password: 'guruPassword1'
+      })
+    });
+    assert.equal(loginNewTeacher.status, 200);
+    const loginNewData = await loginNewTeacher.json();
+    assert.equal(loginNewData.session.name, 'Bapak Budi Santoso');
+    assert.equal(loginNewData.teacher.email, 'budi.guru@sdn.id');
+  });
 });
 
 test('Migration: upgrades legacy pre-password SQLite DB cleanly', async () => {

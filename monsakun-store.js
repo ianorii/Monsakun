@@ -78,6 +78,9 @@
         }
       ],
       packs: packs,
+      teachers: [
+        { id: 'teacher_ratna', email: 'ratna.sari@sdnmenteng03.sch.id', offlinePassword: 'monsakun2026', name: 'Ibu Ratna Sari', defaultClassId: '2A' }
+      ],
       attemptLogs: []
     };
   }
@@ -344,6 +347,18 @@
     return state;
   }
 
+  function syncTeacherProfileDisplay(state) {
+    if (!global.document || !state || !state.session || state.session.role !== 'teacher') return;
+    var teacherName = (state.session.name || 'Guru').trim();
+    var initials = getInitials(teacherName);
+    var initEls = global.document.querySelectorAll('[data-teacher-initials]');
+    for (var i = 0; i < initEls.length; i++) initEls[i].textContent = initials;
+    var nameEls = global.document.querySelectorAll('[data-teacher-name]');
+    for (var j = 0; j < nameEls.length; j++) nameEls[j].textContent = teacherName;
+    var greetEls = global.document.querySelectorAll('[data-teacher-first-name]');
+    for (var k = 0; k < greetEls.length; k++) greetEls[k].textContent = teacherName;
+  }
+
   function enforceRBAC(allowedRoles, options) {
     var state = loadState();
     var role = (state.session && state.session.role) || 'guest';
@@ -352,6 +367,7 @@
       return { allowed: true, state: state, role: role, demo: true };
     }
     if (allowedRoles.indexOf(role) !== -1) {
+      if (role === 'teacher') syncTeacherProfileDisplay(state);
       return { allowed: true, state: state, role: role, demo: false };
     }
     if (isHttpOrigin && hasServerState && global.location) {
@@ -472,12 +488,45 @@
     loginTeacher: function (payload) {
       var email = String((payload && payload.email) || '').trim().toLowerCase();
       var pw = String((payload && payload.password) || '');
-      if (email !== 'ratna.sari@sdnmenteng03.sch.id' || pw !== 'monsakun2026') {
+      if (!email || !pw) {
+        throw createValidationError('Email dan kata sandi wajib diisi.', 400);
+      }
+      var list = Array.isArray(memoryState.teachers) && memoryState.teachers.length
+        ? memoryState.teachers
+        : [{ id: 'teacher_ratna', email: 'ratna.sari@sdnmenteng03.sch.id', offlinePassword: 'monsakun2026', name: 'Ibu Ratna Sari', defaultClassId: '2A' }];
+      var teacher = list.find(function (t) { return (t.email || '').toLowerCase() === email; });
+      if (!teacher || pw !== teacher.offlinePassword) {
         throw createValidationError('Email atau kata sandi guru tidak valid.', 401);
       }
-      memoryState.session = { role: 'teacher', userId: 'teacher_ratna', name: 'Ibu Ratna Sari', classId: '2A', demoMode: false };
+      memoryState.session = { role: 'teacher', userId: teacher.id, name: teacher.name, classId: teacher.defaultClassId || '2A', demoMode: false };
       commitOfflineMutation();
-      return { session: memoryState.session };
+      return { session: memoryState.session, teacher: teacher };
+    },
+    registerTeacher: function (payload) {
+      var cleanName = String((payload && payload.name) || '').trim();
+      var cleanEmail = String((payload && payload.email) || '').trim().toLowerCase();
+      var pw = String((payload && payload.password) || '');
+      if (!cleanName) throw createValidationError('Nama lengkap wajib diisi.', 400);
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw createValidationError('Masukkan alamat email yang valid ya.', 400);
+      }
+      if (!pw || pw.length < 4) throw createValidationError('Kata sandi minimal 4 karakter ya.', 400);
+      memoryState.teachers = Array.isArray(memoryState.teachers) && memoryState.teachers.length
+        ? memoryState.teachers
+        : [{ id: 'teacher_ratna', email: 'ratna.sari@sdnmenteng03.sch.id', offlinePassword: 'monsakun2026', name: 'Ibu Ratna Sari', defaultClassId: '2A' }];
+      var dup = memoryState.teachers.some(function (t) { return (t.email || '').toLowerCase() === cleanEmail; });
+      if (dup) throw createValidationError('Email sudah terdaftar. Silakan masuk dengan akun tersebut.', 400);
+      var teacher = {
+        id: 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        email: cleanEmail,
+        offlinePassword: pw,
+        name: cleanName,
+        defaultClassId: '2A'
+      };
+      memoryState.teachers.push(teacher);
+      memoryState.session = { role: 'teacher', userId: teacher.id, name: teacher.name, classId: '2A', demoMode: false };
+      commitOfflineMutation();
+      return { session: memoryState.session, teacher: teacher };
     },
     enterDemo: function () {
       memoryState.session = { role: 'guest', userId: null, name: 'Tamu Demo', classId: '2A', demoMode: true };
@@ -645,6 +694,13 @@
     loginTeacher: async function (payload) {
       var data = await callWithOfflineFallback('/api/auth/login-teacher', { method: 'POST', body: payload }, function () {
         return offline.loginTeacher(payload);
+      });
+      if (data.session) memoryState.session = data.session;
+      return data;
+    },
+    registerTeacher: async function (payload) {
+      var data = await callWithOfflineFallback('/api/auth/register-teacher', { method: 'POST', body: payload }, function () {
+        return offline.registerTeacher(payload);
       });
       if (data.session) memoryState.session = data.session;
       return data;

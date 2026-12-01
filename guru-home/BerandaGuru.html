@@ -221,10 +221,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Bawah Sidebar: Profil & Tombol Keluar (Desktop) -->
       <div class="hidden lg:flex flex-col gap-gutter-sm">
         <div class="flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
-          <div class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">RS</div>
+          <div data-teacher-initials class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">—</div>
           <div class="min-w-0">
-            <p class="font-title text-title-md text-on-surface truncate">Ibu Ratna Sari</p>
-            <p class="font-body text-body-md text-on-surface-variant truncate">SDN Menteng 03</p>
+            <p data-teacher-name class="font-title text-title-md text-on-surface truncate">—</p>
+            <p class="font-body text-body-md text-on-surface-variant truncate">Guru</p>
           </div>
         </div>
 
@@ -242,7 +242,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <h1 id="welcome-title" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
-            Halo, Ibu Ratna! · <span id="header-class-name">Kelas 2A</span>
+            Halo, <span data-teacher-first-name>Guru</span>! · <span id="header-class-name">Kelas 2A</span>
           </h1>
         </div>
 

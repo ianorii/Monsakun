@@ -183,7 +183,65 @@ class AuthService {
       demoMode: false
     });
 
-    return { session };
+    return {
+      session,
+      teacher: {
+        id: teacher.id,
+        email: teacher.email,
+        name: teacher.name,
+        defaultClassId: teacher.default_class_id || '2A'
+      }
+    };
+  }
+
+  registerTeacher({ sid, name, email, password }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPassword = String(password || '');
+
+    if (!cleanName) {
+      throw new ValidationError('Nama lengkap wajib diisi.');
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new ValidationError('Masukkan alamat email yang valid ya.');
+    }
+    if (!cleanPassword || cleanPassword.length < 4) {
+      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    }
+
+    const existing = this.teacherRepo.findByEmail(cleanEmail);
+    if (existing) {
+      throw new ValidationError('Email sudah terdaftar. Silakan masuk dengan akun tersebut.');
+    }
+
+    const id = 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const created = this.teacherRepo.create({
+      id,
+      email: cleanEmail,
+      passwordHash: hashPassword(cleanPassword),
+      name: cleanName,
+      defaultClassId: '2A'
+    });
+
+    const activeSid = sid || this.newSessionId();
+    const session = this.sessionRepo.upsert({
+      sid: activeSid,
+      role: 'teacher',
+      userId: created.id,
+      name: created.name,
+      classId: created.default_class_id || '2A',
+      demoMode: false
+    });
+
+    return {
+      session,
+      teacher: {
+        id: created.id,
+        email: created.email,
+        name: created.name,
+        defaultClassId: created.default_class_id || '2A'
+      }
+    };
   }
 
   enterDemo({ sid }) {

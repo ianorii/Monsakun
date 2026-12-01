@@ -17,6 +17,7 @@ function createApiRouter({ authController, studentController, packController, le
   router.post('/auth/login-student', authController.loginStudent);
   router.post('/auth/register-student', authController.registerStudent);
   router.post('/auth/login-teacher', authController.loginTeacher);
+  router.post('/auth/register-teacher', authController.registerTeacher);
   router.post('/auth/demo', authController.enterDemo);
   router.post('/auth/logout', authController.logout);
   router.put('/auth/class', authController.setActiveClass);

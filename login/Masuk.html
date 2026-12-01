@@ -270,33 +270,78 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </button>
         </div>
 
-        <!-- Panel Guru -->
-        <form id="panel-guru" role="tabpanel" aria-labelledby="tab-guru" action="../guru-dashboard/GuruDashboard.html" method="get" novalidate class="hidden flex-col gap-gutter-md">
-          <div class="flex flex-col gap-1.5">
-            <label for="teacher-email" class="font-label text-[14px] text-on-surface" data-design-text-token="label-md">Email</label>
-            <input id="teacher-email" type="email" placeholder="nama@email.com" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3.5 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
-          </div>
+        <!-- Panel Guru (Masuk & Daftar Akun) -->
+        <div id="panel-guru" role="tabpanel" aria-labelledby="tab-guru" class="hidden flex-col gap-gutter-md">
+          <!-- Form Masuk Guru -->
+          <form id="teacher-login-form" action="../guru-home/BerandaGuru.html" method="get" novalidate class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="teacher-email" class="font-label text-[14px] text-on-surface" data-design-text-token="label-md">Email</label>
+              <input id="teacher-email" type="email" placeholder="nama@email.com" autocomplete="email" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3.5 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
+            </div>
 
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col gap-1.5">
               <label for="teacher-password" class="font-label text-[14px] text-on-surface" data-design-text-token="label-md">Kata sandi</label>
-              <a href="#lupa-sandi" class="font-label text-[14px] text-on-surface-variant underline underline-offset-4 py-1">Lupa kata sandi?</a>
+              <div class="relative">
+                <input id="teacher-password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink pl-3.5 pr-12 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
+                <button id="toggle-pw" type="button" aria-label="Tampilkan kata sandi" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer">
+                  <span id="toggle-pw-icon" class="material-symbols-outlined text-[20px]">visibility</span>
+                </button>
+              </div>
             </div>
-            <div class="relative">
-              <input id="teacher-password" type="password" placeholder="Masukkan kata sandi" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink pl-3.5 pr-12 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
-              <button id="toggle-pw" type="button" aria-label="Tampilkan kata sandi" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer">
-                <span id="toggle-pw-icon" class="material-symbols-outlined text-[20px]">visibility</span>
-              </button>
+
+            <p id="teacher-login-error" class="hidden rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold" role="alert"></p>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="sticker-btn w-full rounded-full bg-primary-container text-on-primary-container font-label py-3 min-h-[48px] mt-1 flex items-center justify-center gap-gutter-sm cursor-pointer transition-transform duration-press ease-press">
+              <span data-design-text-token="label-lg">Masuk</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button id="switch-to-teacher-register" type="button" class="w-full rounded-full border-2 border-ink bg-primary-container/60 hover:bg-primary-container text-ink font-label text-[14px] py-2.5 min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+              <span>Daftar akun guru baru</span>
+            </button>
+          </form>
+
+          <!-- Form Daftar Akun Guru -->
+          <form id="teacher-register-form" action="../guru-home/BerandaGuru.html" method="get" novalidate class="hidden flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="teacher-reg-name" class="font-label text-[14px] text-on-surface">Nama lengkap</label>
+              <input id="teacher-reg-name" type="text" placeholder="Contoh: Ibu Dewi Lestari" autocomplete="name" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3.5 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
             </div>
-          </div>
 
-          <p id="teacher-login-error" class="hidden rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold" role="alert"></p>
+            <div class="flex flex-col gap-1.5">
+              <label for="teacher-reg-email" class="font-label text-[14px] text-on-surface">Email</label>
+              <input id="teacher-reg-email" type="email" placeholder="nama@email.com" autocomplete="email" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3.5 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
+            </div>
 
-          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="sticker-btn w-full rounded-full bg-primary-container text-on-primary-container font-label py-3 min-h-[48px] mt-1 flex items-center justify-center gap-gutter-sm cursor-pointer transition-transform duration-press ease-press">
-            <span data-design-text-token="label-lg">Masuk</span>
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
-          </button>
-        </form>
+            <div class="flex flex-col gap-1.5">
+              <label for="teacher-reg-password" class="font-label text-[14px] text-on-surface">Kata sandi</label>
+              <div class="relative">
+                <input id="teacher-reg-password" type="password" placeholder="Minimal 4 karakter" autocomplete="new-password" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink pl-3.5 pr-12 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
+                <button id="toggle-teacher-reg-pw" type="button" aria-label="Tampilkan kata sandi" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer">
+                  <span id="toggle-teacher-reg-pw-icon" class="material-symbols-outlined text-[20px]">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="teacher-reg-password-confirm" class="font-label text-[14px] text-on-surface">Ulangi kata sandi</label>
+              <input id="teacher-reg-password-confirm" type="password" placeholder="Ulangi kata sandi" autocomplete="new-password" class="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3.5 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink">
+            </div>
+
+            <p id="teacher-register-error" class="hidden rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold" role="alert"></p>
+
+            <button type="submit" class="sticker-btn w-full rounded-full bg-primary-container text-on-primary-container font-label py-3 min-h-[48px] mt-1 flex items-center justify-center gap-gutter-sm cursor-pointer transition-transform duration-press ease-press">
+              <span data-design-text-token="label-lg">Daftar &amp; Masuk</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button id="switch-to-teacher-login" type="button" class="w-full rounded-full border-2 border-ink bg-surface-container-low hover:bg-surface-container text-ink font-label text-[14px] py-2.5 min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+              <span>Sudah punya akun? Masuk sekarang</span>
+            </button>
+          </form>
+        </div>
       </section>
     </main>
   </div>
@@ -312,6 +357,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var stuRegForm = document.getElementById('student-register-form');
       var switchToReg = document.getElementById('switch-to-register');
       var switchToLogin = document.getElementById('switch-to-login');
+      var teacherLoginForm = document.getElementById('teacher-login-form');
+      var teacherRegForm = document.getElementById('teacher-register-form');
+      var switchToTeacherReg = document.getElementById('switch-to-teacher-register');
+      var switchToTeacherLogin = document.getElementById('switch-to-teacher-login');
       var loginErr = document.getElementById('login-error');
       var regErr = document.getElementById('register-error');
 
@@ -339,8 +388,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           panelGuru.classList.add('hidden');
           panelGuru.classList.remove('flex');
         } else {
-          document.getElementById('mascot-bubble').textContent = 'Halo, Bu/Pak Guru!';
-          if (loginHeadingEl) loginHeadingEl.textContent = 'Yuk, masuk ke Monsakun!';
+          var inTeacherReg = teacherRegForm && !teacherRegForm.classList.contains('hidden');
+          document.getElementById('mascot-bubble').textContent = inTeacherReg ? 'Yuk buat akun gurumu!' : 'Halo, Bu/Pak Guru!';
+          if (loginHeadingEl) loginHeadingEl.textContent = inTeacherReg ? 'Buat akun guru' : 'Yuk, masuk ke Monsakun!';
           panelGuru.classList.remove('hidden');
           panelGuru.classList.add('flex');
           panelSiswa.classList.add('hidden');
@@ -371,10 +421,32 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       }
 
+      function setTeacherAuthMode(mode) {
+        var isReg = mode === 'register';
+        var loginHeadingEl = document.getElementById('login-heading');
+        if (isReg) {
+          teacherLoginForm.classList.add('hidden');
+          teacherLoginForm.classList.remove('flex');
+          teacherRegForm.classList.remove('hidden');
+          teacherRegForm.classList.add('flex');
+          document.getElementById('mascot-bubble').textContent = 'Yuk buat akun gurumu!';
+          if (loginHeadingEl) loginHeadingEl.textContent = 'Buat akun guru';
+        } else {
+          teacherRegForm.classList.add('hidden');
+          teacherRegForm.classList.remove('flex');
+          teacherLoginForm.classList.remove('hidden');
+          teacherLoginForm.classList.add('flex');
+          document.getElementById('mascot-bubble').textContent = 'Halo, Bu/Pak Guru!';
+          if (loginHeadingEl) loginHeadingEl.textContent = 'Yuk, masuk ke Monsakun!';
+        }
+      }
+
       tabSiswa.addEventListener('click', function () { selectRole('siswa'); });
       tabGuru.addEventListener('click', function () { selectRole('guru'); });
       switchToReg.addEventListener('click', function () { setStudentAuthMode('register'); });
       switchToLogin.addEventListener('click', function () { setStudentAuthMode('login'); });
+      if (switchToTeacherReg) switchToTeacherReg.addEventListener('click', function () { setTeacherAuthMode('register'); });
+      if (switchToTeacherLogin) switchToTeacherLogin.addEventListener('click', function () { setTeacherAuthMode('login'); });
 
       function wirePasswordToggle(inputEl, btnEl, iconEl) {
         if (!inputEl || !btnEl || !iconEl) return;
@@ -401,6 +473,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       var emailInput = document.getElementById('teacher-email');
       var teacherErr = document.getElementById('teacher-login-error');
+      var teacherRegNameInput = document.getElementById('teacher-reg-name');
+      var teacherRegEmailInput = document.getElementById('teacher-reg-email');
+      var teacherRegPwInput = document.getElementById('teacher-reg-password');
+      var teacherRegPwConfirmInput = document.getElementById('teacher-reg-password-confirm');
+      var teacherRegErr = document.getElementById('teacher-register-error');
+      wirePasswordToggle(teacherRegPwInput, document.getElementById('toggle-teacher-reg-pw'), document.getElementById('toggle-teacher-reg-pw-icon'));
 
       function setInvalid(el, isInvalid) {
         if (!el) return;
@@ -415,13 +493,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       }
 
-      [stuUserInput, stuPwInput, regNameInput, regUserInput, regPwInput, regPwConfirmInput, emailInput, pwInput].forEach(function (el) {
+      [stuUserInput, stuPwInput, regNameInput, regUserInput, regPwInput, regPwConfirmInput, emailInput, pwInput, teacherRegNameInput, teacherRegEmailInput, teacherRegPwInput, teacherRegPwConfirmInput].forEach(function (el) {
         if (!el) return;
         el.addEventListener('input', function () {
           setInvalid(el, false);
           if (el === stuUserInput || el === stuPwInput) loginErr.classList.add('hidden');
           if (el === regNameInput || el === regUserInput || el === regPwInput || el === regPwConfirmInput) regErr.classList.add('hidden');
           if (el === emailInput || el === pwInput) if (teacherErr) teacherErr.classList.add('hidden');
+          if (el === teacherRegNameInput || el === teacherRegEmailInput || el === teacherRegPwInput || el === teacherRegPwConfirmInput) {
+            if (teacherRegErr) teacherRegErr.classList.add('hidden');
+          }
         });
       });
 
@@ -540,7 +621,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         window.location.href = '../story-puzzle/StoryPuzzle.html?demo=1';
       });
 
-      panelGuru.addEventListener('submit', async function (e) {
+      teacherLoginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         var email = emailInput.value.trim();
         var password = pwInput.value;
@@ -587,6 +668,68 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           pwInput.focus();
         }
       });
+
+      if (teacherRegForm) {
+        teacherRegForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var fullName = teacherRegNameInput.value.trim();
+          var email = teacherRegEmailInput.value.trim().toLowerCase();
+          var password = teacherRegPwInput.value;
+          var confirmPw = teacherRegPwConfirmInput.value;
+
+          [teacherRegNameInput, teacherRegEmailInput, teacherRegPwInput, teacherRegPwConfirmInput].forEach(function (el) {
+            setInvalid(el, false);
+          });
+          if (teacherRegErr) teacherRegErr.classList.add('hidden');
+
+          if (!fullName) {
+            setInvalid(teacherRegNameInput, true);
+            teacherRegErr.textContent = 'Isi nama lengkapmu dulu ya.';
+            teacherRegErr.classList.remove('hidden');
+            teacherRegNameInput.focus();
+            return;
+          }
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setInvalid(teacherRegEmailInput, true);
+            teacherRegErr.textContent = 'Isi email yang valid dulu ya.';
+            teacherRegErr.classList.remove('hidden');
+            teacherRegEmailInput.focus();
+            return;
+          }
+          if (!password || password.length < 4) {
+            setInvalid(teacherRegPwInput, true);
+            teacherRegErr.textContent = 'Kata sandi minimal 4 karakter ya.';
+            teacherRegErr.classList.remove('hidden');
+            teacherRegPwInput.focus();
+            return;
+          }
+          if (password !== confirmPw) {
+            setInvalid(teacherRegPwConfirmInput, true);
+            teacherRegErr.textContent = 'Ulangi kata sandi belum cocok.';
+            teacherRegErr.classList.remove('hidden');
+            teacherRegPwConfirmInput.focus();
+            return;
+          }
+
+          if (!window.MonsakunStore || !window.MonsakunStore.api) {
+            teacherRegErr.textContent = 'Layanan pendaftaran belum siap. Muat ulang halaman.';
+            teacherRegErr.classList.remove('hidden');
+            return;
+          }
+          try {
+            await window.MonsakunStore.api.registerTeacher({ name: fullName, email: email, password: password });
+            window.location.href = '../guru-home/BerandaGuru.html';
+          } catch (err) {
+            var msg = (err && err.message) ? err.message : 'Gagal membuat akun guru.';
+            if (/email/i.test(msg)) {
+              setInvalid(teacherRegEmailInput, true);
+              teacherRegEmailInput.focus();
+            }
+            teacherRegErr.textContent = msg;
+            teacherRegErr.classList.remove('hidden');
+          }
+        });
+      }
     })();
   </script>
 

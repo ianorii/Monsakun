@@ -38,7 +38,18 @@ function createAuthController({ authService }) {
         const { email, password } = req.body || {};
         const result = authService.loginTeacher({ sid: req.sid, email, password });
         setSessionCookie(res, result.session.sid);
-        res.json({ session: result.session });
+        res.json({ session: result.session, teacher: result.teacher });
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    registerTeacher(req, res, next) {
+      try {
+        const { name, email, password } = req.body || {};
+        const result = authService.registerTeacher({ sid: req.sid, name, email, password });
+        setSessionCookie(res, result.session.sid);
+        res.status(201).json({ session: result.session, teacher: result.teacher });
       } catch (err) {
         next(err);
       }

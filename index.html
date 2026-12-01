@@ -71,15 +71,9 @@ a { color: inherit; }
    NAVIGASI: tenang, di sudut
    ===================================================================== */
 .nav {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   padding: 20px var(--gutter);
 }
-.nav__links { display: flex; gap: clamp(16px, 2.4vw, 32px); list-style: none; margin: 0; padding: 0; }
-.nav__links a {
-  font-family: var(--font-display); font-weight: 700; font-size: 20px;
-  text-decoration: none; padding: 10px 2px; display: inline-block;
-}
-.nav__links a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .pill {
   font-family: var(--font-display); font-weight: 800; font-size: 20px;
   background: var(--ink); color: #fff; text-decoration: none;
@@ -250,13 +244,6 @@ a { color: inherit; }
 .stages button:hover { transform: translateY(1px); box-shadow: 0 2px 0 var(--ink); }
 .stages button[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); outline: 3px solid var(--ink); outline-offset: 3px; }
 [data-stage="ceri"] .stages button[aria-pressed="true"] { outline-color: #fff; }
-.hint {
-  position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-  display: grid; place-items: center; width: 44px; height: 44px; color: var(--on);
-  animation: nudge 1.8s ease-in-out infinite;
-}
-.hint svg { width: 26px; height: 26px; }
-@keyframes nudge { 50% { transform: translate(-50%, 6px); } }
 /* kartu soal yang mengintip dari tepi bawah */
 .peek {
   position: absolute; right: var(--gutter); bottom: -46px;
@@ -274,101 +261,16 @@ a { color: inherit; }
 .peek__eq b { background: #FFD93B; border: 3px solid var(--ink); border-radius: 12px; padding: 0 12px; }
 .peek__note { font-size: 16px; margin: 8px 0 0; }
 /* =====================================================================
-   CARA MAIN: bagian langkah bermain di bawah panggung
-   ===================================================================== */
-.howto {
-  background: var(--paper);
-  color: var(--ink);
-  border-top: 3px solid var(--ink);
-  padding: clamp(56px, 8vh, 96px) var(--gutter);
-}
-.howto__inner {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(28px, 4vh, 44px);
-}
-.howto__head {
-  text-align: center;
-  max-width: 56ch;
-  margin: 0 auto;
-}
-.howto__title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(32px, 4vw, 48px);
-  line-height: 1.1;
-  margin: 0;
-}
-.howto__sub {
-  font-size: clamp(16px, 1.8vw, 20px);
-  line-height: 1.5;
-  margin: 12px 0 0;
-  color: #5D4034;
-}
-.howto__grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(16px, 2.4vw, 28px);
-}
-.step-card {
-  background: #FFFFFF;
-  border: 3px solid var(--ink);
-  border-radius: 24px;
-  box-shadow: 0 5px 0 var(--ink);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.step-card__num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 3px solid var(--ink);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  background: var(--step-c, #FFEC35);
-}
-.step-card__title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 24px;
-  line-height: 1.2;
-  margin: 0;
-}
-.step-card__body {
-  font-size: 16px;
-  line-height: 1.55;
-  margin: 0;
-  color: #442A1F;
-}
-.howto__cta {
-  display: flex;
-  justify-content: center;
-}
-@media (max-width: 860px) {
-  .howto__grid { grid-template-columns: 1fr; }
-}
-/* =====================================================================
    RESPONSIF
    ===================================================================== */
 @media (max-width: 760px) {
-  .nav__links { display: none; }          /* mobile: hanya tombol Masuk */
-  .nav { justify-content: flex-end; }
   .wm { --size: clamp(44px, 15.5vw, 120px); }
   .btn { height: 68px; font-size: 24px; padding: 0 32px; }
   .peek { display: none; }                /* tidak menutupi area utama di layar kecil */
-  .hint { display: none; }                /* hindari menimpa swatch panggung di mobile */
   .foot { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wm, .wm .l, .actions, .hint, .peek, .btn, .pill, .stages button { animation: none !important; transition: none !important; }
+  .wm, .wm .l, .actions, .peek, .btn, .pill, .stages button { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
@@ -376,10 +278,6 @@ a { color: inherit; }
 <main>
   <section class="hero" id="atas" data-stage="lemon">
     <header class="nav">
-      <ul class="nav__links">
-        <li><a href="#cara-main">Cara main</a></li>
-        <li><a href="#guru">Untuk guru</a></li>
-      </ul>
       <a class="pill" href="login/Masuk.html">Masuk</a>
     </header>
     <div class="center">
@@ -415,68 +313,12 @@ a { color: inherit; }
         <button type="button" data-pick="jeruk" style="--c:#FF8A1F" aria-label="Panggung Jeruk" aria-pressed="false"></button>
         <button type="button" data-pick="kola" style="--c:#C98B5E" aria-label="Panggung Kola" aria-pressed="false"></button>
       </div>
-      <a class="hint" href="#cara-main" aria-label="Gulir ke cara main">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg>
-      </a>
       <a class="peek" href="story-puzzle/StoryPuzzle.html" aria-label="Lihat soal hari ini">
         <p class="peek__label">Soal hari ini</p>
         <p class="peek__eq">5 + 3 = <b>?</b></p>
       </a>
     </footer>
   </section>
-  <section class="howto" id="cara-main" aria-labelledby="howto-title">
-    <div class="howto__inner">
-      <div class="howto__head">
-        <h2 class="howto__title" id="howto-title">Cara main Monsakun</h2>
-        <p class="howto__sub">Ubah angka jadi cerita dalam 3 langkah.</p>
-      </div>
-      <div class="howto__grid">
-        <article class="step-card">
-          <span class="step-card__num" style="--step-c:#FFEC35">1</span>
-          <h3 class="step-card__title">Lihat angkanya</h3>
-          <p class="step-card__body">Lihat kalimat matematikanya, misalnya <strong>5 + 3 = ?</strong></p>
-        </article>
-        <article class="step-card">
-          <span class="step-card__num" style="--step-c:#8ED12F">2</span>
-          <h3 class="step-card__title">Susun 3 kartu cerita</h3>
-          <p class="step-card__body">Pilih 3 kartu, lalu susun: awal, perubahan, pertanyaan.</p>
-        </article>
-        <article class="step-card">
-          <span class="step-card__num" style="--step-c:#FF8A1F">3</span>
-          <h3 class="step-card__title">Periksa &amp; raih poin</h3>
-          <p class="step-card__body">Tekan Periksa, lihat hasilnya, kumpulkan poin.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-  <section class="howto" id="guru" aria-labelledby="guru-title" style="background:#F8F1D5;">
-    <div class="howto__inner">
-      <div class="howto__head">
-        <h2 class="howto__title" id="guru-title">Untuk Bapak &amp; Ibu Guru</h2>
-        <p class="howto__sub">Ketahui pola soal yang paling sering tertukar.</p>
-      </div>
-      <div class="howto__grid">
-        <article class="step-card">
-          <h3 class="step-card__title">Pantau ketuntasan kelas</h3>
-          <p class="step-card__body">Lihat berapa siswa yang sudah tuntas di tiap paket.</p>
-        </article>
-        <article class="step-card">
-          <h3 class="step-card__title">Deteksi salah urutan kartu</h3>
-          <p class="step-card__body">Temukan siswa yang sering menukar urutan kartu.</p>
-        </article>
-        <article class="step-card">
-          <h3 class="step-card__title">Siap dipakai di kelas</h3>
-          <p class="step-card__body">Bagikan paket lewat kode kelas, lalu bahas bersama.</p>
-        </article>
-      </div>
-      <div class="howto__cta">
-        <a class="btn" href="guru-dashboard/GuruDashboard.html" style="background:#FFEC35;">Buka Dasbor Guru</a>
-      </div>
-    </div>
-  </section>
-  <footer style="background:var(--ink);color:#FFFDF6;padding:28px var(--gutter);text-align:center;font-size:15px;">
-    Monsakun · Belajar menyusun soal cerita matematika dengan gembira.
-  </footer>
 </main>
 <script>
 (function () {
