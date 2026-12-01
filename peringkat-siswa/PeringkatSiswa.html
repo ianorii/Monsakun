@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monsakun — Peringkat (Tampilan Siswa)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="be9e75b69e56fd8b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#2E170D',
+        'paper': '#FFFDF6',
+        'lemon': '#FFEC35',
+        'lima': '#8ED12F',
+        'jeruk': '#FF8A1F',
+        'ceri': '#E02F4B',
+        'beri': '#FF86AE',
+        'kola': '#C98B5E',
+        'primary': '#686000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEC35',
+        'on-primary-container': '#2E170D',
+        'secondary': '#416900',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D3FF98',
+        'on-secondary-container': '#102000',
+        'tertiary': '#944A00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFE4D4',
+        'on-tertiary-container': '#301400',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'surface': '#FFFDF6',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1D5',
+        'surface-container': '#EFE7C8',
+        'surface-container-high': '#E9E3C7',
+        'on-surface': '#2E170D',
+        'on-surface-variant': '#5D4034',
+        'outline': '#2E170D',
+        'outline-variant': '#CDC7AC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Baloo 2"', 'sans-serif'],
+        'headline': ['"Baloo 2"', 'sans-serif'],
+        'title': ['"Baloo 2"', 'sans-serif'],
+        'body': ['"Lexend"', 'sans-serif'],
+        'label': ['"Lexend"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '800' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'stage-shift': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'stage-shift': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease',
+        'stage-shift': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Lexend:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    html {
+      background: #FFB74D;
+      min-height: 100dvh;
+    }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .stage-bg {
+      background:
+        radial-gradient(50% 45% at 12% 15%, rgba(255, 255, 255, 0.4), transparent 70%),
+        radial-gradient(45% 45% at 88% 85%, rgba(142, 209, 47, 0.28), transparent 70%),
+        linear-gradient(145deg, #FFF36D 0%, #FFEC35 55%, #FFB74D 100%);
+    }
+    .sticker-card {
+      border: 3px solid #2E170D;
+      box-shadow: 0 5px 0 #2E170D;
+    }
+    .sticker-btn {
+      border: 3px solid #2E170D;
+      box-shadow: 0 6px 0 #2E170D;
+    }
+    .sticker-btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    .sticker-btn-sm {
+      border: 3px solid #2E170D;
+      box-shadow: 0 4px 0 #2E170D;
+    }
+    .sticker-btn-sm:hover {
+      transform: translateY(1px);
+      box-shadow: 0 3px 0 #2E170D;
+    }
+    .sticker-btn-sm:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #2E170D;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+  <script src="../monsakun-store.js"></script>
+</head>
+<body class="bg-primary-container text-on-surface font-body antialiased">
+
+  <div class="stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
+
+    <!-- Top Nav -->
+    <header class="max-w-5xl mx-auto w-full flex items-center justify-between gap-gutter-md">
+      <a id="back-home-link" href="../index.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Beranda</span>
+      </a>
+
+    </header>
+
+    <!-- Main Leaderboard -->
+    <main class="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+
+      <!-- Title & Filter -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-start sm:items-center gap-gutter-md">
+          <img src="../images/teman_monsa_juara.png" alt class="w-14 h-14 sm:w-24 sm:h-24 rounded-xl border-[3px] border-ink object-cover bg-surface-container-lowest shrink-0" data-stitch-original-src="fc41894a82c04f76===../../images/teman_monsa_juara.jpg">
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <h1 class="font-display text-headline-lg-mobile md:text-display-lg text-ink text-balance" data-design-text-token="display-lg">
+              Peringkat Penyusun Cerita
+            </h1>
+            <p id="rank-scope-badge" class="font-label text-[14px] text-ink/90">
+              Kelas 2A · Reset tiap Senin
+            </p>
+          </div>
+        </div>
+
+        <div class="w-full flex flex-wrap items-center gap-gutter-sm">
+          <select id="pack-filter-select" aria-label="Pilih paket soal" class="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] sm:text-label-md cursor-pointer focus:outline-none">
+            <option value="weekly">Pekan ini</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Podium Top 3 (ringkas di mobile: #1 penuh di atas, #2 & #3 bersebelahan) -->
+      <section aria-label="Tiga besar minggu ini" class="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
+        <!-- Juara 2 -->
+        <article id="podium-2" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col items-center text-center gap-2 sm:gap-gutter-sm order-2 md:order-1">
+          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container-low border-2 border-ink flex items-center justify-center font-display text-title-md sm:text-title-lg text-ink">2</span>
+          <div id="p2-avatar" class="flex items-center justify-center"></div>
+          <div class="min-w-0 w-full">
+            <h2 id="p2-name" class="font-title text-title-md sm:text-title-lg text-on-surface truncate">—</h2>
+            <p id="p2-meta" class="font-body text-[13px] sm:text-body-md text-on-surface-variant tabular-nums">—</p>
+          </div>
+          <span id="p2-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-3 py-1 font-label text-[14px] text-ink tabular-nums">0 poin</span>
+        </article>
+
+        <!-- Juara 1 -->
+        <article id="podium-1" class="col-span-2 md:col-span-1 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg sm:p-gutter-xl md:pb-12 flex flex-col items-center text-center gap-gutter-sm order-1 md:order-2">
+          <span class="inline-flex items-center gap-1 rounded-full bg-lima border-2 border-ink px-3 py-0.5 font-label text-[14px] text-ink">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">emoji_events</span>
+            Juara 1
+          </span>
+          <div id="p1-avatar" class="flex items-center justify-center"></div>
+          <div class="min-w-0 w-full">
+            <h2 id="p1-name" class="font-headline text-headline-md text-on-surface truncate">—</h2>
+            <p id="p1-meta" class="font-body text-[14px] sm:text-body-md text-on-surface-variant tabular-nums">—</p>
+          </div>
+          <span id="p1-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-4 py-1 font-label text-label-lg text-ink tabular-nums">0 poin</span>
+        </article>
+
+        <!-- Juara 3 -->
+        <article id="podium-3" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col items-center text-center gap-2 sm:gap-gutter-sm order-3">
+          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container-low border-2 border-ink flex items-center justify-center font-display text-title-md sm:text-title-lg text-ink">3</span>
+          <div id="p3-avatar" class="flex items-center justify-center"></div>
+          <div class="min-w-0 w-full">
+            <h2 id="p3-name" class="font-title text-title-md sm:text-title-lg text-on-surface truncate">—</h2>
+            <p id="p3-meta" class="font-body text-[13px] sm:text-body-md text-on-surface-variant tabular-nums">—</p>
+          </div>
+          <span id="p3-pts" class="inline-flex items-center gap-1 rounded-full bg-primary-container border-2 border-ink px-3 py-1 font-label text-[14px] text-ink tabular-nums">0 poin</span>
+        </article>
+      </section>
+
+      <!-- Full Leaderboard Table (Desktop) & Card List (Mobile) -->
+      <section aria-label="Daftar peringkat lengkap" class="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container-low border-b-[3px] border-ink">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Cerita tuntas</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
+                <th id="points-col-header" scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Poin</th>
+              </tr>
+            </thead>
+            <tbody id="rank-tbody" class="divide-y divide-outline-variant">
+            </tbody>
+          </table>
+        </div>
+        <ul id="rank-mobile-list" class="md:hidden divide-y-2 divide-outline-variant">
+        </ul>
+      </section>
+
+      <!-- Sticky My Rank Bar (tampil jika siswa login berada di luar 3 besar) -->
+      <div id="sticky-my-rank" class="hidden sticky bottom-4 z-20 sticker-card rounded-xl bg-secondary-container px-gutter-lg py-3 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span id="sticky-rank-num" class="font-display text-title-lg text-ink tabular-nums shrink-0">#4</span>
+          <span id="sticky-rank-name" class="font-title text-title-md text-ink truncate">Peringkat kamu</span>
+        </div>
+        <span id="sticky-rank-pts" class="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-3 py-0.5 font-label text-[14px] text-ink tabular-nums shrink-0">0 poin</span>
+      </div>
+
+      <!-- Bottom CTA -->
+      <div class="flex justify-center">
+        <a href="../story-puzzle/StoryPuzzle.html" class="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink px-gutter-xl py-3 min-h-[48px] font-label text-label-lg transition-transform duration-press">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+          <span>Main lagi</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var store = window.MonsakunStore;
+      var state = store ? store.loadState() : null;
+      var currentStudent = store ? store.getCurrentStudent() : null;
+      var studentClass = (currentStudent && store)
+        ? (store.getActiveStudentClassId(currentStudent, state && state.session) || '2A')
+        : '2A';
+      var params = new URLSearchParams(window.location.search || '');
+      var selectedPackId = params.get('packId') || 'weekly';
+
+      if (currentStudent) {
+        var bhl = document.getElementById('back-home-link');
+        if (bhl) {
+          bhl.href = '../siswa-home/BerandaSiswa.html';
+          var sp = bhl.querySelector('span[data-design-text-token]');
+          if (sp) sp.textContent = 'Beranda Siswa';
+        }
+      }
+
+      var clsPillEl = document.getElementById('student-class-pill');
+      if (clsPillEl) clsPillEl.textContent = 'Kelas ' + studentClass;
+
+      var packSelect = document.getElementById('pack-filter-select');
+      var packs = store ? store.getPacksForClass(studentClass, false) : [];
+      packSelect.innerHTML = '<option value="weekly">Pekan ini</option>';
+      packs.forEach(function (pk) {
+        var opt = document.createElement('option');
+        opt.value = pk.id;
+        opt.textContent = pk.title + ' (' + pk.eq + ')';
+        packSelect.appendChild(opt);
+      });
+      if (Array.from(packSelect.options).some(function (o) { return o.value === selectedPackId; })) {
+        packSelect.value = selectedPackId;
+      } else {
+        selectedPackId = 'weekly';
+      }
+
+      var tbody = document.getElementById('rank-tbody');
+      var mobileList = document.getElementById('rank-mobile-list');
+      var stickyRankBar = document.getElementById('sticky-my-rank');
+
+      function setupPodiumCard(cardId, nameId, metaId, ptsId, avatarId, student, isMe, sizeClass, isPackMode) {
+        var cardEl = document.getElementById(cardId);
+        var nameEl = document.getElementById(nameId);
+        var metaEl = document.getElementById(metaId);
+        var ptsEl = document.getElementById(ptsId);
+        var avatarEl = document.getElementById(avatarId);
+
+        if (!student) {
+          cardEl.classList.add('opacity-50');
+          return;
+        }
+        cardEl.classList.remove('opacity-50');
+        avatarEl.innerHTML = store ? store.renderAvatarHtml(student, sizeClass) : '';
+        nameEl.textContent = student.name;
+        var pts = typeof student._displayPoints === 'number' ? student._displayPoints : (student.weeklyPoints || 0);
+        var acc = typeof student._displayAccuracy === 'number' ? student._displayAccuracy : (student.accuracy || 0);
+        if (isPackMode) {
+          metaEl.textContent = (student._packSolved ? 'Tuntas' : 'Belum') + ' · ' + acc + '%';
+        } else {
+          metaEl.textContent = (student.doneCount || 0) + ' soal · ' + acc + '%';
+        }
+        ptsEl.textContent = pts + ' poin';
+
+        if (isMe) {
+          cardEl.classList.add('bg-secondary-container');
+          cardEl.classList.remove('bg-surface-container-lowest');
+        } else {
+          cardEl.classList.remove('bg-secondary-container');
+          cardEl.classList.add('bg-surface-container-lowest');
+        }
+      }
+
+      function renderStudentClass() {
+        var isPackMode = selectedPackId !== 'weekly';
+        var packObj = packs.find(function (p) { return p.id === selectedPackId; });
+        document.getElementById('rank-scope-badge').textContent = isPackMode && packObj
+          ? ('Kelas ' + studentClass + ' · ' + packObj.title + ' (' + packObj.eq + ')')
+          : ('Kelas ' + studentClass + ' · Reset tiap Senin');
+        document.getElementById('points-col-header').textContent = 'Poin';
+
+        var rows = store ? store.getLeaderboard(studentClass, selectedPackId) : [];
+        var myId = currentStudent ? currentStudent.id : null;
+
+        setupPodiumCard('podium-1', 'p1-name', 'p1-meta', 'p1-pts', 'p1-avatar', rows[0], rows[0] && rows[0].id === myId, 'w-16 h-16 text-headline-md', isPackMode);
+        setupPodiumCard('podium-2', 'p2-name', 'p2-meta', 'p2-pts', 'p2-avatar', rows[1], rows[1] && rows[1].id === myId, 'w-12 h-12 sm:w-14 sm:h-14 text-title-lg sm:text-headline-md', isPackMode);
+        setupPodiumCard('podium-3', 'p3-name', 'p3-meta', 'p3-pts', 'p3-avatar', rows[2], rows[2] && rows[2].id === myId, 'w-12 h-12 sm:w-14 sm:h-14 text-title-lg sm:text-headline-md', isPackMode);
+
+        tbody.innerHTML = '';
+        if (mobileList) mobileList.innerHTML = '';
+        rows.slice(3, 10).forEach(function (r, idx) {
+          var rankNum = idx + 4;
+          var isMe = r.id === myId;
+          var tr = document.createElement('tr');
+          tr.className = isMe ? 'bg-secondary-container/70' : 'hover:bg-surface-container-low/50';
+          var avatarHtml = store ? store.renderAvatarHtml(r, 'w-9 h-9 text-label-md') : '';
+          var pts = typeof r._displayPoints === 'number' ? r._displayPoints : (r.weeklyPoints || 0);
+          var acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : (r.accuracy || 0);
+          var statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : ((r.doneCount || 0) + ' soal');
+          tr.innerHTML =
+            '<td class="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#' + rankNum + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md"><div class="flex items-center gap-gutter-sm">' + avatarHtml + '<span class="font-title text-title-md text-on-surface">' + r.name + '</span></div></td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant tabular-nums">' + statusText + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">' + acc + '%</td>' +
+            '<td class="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">' + pts + ' poin</td>';
+          tbody.appendChild(tr);
+
+          if (mobileList) {
+            var li = document.createElement('li');
+            li.className = 'px-gutter-md py-3 flex items-center justify-between gap-2 ' + (isMe ? 'bg-secondary-container/70' : '');
+            li.innerHTML =
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<span class="font-display text-title-md text-on-surface tabular-nums w-7 shrink-0">#' + rankNum + '</span>' +
+                avatarHtml +
+                '<div class="min-w-0">' +
+                  '<p class="font-title text-title-md text-on-surface truncate">' + r.name + '</p>' +
+                  '<p class="font-body text-[14px] text-on-surface-variant tabular-nums">' + statusText + ' · ' + acc + '%</p>' +
+                '</div>' +
+              '</div>' +
+              '<span class="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink tabular-nums shrink-0">' + pts + ' poin</span>';
+            mobileList.appendChild(li);
+          }
+        });
+
+        if (currentStudent) {
+          var myRankIdx = rows.findIndex(function (r) { return r.id === currentStudent.id; });
+          if (myRankIdx >= 3) {
+            stickyRankBar.classList.remove('hidden');
+            document.getElementById('sticky-rank-num').textContent = '#' + (myRankIdx + 1);
+            document.getElementById('sticky-rank-name').textContent = 'Peringkat kamu · ' + currentStudent.name;
+            document.getElementById('sticky-rank-pts').textContent = (rows[myRankIdx]._displayPoints || 0) + ' poin';
+          } else {
+            stickyRankBar.classList.add('hidden');
+          }
+        }
+      }
+
+      packSelect.addEventListener('change', function () {
+        selectedPackId = packSelect.value;
+        renderStudentClass();
+      });
+
+      renderStudentClass();
+    })();
+  </script>
+</body></html>

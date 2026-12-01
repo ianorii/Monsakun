@@ -1,0 +1,355 @@
+'use strict';
+
+function safeJsonParse(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+/**
+ * Layer 3 (Data Access): CRUD and progress persistence for students, pack stats, and attempt history.
+ */
+class StudentRepository {
+  constructor(db) {
+    this.db = db;
+  }
+
+  _hydrateStudent(row, packStatsByStudent, historyByStudent, membershipsByStudent, includeAuth = false) {
+    if (!row) return null;
+    const packStats = packStatsByStudent[row.id] || {};
+    const solvedProblemIds = Object.keys(packStats).filter((pid) => packStats[pid] && packStats[pid].solved);
+    const memberships = membershipsByStudent[row.id] || [];
+    const dto = {
+      id: row.id,
+      nis: row.nis,
+      username: row.username || '',
+      name: row.name,
+      nickname: row.nickname,
+      classId: row.sc_class_id || row.class_id || '',
+      status: row.sc_status || row.status || 'approved',
+      memberships,
+      avatarType: row.avatar_type,
+      avatarSrc: row.avatar_src,
+      avatarBg: row.avatar_bg,
+      doneCount: row.done_count,
+      totalCount: row.total_count,
+      accuracy: row.accuracy,
+      weeklyPoints: row.weekly_points,
+      totalPoints: row.total_points,
+      avgTimeSec: row.avg_time_sec,
+      consecutiveFails: row.consecutive_fails,
+      solvedProblemIds,
+      packStats,
+      misconceptions: {
+        direction: row.misconception_direction,
+        order: row.misconception_order,
+        character: row.misconception_character
+      },
+      lastAttempt: safeJsonParse(row.last_attempt_json, null),
+      teacherNote: row.teacher_note || '',
+      joinedAgo: row.sc_joined_ago || row.joined_ago || 'Baru saja',
+      history: historyByStudent[row.id] || []
+    };
+    if (includeAuth) {
+      dto.pin = row.pin;
+      dto.passwordHash = row.password_hash || '';
+    }
+    return dto;
+  }
+
+  _loadMembershipsMap(studentId = null) {
+    const sql = studentId
+      ? `SELECT sc.student_id, sc.class_id, sc.status, sc.joined_ago, sc.created_at, c.code AS class_code, c.label AS class_label
+         FROM student_classes sc
+         JOIN classes c ON c.id = sc.class_id
+         WHERE sc.student_id = ?
+         ORDER BY sc.created_at ASC`
+      : `SELECT sc.student_id, sc.class_id, sc.status, sc.joined_ago, sc.created_at, c.code AS class_code, c.label AS class_label
+         FROM student_classes sc
+         JOIN classes c ON c.id = sc.class_id
+         ORDER BY sc.created_at ASC`;
+    const rows = this.db.all(sql, studentId ? [studentId] : []);
+    const byStudent = {};
+    for (const r of rows) {
+      if (!byStudent[r.student_id]) byStudent[r.student_id] = [];
+      byStudent[r.student_id].push({
+        classId: r.class_id,
+        classCode: r.class_code,
+        classLabel: r.class_label,
+        status: r.status,
+        joinedAgo: r.joined_ago || 'Baru saja'
+      });
+    }
+    return byStudent;
+  }
+
+  _loadStatsMap(studentId = null) {
+    const sql = studentId
+      ? 'SELECT * FROM student_pack_stats WHERE student_id = ?'
+      : 'SELECT * FROM student_pack_stats';
+    const rows = this.db.all(sql, studentId ? [studentId] : []);
+    const byStudent = {};
+    for (const r of rows) {
+      if (!byStudent[r.student_id]) byStudent[r.student_id] = {};
+      byStudent[r.student_id][r.pack_id] = {
+        points: r.points,
+        accuracy: r.accuracy,
+        bestTimeSec: r.best_time_sec,
+        attempts: r.attempts,
+        solved: Boolean(r.solved)
+      };
+    }
+    return byStudent;
+  }
+
+  _loadHistoryMap(studentId = null) {
+    const sql = studentId
+      ? 'SELECT * FROM attempt_history WHERE student_id = ? ORDER BY created_at DESC, id DESC LIMIT 20'
+      : 'SELECT * FROM attempt_history ORDER BY created_at DESC, id DESC';
+    const rows = this.db.all(sql, studentId ? [studentId] : []);
+    const byStudent = {};
+    for (const r of rows) {
+      if (!byStudent[r.student_id]) byStudent[r.student_id] = [];
+      if (byStudent[r.student_id].length < 20) {
+        byStudent[r.student_id].push({
+          time: r.time_label,
+          pack: r.pack_label,
+          pattern: r.pattern,
+          tries: r.tries,
+          result: r.result
+        });
+      }
+    }
+    return byStudent;
+  }
+
+  /** Returns all students ordered newest first, with pack stats, memberships, and history hydrated. */
+  findAllHydrated(filters = {}) {
+    const clauses = [];
+    const params = [];
+    let sql = '';
+    if (filters.classId) {
+      clauses.push('sc.class_id = ?');
+      params.push(filters.classId);
+      if (filters.status) {
+        clauses.push('sc.status = ?');
+        params.push(filters.status);
+      }
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      sql = `SELECT s.*, sc.class_id AS sc_class_id, sc.status AS sc_status, sc.joined_ago AS sc_joined_ago
+             FROM students s
+             JOIN student_classes sc ON sc.student_id = s.id
+             ${where}
+             ORDER BY sc.created_at DESC, s.created_at DESC`;
+    } else {
+      if (filters.status) {
+        clauses.push('s.status = ?');
+        params.push(filters.status);
+      }
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      sql = `SELECT s.* FROM students s ${where} ORDER BY s.created_at DESC`;
+    }
+
+    const rows = this.db.all(sql, params);
+    const statsMap = this._loadStatsMap();
+    const historyMap = this._loadHistoryMap();
+    const membershipsMap = this._loadMembershipsMap();
+    return rows.map((row) => this._hydrateStudent(row, statsMap, historyMap, membershipsMap, false));
+  }
+
+  findById(id, includeAuth = false) {
+    if (!id) return null;
+    const row = this.db.get('SELECT * FROM students WHERE id = ?', [id]);
+    if (!row) return null;
+    return this._hydrateStudent(row, this._loadStatsMap(id), this._loadHistoryMap(id), this._loadMembershipsMap(id), includeAuth);
+  }
+
+  findByNis(nis) {
+    if (!nis) return null;
+    const row = this.db.get('SELECT * FROM students WHERE nis = ?', [String(nis)]);
+    if (!row) return null;
+    return this._hydrateStudent(row, this._loadStatsMap(row.id), this._loadHistoryMap(row.id), this._loadMembershipsMap(row.id), false);
+  }
+
+  findByUsername(username) {
+    const clean = String(username || '').trim().toLowerCase();
+    if (!clean) return null;
+    const row = this.db.get('SELECT * FROM students WHERE LOWER(username) = ? LIMIT 1', [clean]);
+    if (!row) return null;
+    return this._hydrateStudent(row, this._loadStatsMap(row.id), this._loadHistoryMap(row.id), this._loadMembershipsMap(row.id), true);
+  }
+
+  findByIdentifier(identifier) {
+    const clean = String(identifier || '').trim().toLowerCase();
+    if (!clean) return null;
+    const row = this.db.get(
+      `SELECT * FROM students
+       WHERE LOWER(username) = ? OR LOWER(name) = ? OR LOWER(nickname) = ? OR LOWER(nis) = ?
+       LIMIT 1`,
+      [clean, clean, clean, clean]
+    );
+    if (!row) return null;
+    return this._hydrateStudent(row, this._loadStatsMap(row.id), this._loadHistoryMap(row.id), this._loadMembershipsMap(row.id), true);
+  }
+
+  findByClassAndName(classId, nameOrNickname) {
+    const clean = String(nameOrNickname || '').trim().toLowerCase();
+    if (!clean) return null;
+    const row = this.db.get(
+      `SELECT * FROM students
+       WHERE class_id = ? AND (LOWER(name) = ? OR LOWER(nickname) = ?)
+       LIMIT 1`,
+      [classId, clean, clean]
+    );
+    if (!row) return null;
+    return this._hydrateStudent(row, this._loadStatsMap(row.id), this._loadHistoryMap(row.id), this._loadMembershipsMap(row.id), true);
+  }
+
+  countAll() {
+    const row = this.db.get('SELECT COUNT(*) AS cnt FROM students');
+    return row ? row.cnt : 0;
+  }
+
+  create(student) {
+    const now = Date.now();
+    this.db.run(
+      `INSERT INTO students (
+        id, nis, username, password_hash, name, nickname, class_id, status, pin,
+        avatar_type, avatar_src, avatar_bg,
+        done_count, total_count, accuracy, weekly_points, total_points, avg_time_sec, consecutive_fails,
+        misconception_direction, misconception_order, misconception_character,
+        last_attempt_json, teacher_note, joined_ago, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        student.id, student.nis,
+        String(student.username || '').trim().toLowerCase(),
+        student.passwordHash || '',
+        student.name, student.nickname, student.classId || '',
+        student.status || 'approved', student.pin || '1234',
+        student.avatarType || 'initial', student.avatarSrc || '', student.avatarBg || 'bg-lima',
+        student.doneCount || 0, student.totalCount || 15, student.accuracy || 0,
+        student.weeklyPoints || 0, student.totalPoints || 0, student.avgTimeSec || 0,
+        student.consecutiveFails || 0,
+        (student.misconceptions && student.misconceptions.direction) || 0,
+        (student.misconceptions && student.misconceptions.order) || 0,
+        (student.misconceptions && student.misconceptions.character) || 0,
+        student.lastAttempt ? JSON.stringify(student.lastAttempt) : null,
+        student.teacherNote || '', student.joinedAgo || 'Baru saja', now
+      ]
+    );
+    if (student.classId) {
+      this.db.run(
+        `INSERT OR IGNORE INTO student_classes (student_id, class_id, status, joined_ago, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [student.id, student.classId, student.status || 'pending', student.joinedAgo || 'Baru saja', now]
+      );
+    }
+    return this.findById(student.id);
+  }
+
+  upsertMembership({ studentId, classId, status, joinedAgo }) {
+    const now = Date.now();
+    this.db.run(
+      `INSERT INTO student_classes (student_id, class_id, status, joined_ago, created_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(student_id, class_id) DO UPDATE SET
+         status = excluded.status,
+         joined_ago = excluded.joined_ago`,
+      [studentId, classId, status, joinedAgo || 'Baru saja', now]
+    );
+    const stu = this.db.get('SELECT class_id FROM students WHERE id = ?', [studentId]);
+    if (stu) {
+      if (status === 'approved' && !stu.class_id) {
+        this.db.run('UPDATE students SET class_id = ?, status = ? WHERE id = ?', [classId, 'approved', studentId]);
+      } else if (stu.class_id === classId) {
+        this.db.run('UPDATE students SET status = ? WHERE id = ?', [status, studentId]);
+      }
+    }
+    return this.findById(studentId);
+  }
+
+  setPrimaryClass(studentId, classId) {
+    this.db.run('UPDATE students SET class_id = ?, status = ? WHERE id = ?', [classId, 'approved', studentId]);
+    return this.findById(studentId);
+  }
+
+  updateStatus(id, status, classId = null) {
+    if (classId) {
+      return this.upsertMembership({ studentId: id, classId, status, joinedAgo: 'Baru saja' });
+    }
+    const stu = this.db.get('SELECT class_id FROM students WHERE id = ?', [id]);
+    this.db.run('UPDATE students SET status = ? WHERE id = ?', [status, id]);
+    if (stu && stu.class_id) {
+      this.db.run('UPDATE student_classes SET status = ? WHERE student_id = ? AND class_id = ?', [status, id, stu.class_id]);
+    }
+    return this.findById(id);
+  }
+
+  updateAvatar(id, avatarType, avatarSrc, avatarBg) {
+    this.db.run(
+      'UPDATE students SET avatar_type = ?, avatar_src = ?, avatar_bg = ? WHERE id = ?',
+      [avatarType, avatarSrc, avatarBg, id]
+    );
+    return this.findById(id);
+  }
+
+  updateTeacherNote(id, teacherNote) {
+    this.db.run('UPDATE students SET teacher_note = ? WHERE id = ?', [teacherNote, id]);
+    return this.findById(id);
+  }
+
+  updateProgress(id, patch) {
+    this.db.run(
+      `UPDATE students SET
+        done_count = ?, accuracy = ?, weekly_points = ?, total_points = ?,
+        avg_time_sec = ?, consecutive_fails = ?,
+        misconception_direction = ?, misconception_order = ?, misconception_character = ?,
+        last_attempt_json = ?
+       WHERE id = ?`,
+      [
+        patch.doneCount,
+        patch.accuracy,
+        patch.weeklyPoints,
+        patch.totalPoints,
+        patch.avgTimeSec,
+        patch.consecutiveFails,
+        patch.misconceptions.direction,
+        patch.misconceptions.order,
+        patch.misconceptions.character,
+        patch.lastAttempt ? JSON.stringify(patch.lastAttempt) : null,
+        id
+      ]
+    );
+  }
+
+  upsertPackStat(studentId, packId, stat) {
+    this.db.run(
+      `INSERT INTO student_pack_stats (student_id, pack_id, points, accuracy, best_time_sec, attempts, solved)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(student_id, pack_id) DO UPDATE SET
+         points = excluded.points,
+         accuracy = excluded.accuracy,
+         best_time_sec = excluded.best_time_sec,
+         attempts = excluded.attempts,
+         solved = excluded.solved`,
+      [studentId, packId, stat.points, stat.accuracy, stat.bestTimeSec, stat.attempts, stat.solved ? 1 : 0]
+    );
+  }
+
+  addHistory(studentId, entry) {
+    this.db.run(
+      `INSERT INTO attempt_history (student_id, pack_id, pack_label, pattern, tries, result, time_label, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [studentId, entry.packId || '', entry.pack, entry.pattern, entry.tries, entry.result, entry.time, Date.now()]
+    );
+  }
+
+  resetAllWeeklyPoints() {
+    this.db.run('UPDATE students SET weekly_points = 0');
+  }
+}
+
+module.exports = StudentRepository;

@@ -1,0 +1,59 @@
+'use strict';
+
+/**
+ * Layer 3 (Data Access): Persists HTTP user sessions in SQLite.
+ */
+class SessionRepository {
+  constructor(db) {
+    this.db = db;
+  }
+
+  /** Finds a session row by opaque session ID, or returns null. */
+  findBySid(sid) {
+    if (!sid) return null;
+    const row = this.db.get('SELECT * FROM sessions WHERE sid = ?', [sid]);
+    if (!row) return null;
+    return {
+      sid: row.sid,
+      role: row.role,
+      userId: row.user_id || null,
+      name: row.name,
+      classId: row.class_id,
+      demoMode: Boolean(row.demo_mode),
+      updatedAt: row.updated_at
+    };
+  }
+
+  /** Inserts or replaces a session record. */
+  upsert(session) {
+    this.db.run(
+      `INSERT INTO sessions (sid, role, user_id, name, class_id, demo_mode, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(sid) DO UPDATE SET
+         role = excluded.role,
+         user_id = excluded.user_id,
+         name = excluded.name,
+         class_id = excluded.class_id,
+         demo_mode = excluded.demo_mode,
+         updated_at = excluded.updated_at`,
+      [
+        session.sid,
+        session.role || 'guest',
+        session.userId || null,
+        session.name || 'Tamu',
+        session.classId !== undefined && session.classId !== null ? String(session.classId) : '2A',
+        session.demoMode ? 1 : 0,
+        Date.now()
+      ]
+    );
+    return this.findBySid(session.sid);
+  }
+
+  /** Deletes a session row on logout. */
+  deleteBySid(sid) {
+    if (!sid) return;
+    this.db.run('DELETE FROM sessions WHERE sid = ?', [sid]);
+  }
+}
+
+module.exports = SessionRepository;

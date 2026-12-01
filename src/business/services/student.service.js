@@ -1,0 +1,156 @@
+'use strict';
+
+const { ValidationError, ForbiddenError, NotFoundError } = require('../errors');
+
+const ALLOWED_BG = new Set(['bg-lima', 'bg-lemon', 'bg-jeruk', 'bg-beri', 'bg-error-container']);
+
+/**
+ * Layer 2 (Business Logic): Student lifecycle, learning status classification, avatars, and teacher notes.
+ */
+class StudentService {
+  constructor({ studentRepo, classRepo }) {
+    this.studentRepo = studentRepo;
+    this.classRepo = classRepo;
+  }
+
+  computeLearningStatus(student) {
+    if (!student) return 'Berlatih';
+    if ((student.accuracy || 0) < 60 || (student.consecutiveFails || 0) >= 3) return 'Perlu Bantuan';
+    if ((student.doneCount || 0) >= (student.totalCount || 15)) return 'Tuntas';
+    return 'Berlatih';
+  }
+
+  listStudents({ session, classId, status }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat melihat daftar lengkap siswa.');
+    }
+    return this.studentRepo.findAllHydrated({ classId, status });
+  }
+
+  addApprovedStudent({ session, classId, name, pin }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat menambahkan siswa.');
+    }
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      throw new ValidationError('Nama lengkap siswa wajib diisi.');
+    }
+    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '2A');
+    if (!cls) {
+      throw new ValidationError('Kelas tidak valid.');
+    }
+    const total = this.studentRepo.countAll();
+    return this.studentRepo.create({
+      id: 's_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      nis: String(2024500 + total),
+      name: cleanName,
+      nickname: cleanName.split(/\s+/)[0],
+      classId: cls.id,
+      status: 'approved',
+      pin: String(pin || '1234').trim() || '1234',
+      avatarType: 'initial',
+      avatarSrc: '',
+      avatarBg: 'bg-lima',
+      teacherNote: 'Ditambahkan langsung oleh guru.',
+      joinedAgo: 'Baru saja'
+    });
+  }
+
+  joinClass({ session, classCode }) {
+    if (!session || session.role !== 'student' || !session.userId) {
+      throw new ForbiddenError('Masuk sebagai siswa terlebih dahulu untuk mendaftar ke kelas.');
+    }
+    const cleanCode = String(classCode || '').trim();
+    if (!cleanCode) {
+      throw new ValidationError('Kode kelas wajib diisi.');
+    }
+    const cls = this.classRepo.findByCodeOrId(cleanCode);
+    if (!cls) {
+      throw new ValidationError('Kode kelas tidak ditemukan. Tanya Bapak/Ibu Guru ya.');
+    }
+    const student = this.studentRepo.findById(session.userId, false);
+    if (!student) {
+      throw new NotFoundError('Akun siswa tidak ditemukan.');
+    }
+
+    const existing = (student.memberships || []).find((m) => m.classId === cls.id);
+    if (existing) {
+      if (existing.status === 'approved') {
+        throw new ValidationError(`Kamu sudah tergabung di ${cls.label}.`);
+      }
+      if (existing.status === 'pending') {
+        throw new ValidationError(`Permintaan gabung ke ${cls.label} sudah dikirim dan menunggu persetujuan guru.`);
+      }
+    }
+
+    return this.studentRepo.upsertMembership({
+      studentId: student.id,
+      classId: cls.id,
+      status: 'pending',
+      joinedAgo: 'Baru saja'
+    });
+  }
+
+  updateApprovalStatus({ session, studentId, status, classId }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat menyetujui atau menolak siswa.');
+    }
+    if (status !== 'approved' && status !== 'rejected') {
+      throw new ValidationError('Status persetujuan harus "approved" atau "rejected".');
+    }
+    const student = this.studentRepo.findById(studentId);
+    if (!student) {
+      throw new NotFoundError('Siswa tidak ditemukan.');
+    }
+    const targetClassId = classId || session.classId || student.classId || null;
+    return this.studentRepo.updateStatus(studentId, status, targetClassId);
+  }
+
+  updateTeacherNote({ session, studentId, note }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat menyimpan catatan guru.');
+    }
+    const student = this.studentRepo.findById(studentId);
+    if (!student) {
+      throw new NotFoundError('Siswa tidak ditemukan.');
+    }
+    return this.studentRepo.updateTeacherNote(studentId, String(note || '').trim());
+  }
+
+  updateAvatar({ session, studentId, avatarType, avatarSrc, avatarBg }) {
+    if (!session || (session.role !== 'student' && session.role !== 'teacher')) {
+      throw new ForbiddenError('Masuk terlebih dahulu untuk mengubah foto profil.');
+    }
+    const targetId = studentId || session.userId;
+    if (session.role === 'student' && targetId !== session.userId) {
+      throw new ForbiddenError('Siswa hanya boleh mengubah foto profil miliknya sendiri.');
+    }
+    const student = this.studentRepo.findById(targetId);
+    if (!student) {
+      throw new NotFoundError('Siswa tidak ditemukan.');
+    }
+
+    const type = ['initial', 'preset', 'upload'].includes(avatarType) ? avatarType : 'initial';
+    const bg = ALLOWED_BG.has(avatarBg) ? avatarBg : 'bg-lima';
+    let src = String(avatarSrc || '').trim();
+
+    if (type === 'initial') {
+      src = '';
+    } else if (type === 'preset') {
+      if (!src.startsWith('../images/') && !src.startsWith('images/')) {
+        throw new ValidationError('Sumber avatar preset tidak valid.');
+      }
+    } else if (type === 'upload') {
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
+        throw new ValidationError('Format unggahan harus berupa gambar PNG, JPG, WEBP, atau GIF.');
+      }
+      if (src.length > 2 * 1024 * 1024) {
+        throw new ValidationError('Ukuran gambar profil terlalu besar (maksimal ~1.5 MB).');
+      }
+    }
+
+    return this.studentRepo.updateAvatar(targetId, type, src, bg);
+  }
+}
+
+module.exports = StudentService;

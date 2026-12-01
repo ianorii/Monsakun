@@ -1,0 +1,22 @@
+{
+  "name": "monsakun",
+  "version": "1.0.0",
+  "description": "Monsakun — Web Pembelajaran Soal Cerita Matematika dengan 3-Layered Architecture",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/three-layer.test.js"
+  },
+  "keywords": [
+    "monsakun",
+    "math-story",
+    "express",
+    "sqlite",
+    "three-layer-architecture"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "sql.js": "^1.13.0"
+  }
+}

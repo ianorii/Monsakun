@@ -139,6 +139,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
+    html {
+      background: #FFEFA8;
+      min-height: 100dvh;
+    }
     .dash-bg {
       background: linear-gradient(180deg, #FFFDF5 0%, #FFF7D6 55%, #FFEFA8 100%);
     }
@@ -146,69 +150,91 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       background: linear-gradient(180deg, #FFF36D 0%, #FFEC35 62%, #FFC94D 100%);
     }
   </style>
+  <script src="../monsakun-store.js"></script>
 </head>
 <body class="dash-bg text-on-surface font-body antialiased">
 
-  <div class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Sidebar Navigasi Guru (identik dengan Dasbor Guru) -->
-    <aside class="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-0 lg:min-h-screen">
-      <div class="flex flex-col gap-gutter-lg">
-        <!-- Brand Header -->
+  <div class="min-h-dvh flex flex-col lg:flex-row">
+    <!-- Sidebar Navigasi Guru -->
+    <aside class="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md lg:gap-gutter-lg min-h-0 lg:min-h-dvh">
+      <div class="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+        <!-- Brand Header + Mobile Keluar -->
         <div class="flex items-center justify-between gap-gutter-sm">
-          <a href="../monsakun-hero/MonsakunHero.html" class="sticker-btn-sm inline-flex items-center rounded-full bg-surface-container-lowest px-3.5 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
-            <span class="font-display text-title-lg text-ink tracking-tight">Monsakun</span>
+          <div class="flex items-center gap-2">
+            <a href="../index.html" class="sticker-btn-sm inline-flex items-center rounded-full bg-surface-container-lowest px-3.5 py-1.5 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="font-display text-title-lg text-ink tracking-tight">Monsakun</span>
+            </a>
+            <span class="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-2.5 py-0.5 font-label text-[14px]">
+              Guru
+            </span>
+          </div>
+          <a href="../login/Masuk.html" data-logout-link class="lg:hidden sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-beri text-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span>Keluar</span>
           </a>
-          <span class="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-3 py-0.5 font-label text-body-md">
-            Guru
-          </span>
         </div>
 
         <!-- Pilih Kelas -->
         <div class="flex flex-col gap-gutter-xs">
-          <label for="class-select" class="font-label text-body-md font-semibold text-on-primary-container">Kelas aktif</label>
-          <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 focus:ring-0 focus:border-ink">
-            <option value="2A" selected>Kelas 2A · 28 siswa</option>
-            <option value="2B">Kelas 2B · 26 siswa</option>
-            <option value="3A">Kelas 3A · 30 siswa</option>
+          <label for="class-select" class="font-label text-[14px] font-semibold text-on-primary-container">Kelas aktif</label>
+          <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink">
+            <option value="2A" selected>Kelas 2A · 7 siswa</option>
+            <option value="2B">Kelas 2B · 4 siswa</option>
+            <option value="3A">Kelas 3A · 4 siswa</option>
           </select>
         </div>
 
         <!-- Menu Utama -->
-        <nav aria-label="Navigasi Dasbor Guru" class="flex flex-row lg:flex-col gap-gutter-xs overflow-x-auto">
-          <a href="../guru-dashboard/GuruDashboard.html" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
+        <nav aria-label="Navigasi Guru" class="grid grid-cols-5 lg:flex lg:flex-col gap-1 lg:gap-gutter-xs">
+          <a href="../guru-home/BerandaGuru.html" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-gutter-sm rounded-xl lg:rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-1.5 lg:px-gutter-md py-2 lg:py-2.5 min-h-[44px] font-label text-[11px] lg:text-[15px] font-semibold text-center lg:text-left transition-colors duration-press">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            <span class="leading-tight lg:hidden">Beranda</span>
+            <span class="hidden lg:inline">Beranda Guru</span>
+          </a>
+          <a href="../guru-dashboard/GuruDashboard.html" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-gutter-sm rounded-xl lg:rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-1.5 lg:px-gutter-md py-2 lg:py-2.5 min-h-[44px] font-label text-[11px] lg:text-[15px] font-semibold text-center lg:text-left transition-colors duration-press">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
-            <span>Ringkasan kelas</span>
+            <span class="leading-tight lg:hidden">Dasbor</span>
+            <span class="hidden lg:inline">Dasbor &amp; Analitik</span>
           </a>
-          <a href="#daftar-siswa-page" aria-current="page" class="sticker-btn-sm flex items-center justify-between gap-gutter-sm rounded-full bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0">
-            <span class="flex items-center gap-gutter-sm">
+          <a href="#daftar-siswa-page" aria-current="page" class="sticker-btn-sm relative flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-0.5 lg:gap-gutter-sm rounded-xl lg:rounded-full bg-surface-container-lowest text-on-surface px-1.5 lg:px-gutter-md py-2 lg:py-2.5 min-h-[44px] font-label text-[11px] lg:text-[15px] font-semibold text-center lg:text-left">
+            <span class="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-gutter-sm">
               <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
-              <span>Daftar siswa</span>
+              <span class="leading-tight lg:hidden">Siswa</span>
+              <span class="hidden lg:inline">Daftar Siswa</span>
             </span>
-            <span id="sidebar-pending-badge" class="inline-flex items-center justify-center rounded-full bg-error text-on-error border-2 border-ink px-2 py-0.5 font-label text-body-md tabular-nums">4</span>
+            <span id="sidebar-pending-badge" class="lg:static absolute -top-1 -right-0.5 inline-flex items-center justify-center rounded-full bg-error text-on-error border-2 border-ink px-1.5 lg:px-2 py-0.5 font-label text-[11px] lg:text-[13px] tabular-nums leading-none">0</span>
           </a>
-          <a href="../guru-susun-soal/WorkpageSusunSoal.html" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
+          <a href="../guru-susun-soal/WorkpageSusunSoal.html" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-gutter-sm rounded-xl lg:rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-1.5 lg:px-gutter-md py-2 lg:py-2.5 min-h-[44px] font-label text-[11px] lg:text-[15px] font-semibold text-center lg:text-left transition-colors duration-press">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
-            <span>Paket soal cerita</span>
+            <span class="leading-tight lg:hidden">Soal</span>
+            <span class="hidden lg:inline">Susun Paket Soal</span>
           </a>
-          <a href="../guru-dashboard/GuruDashboard.html#laporan-mingguan" class="flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 font-label text-body-md font-semibold shrink-0 transition-colors duration-press">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
-            <span>Laporan mingguan</span>
+          <a href="../peringkat-guru/PeringkatGuru.html" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-gutter-sm rounded-xl lg:rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-1.5 lg:px-gutter-md py-2 lg:py-2.5 min-h-[44px] font-label text-[11px] lg:text-[15px] font-semibold text-center lg:text-left transition-colors duration-press">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">emoji_events</span>
+            <span class="leading-tight lg:hidden">Peringkat</span>
+            <span class="hidden lg:inline">Peringkat Kelas</span>
           </a>
         </nav>
       </div>
 
-      <!-- Profil Guru -->
-      <div class="hidden lg:flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
-        <div class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">RS</div>
-        <div class="min-w-0">
-          <p class="font-title text-title-md text-on-surface truncate">Ibu Ratna Sari</p>
-          <p class="font-body text-body-md text-on-surface-variant truncate">SDN Menteng 03</p>
+      <!-- Profil Guru + Keluar (Desktop) -->
+      <div class="hidden lg:flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
+          <div class="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">RS</div>
+          <div class="min-w-0">
+            <p class="font-title text-title-md text-on-surface truncate">Ibu Ratna Sari</p>
+            <p class="font-body text-body-md text-on-surface-variant truncate">SDN Menteng 03</p>
+          </div>
         </div>
+        <a href="../login/Masuk.html" data-logout-link class="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-beri text-ink px-4 py-2.5 min-h-[44px] font-label text-label-md transition-transform duration-press">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span>Keluar</span>
+        </a>
       </div>
     </aside>
 
     <!-- Konten Utama -->
-    <main id="daftar-siswa-page" class="flex-1 p-gutter-lg lg:p-page-margin max-w-[1280px] mx-auto w-full flex flex-col gap-gutter-xl">
+    <main id="daftar-siswa-page" class="flex-1 p-gutter-md sm:p-gutter-lg lg:p-page-margin max-w-[1280px] mx-auto w-full flex flex-col gap-gutter-xl">
 
       <!-- Header Halaman -->
       <header class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
@@ -216,15 +242,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
             Daftar Siswa · <span id="header-class-name">Kelas 2A</span>
           </h1>
-          <p class="font-body text-body-lg text-on-surface-variant text-pretty" data-design-text-token="body-lg">
-            Kelola anggota kelas, setujui permintaan bergabung, dan cek akun belajar siswa.
-          </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-gutter-md shrink-0">
           <button id="copy-code-btn" type="button" class="sticker-btn-sm inline-flex items-center justify-center gap-gutter-sm rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-body-lg font-semibold px-gutter-lg py-2.5 transition-transform duration-press cursor-pointer">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">content_copy</span>
-            <span id="copy-code-text">Kode kelas: MNS-2A</span>
+            <span id="copy-code-text">Kode kelas: MONSA-2A</span>
           </button>
 
           <button id="add-student-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer">
@@ -234,142 +257,80 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </header>
 
-      <!-- Bagian 1: Permintaan Bergabung (4 Permintaan Masuk) -->
+      <!-- Bagian 1: Permintaan Bergabung -->
       <section aria-label="Permintaan bergabung ke kelas" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div class="flex items-center gap-gutter-sm">
-            <h2 class="font-headline text-headline-md text-on-surface">Permintaan bergabung</h2>
-            <span id="pending-count-pill" class="inline-flex items-center gap-1 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold tabular-nums">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">notifications_active</span>
-              <span>4 menunggu</span>
-            </span>
-          </div>
-          <p class="font-body text-body-md text-on-surface-variant">Siswa memasukkan kode kelas MNS-2A</p>
+          <h2 class="font-headline text-headline-md text-on-surface">Permintaan bergabung</h2>
         </div>
 
         <div id="pending-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-          <!-- Request 1 -->
-          <div class="pending-card bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm min-w-0">
-              <span class="w-10 h-10 rounded-full bg-beri border-2 border-ink flex items-center justify-center font-title text-title-md text-ink shrink-0">GP</span>
-              <div class="min-w-0">
-                <p class="font-title text-title-md text-on-surface truncate">Galih Permana</p>
-                <p class="font-body text-body-md text-on-surface-variant truncate">NIS 2024029 · Baru saja</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" class="approve-btn sticker-btn-sm rounded-full bg-lima text-ink font-label text-body-md font-semibold px-3.5 py-1 cursor-pointer">Terima</button>
-              <button type="button" class="reject-btn rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-surface font-label text-body-md font-semibold px-3 py-1 cursor-pointer">Tolak</button>
-            </div>
-          </div>
-
-          <!-- Request 2 -->
-          <div class="pending-card bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm min-w-0">
-              <span class="w-10 h-10 rounded-full bg-lemon border-2 border-ink flex items-center justify-center font-title text-title-md text-ink shrink-0">KD</span>
-              <div class="min-w-0">
-                <p class="font-title text-title-md text-on-surface truncate">Kirana Dewi</p>
-                <p class="font-body text-body-md text-on-surface-variant truncate">NIS 2024030 · 5 mnt lalu</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" class="approve-btn sticker-btn-sm rounded-full bg-lima text-ink font-label text-body-md font-semibold px-3.5 py-1 cursor-pointer">Terima</button>
-              <button type="button" class="reject-btn rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-surface font-label text-body-md font-semibold px-3 py-1 cursor-pointer">Tolak</button>
-            </div>
-          </div>
-
-          <!-- Request 3 -->
-          <div class="pending-card bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm min-w-0">
-              <span class="w-10 h-10 rounded-full bg-jeruk border-2 border-ink flex items-center justify-center font-title text-title-md text-ink shrink-0">LH</span>
-              <div class="min-w-0">
-                <p class="font-title text-title-md text-on-surface truncate">Lutfi Hakim</p>
-                <p class="font-body text-body-md text-on-surface-variant truncate">NIS 2024031 · 18 mnt lalu</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" class="approve-btn sticker-btn-sm rounded-full bg-lima text-ink font-label text-body-md font-semibold px-3.5 py-1 cursor-pointer">Terima</button>
-              <button type="button" class="reject-btn rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-surface font-label text-body-md font-semibold px-3 py-1 cursor-pointer">Tolak</button>
-            </div>
-          </div>
-
-          <!-- Request 4 -->
-          <div class="pending-card bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm min-w-0">
-              <span class="w-10 h-10 rounded-full bg-lima border-2 border-ink flex items-center justify-center font-title text-title-md text-ink shrink-0">ZA</span>
-              <div class="min-w-0">
-                <p class="font-title text-title-md text-on-surface truncate">Zahra Aulia</p>
-                <p class="font-body text-body-md text-on-surface-variant truncate">NIS 2024032 · 1 jam lalu</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" class="approve-btn sticker-btn-sm rounded-full bg-lima text-ink font-label text-body-md font-semibold px-3.5 py-1 cursor-pointer">Terima</button>
-              <button type="button" class="reject-btn rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-surface font-label text-body-md font-semibold px-3 py-1 cursor-pointer">Tolak</button>
-            </div>
-          </div>
         </div>
       </section>
 
-      <!-- Bagian 2: Direktori Siswa Kelas 2A -->
+      <!-- Bagian 2: Direktori Siswa -->
       <section class="flex flex-col gap-gutter-md">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
           <div>
-            <h2 class="font-headline text-headline-md text-on-surface">Anggota Kelas 2A (28 siswa)</h2>
+            <h2 id="members-heading" class="font-headline text-headline-md text-on-surface">Anggota Kelas 2A</h2>
           </div>
 
           <div class="flex flex-wrap items-center gap-gutter-sm">
             <!-- Search Input -->
-            <div class="relative">
+            <div class="relative flex-1 sm:flex-initial">
               <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-              <input id="student-search" type="search" placeholder="Cari nama atau NIS..." aria-label="Cari nama atau NIS siswa" class="rounded-full bg-surface-container-lowest border-2 border-ink pl-9 pr-4 py-1.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:border-ink w-56">
+              <input id="student-search" type="search" placeholder="Cari nama atau NIS..." aria-label="Cari nama atau NIS siswa" class="rounded-full bg-surface-container-lowest border-2 border-ink pl-9 pr-4 py-2 min-h-[44px] font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:border-ink w-full sm:w-56">
             </div>
 
             <!-- Filter Dropdown Button -->
             <div class="relative" id="filter-dropdown-wrap">
-              <button id="filter-toggle-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-body-md font-semibold px-4 py-1.5 cursor-pointer transition-transform duration-press">
+              <button id="filter-toggle-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-transform duration-press">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
                 <span id="filter-btn-label">Filter: Semua</span>
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
               </button>
 
               <div id="filter-menu" role="listbox" aria-label="Filter status siswa" class="hidden absolute right-0 mt-2 w-52 z-30 sticker-card bg-surface-container-lowest rounded-xl p-1.5 flex flex-col gap-1">
-                <button type="button" role="option" data-filter="semua" data-label="Semua" aria-selected="true" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold bg-primary-container text-on-primary-container cursor-pointer">
+                <button type="button" role="option" data-filter="semua" data-label="Semua" aria-selected="true" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold bg-primary-container text-on-primary-container cursor-pointer">
                   <span>Semua</span>
-                  <span class="tabular-nums">28</span>
+                  <span id="filter-count-all" class="tabular-nums">0</span>
                 </button>
-                <button type="button" role="option" data-filter="Tuntas" data-label="Tuntas" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
+                <button type="button" role="option" data-filter="Tuntas" data-label="Tuntas" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
                   <span>Tuntas</span>
-                  <span class="tabular-nums">21</span>
+                  <span id="filter-count-tuntas" class="tabular-nums">0</span>
                 </button>
-                <button type="button" role="option" data-filter="Berlatih" data-label="Berlatih" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
+                <button type="button" role="option" data-filter="Berlatih" data-label="Berlatih" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
                   <span>Berlatih</span>
-                  <span class="tabular-nums">3</span>
+                  <span id="filter-count-berlatih" class="tabular-nums">0</span>
                 </button>
-                <button type="button" role="option" data-filter="Perlu Bantuan" data-label="Perlu Bantuan" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
+                <button type="button" role="option" data-filter="Perlu Bantuan" data-label="Perlu Bantuan" aria-selected="false" class="filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
                   <span>Perlu Bantuan</span>
-                  <span class="tabular-nums">4</span>
+                  <span id="filter-count-help" class="tabular-nums">0</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Tabel Direktori Siswa -->
-        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="sticker-card bg-surface-container-lowest rounded-xl overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[780px]">
-            <thead class="bg-surface-container-low border-b-[3px] border-ink">
-              <tr>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Nama siswa</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">NIS</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Soal selesai</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Akurasi</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Status</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="student-tbody" class="divide-y divide-outline-variant text-body-lg">
-            </tbody>
-          </table>
+        <!-- Tabel Direktori Siswa (Desktop) & Kartu Mobile -->
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b-[3px] border-ink">
+                <tr>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Nama siswa</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">NIS</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Selesai</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Akurasi</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Status</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface text-right"><span class="sr-only">Aksi</span></th>
+                </tr>
+              </thead>
+              <tbody id="student-tbody" class="divide-y divide-outline-variant text-body-lg">
+              </tbody>
+            </table>
+          </div>
+          <ul id="student-mobile-list" class="md:hidden divide-y-2 divide-outline-variant">
+          </ul>
         </div>
       </section>
 
@@ -400,56 +361,60 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script>
     (function () {
-      var students = [
-        { name: 'Siti Nurhaliza', nis: '2024001', initials: 'SN', bg: 'bg-lima', done: '15 / 15', acc: '96%', status: 'Tuntas', note: 'Aktif berlatih setiap hari. Semua pola penjumlahan & pengurangan tuntas.' },
-        { name: 'Raka Pratama', nis: '2024002', initials: 'RP', bg: 'bg-lemon', done: '14 / 15', acc: '91%', status: 'Tuntas', note: 'Sangat teliti menyusun kartu awal dan kartu perubahan.' },
-        { name: 'Dimas Wijaya', nis: '2024003', initials: 'DW', bg: 'bg-jeruk', done: '11 / 15', acc: '76%', status: 'Berlatih', note: 'Sedang menyelesaikan Paket #4 bagian perbandingan selisih.' },
-        { name: 'Bima Santoso', nis: '2024004', initials: 'BS', bg: 'bg-error-container', done: '7 / 15', acc: '58%', status: 'Perlu Bantuan', note: 'Sering menukar urutan kartu kalimat 1 dan kalimat 2 pada soal "? - 3 = 5".' },
-        { name: 'Fajar Hidayat', nis: '2024005', initials: 'FH', bg: 'bg-error-container', done: '6 / 15', acc: '54%', status: 'Perlu Bantuan', note: 'Membutuhkan pendampingan membaca kalimat tanya pada kartu ke-3.' },
-        { name: 'Nadia Putri', nis: '2024006', initials: 'NP', bg: 'bg-error-container', done: '8 / 15', acc: '61%', status: 'Perlu Bantuan', note: 'Tertukar posisi angka awal dan selisih pada pola pengurangan.' },
-        { name: 'Ayu Lestari', nis: '2024007', initials: 'AL', bg: 'bg-error-container', done: '9 / 15', acc: '63%', status: 'Perlu Bantuan', note: 'Perlu latihan tambahan membedakan cerita bertambah dan diambil.' }
-      ];
+      var store = window.MonsakunStore;
+      var rbac = store ? store.enforceRBAC(['teacher']) : { allowed: true, state: null };
+      var state = rbac.state || (store ? store.loadState() : null);
 
       var tbody = document.getElementById('student-tbody');
+      var mobileList = document.getElementById('student-mobile-list');
+      var pendingGrid = document.getElementById('pending-grid');
       var searchInput = document.getElementById('student-search');
       var filterToggleBtn = document.getElementById('filter-toggle-btn');
       var filterBtnLabel = document.getElementById('filter-btn-label');
       var filterMenu = document.getElementById('filter-menu');
       var filterOptions = document.querySelectorAll('.filter-option');
       var filterWrap = document.getElementById('filter-dropdown-wrap');
+      var classSelect = document.getElementById('class-select');
       var activeFilter = 'semua';
-
-      var modal = document.getElementById('student-modal');
-      var modalName = document.getElementById('modal-student-name');
-      var modalMeta = document.getElementById('modal-student-meta');
-      var modalBody = document.getElementById('modal-student-body');
-      var modalClose = document.getElementById('modal-close');
-      var modalOk = document.getElementById('modal-ok');
-
-      var pendingCount = 4;
-      var sidebarBadge = document.getElementById('sidebar-pending-badge');
-      var pendingPill = document.getElementById('pending-count-pill');
-
-      function updatePendingCount(delta) {
-        pendingCount = Math.max(0, pendingCount + delta);
-        sidebarBadge.textContent = String(pendingCount);
-        pendingPill.querySelector('span:last-child').textContent = pendingCount + ' menunggu';
+      var activeClass = (state && state.session && state.session.classId) ? state.session.classId : (classSelect.value || '2A');
+      if (classSelect && state && state.classes && state.students && store) {
+        Object.keys(state.classes).forEach(function (cid) {
+          var opt = classSelect.querySelector('option[value="' + cid + '"]');
+          var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cid) === 'approved'; }).length;
+          if (opt) opt.textContent = state.classes[cid].label + ' · ' + cnt + ' siswa';
+        });
+      }
+      if (classSelect) {
+        classSelect.value = activeClass;
+        var hcn = document.getElementById('header-class-name');
+        if (hcn) hcn.textContent = 'Kelas ' + activeClass;
       }
 
-      document.querySelectorAll('.pending-card').forEach(function (card) {
-        var name = card.querySelector('.font-title').textContent;
-        card.querySelector('.approve-btn').addEventListener('click', function () {
-          card.remove();
-          updatePendingCount(-1);
-          var initials = name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
-          students.unshift({ name: name, nis: '2024033', initials: initials, bg: 'bg-lima', done: '0 / 15', acc: '—', status: 'Berlatih', note: 'Baru bergabung ke Kelas 2A.' });
-          renderRows();
-        });
-        card.querySelector('.reject-btn').addEventListener('click', function () {
-          card.remove();
-          updatePendingCount(-1);
+      document.querySelectorAll('[data-logout-link]').forEach(function (logoutBtn) {
+        if (!store) return;
+        logoutBtn.addEventListener('click', async function (e) {
+          e.preventDefault();
+          var target = logoutBtn.getAttribute('href') || '../login/Masuk.html';
+          if (store.api) {
+            try { await store.api.logoutAsync(); } catch (_) {}
+          } else {
+            store.logout();
+          }
+          window.location.href = target;
         });
       });
+
+      var modal = document.getElementById('student-modal');
+      var modalClose = document.getElementById('modal-close');
+      var modalOk = document.getElementById('modal-ok');
+      var sidebarBadge = document.getElementById('sidebar-pending-badge');
+      var membersHeading = document.getElementById('members-heading');
+      var copyCodeText = document.getElementById('copy-code-text');
+      var pendingHint = document.getElementById('pending-class-hint');
+
+      function getClassCode() {
+        return (state && state.classes && state.classes[activeClass]) ? state.classes[activeClass].code : ('MONSA-' + activeClass);
+      }
 
       function badgeStyle(status) {
         if (status === 'Tuntas') return { cls: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle' };
@@ -457,47 +422,148 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         return { cls: 'bg-error-container text-on-error-container', icon: 'warning' };
       }
 
+      function renderPending() {
+        if (!state || !store) return;
+        var pendingList = state.students.filter(function (s) {
+          return store.getMembershipStatus(s, activeClass) === 'pending';
+        });
+        sidebarBadge.textContent = String(pendingList.length);
+        sidebarBadge.style.display = pendingList.length > 0 ? '' : 'none';
+        if (pendingHint) pendingHint.textContent = 'Kode kelas ' + getClassCode();
+
+        pendingGrid.innerHTML = '';
+        if (pendingList.length === 0) {
+          pendingGrid.innerHTML = '<p class="col-span-full font-body text-body-md text-on-surface-variant py-2">Tidak ada permintaan bergabung di kelas ini.</p>';
+          return;
+        }
+
+        pendingList.forEach(function (s) {
+          var card = document.createElement('div');
+          card.className = 'pending-card bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm';
+          card.innerHTML =
+            '<div class="flex items-center gap-gutter-sm min-w-0">' +
+              store.renderAvatarHtml(s, 'w-10 h-10 text-title-md') +
+              '<div class="min-w-0">' +
+                '<p class="font-title text-title-md text-on-surface truncate">' + s.name + '</p>' +
+                '<p class="font-body text-[14px] text-on-surface-variant truncate">' + s.nis + ' · ' + (s.joinedAgo || 'Baru saja') + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">' +
+              '<button type="button" class="approve-btn sticker-btn-sm rounded-full bg-lima text-ink font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer">Setujui</button>' +
+              '<button type="button" class="reject-btn rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer">Tolak</button>' +
+            '</div>';
+
+          card.querySelector('.approve-btn').addEventListener('click', async function () {
+            if (!store || !store.api) return;
+            try { await store.api.updateStudentStatus(s.id, 'approved', activeClass); } catch (_) { return; }
+            renderPending();
+            renderRows();
+          });
+
+          card.querySelector('.reject-btn').addEventListener('click', async function () {
+            if (!store || !store.api) return;
+            try { await store.api.updateStudentStatus(s.id, 'rejected', activeClass); } catch (_) { return; }
+            renderPending();
+            renderRows();
+          });
+
+          pendingGrid.appendChild(card);
+        });
+      }
+
       function renderRows() {
+        if (!state || !store) return;
         var q = (searchInput.value || '').trim().toLowerCase();
-        var filtered = students.filter(function (s) {
-          var matchStatus = activeFilter === 'semua' || s.status === activeFilter;
-          var matchSearch = !q || s.name.toLowerCase().indexOf(q) !== -1 || s.nis.indexOf(q) !== -1;
+        var approvedList = state.students.filter(function (s) {
+          return store.getMembershipStatus(s, activeClass) === 'approved';
+        });
+        membersHeading.textContent = 'Anggota (' + approvedList.length + ')';
+
+        var tuntasCount = 0;
+        var berlatihCount = 0;
+        var helpCount = 0;
+        approvedList.forEach(function (s) {
+          var st = store.computeLearningStatus(s);
+          if (st === 'Tuntas') tuntasCount += 1;
+          else if (st === 'Berlatih') berlatihCount += 1;
+          else if (st === 'Perlu Bantuan') helpCount += 1;
+        });
+        var fcAll = document.getElementById('filter-count-all');
+        var fcTuntas = document.getElementById('filter-count-tuntas');
+        var fcBerlatih = document.getElementById('filter-count-berlatih');
+        var fcHelp = document.getElementById('filter-count-help');
+        if (fcAll) fcAll.textContent = String(approvedList.length);
+        if (fcTuntas) fcTuntas.textContent = String(tuntasCount);
+        if (fcBerlatih) fcBerlatih.textContent = String(berlatihCount);
+        if (fcHelp) fcHelp.textContent = String(helpCount);
+
+        var filtered = approvedList.filter(function (s) {
+          var lStatus = store.computeLearningStatus(s);
+          var matchStatus = activeFilter === 'semua' || lStatus === activeFilter;
+          var matchSearch = !q || s.name.toLowerCase().indexOf(q) !== -1 || (s.nis || '').indexOf(q) !== -1;
           return matchStatus && matchSearch;
         });
 
         tbody.innerHTML = '';
+        if (mobileList) mobileList.innerHTML = '';
         if (filtered.length === 0) {
           var emptyTr = document.createElement('tr');
           emptyTr.innerHTML = '<td colspan="6" class="px-gutter-lg py-gutter-xl text-center font-body text-body-lg text-on-surface-variant">Tidak ada siswa yang cocok dengan pencarian ini.</td>';
           tbody.appendChild(emptyTr);
+          if (mobileList) {
+            mobileList.innerHTML = '<li class="px-gutter-md py-gutter-lg text-center font-body text-body-lg text-on-surface-variant">Tidak ada siswa yang cocok dengan pencarian ini.</li>';
+          }
           return;
         }
 
         filtered.forEach(function (s) {
-          var b = badgeStyle(s.status);
+          var lStatus = store.computeLearningStatus(s);
+          var b = badgeStyle(lStatus);
+          var detailHref = '../guru-detail-siswa/DetailSiswa.html?nis=' + encodeURIComponent(s.nis);
           var tr = document.createElement('tr');
           tr.className = 'hover:bg-surface-container-low/50 transition-colors';
           tr.innerHTML =
             '<td class="px-gutter-lg py-gutter-md">' +
               '<div class="flex items-center gap-gutter-sm">' +
-                '<span class="w-9 h-9 rounded-full border-2 border-ink flex items-center justify-center font-title text-body-md font-semibold text-ink shrink-0 ' + s.bg + '">' + s.initials + '</span>' +
+                store.renderAvatarHtml(s, 'w-9 h-9 text-body-md') +
                 '<span class="font-title text-body-lg font-semibold text-on-surface">' + s.name + '</span>' +
               '</div>' +
             '</td>' +
             '<td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">' + s.nis + '</td>' +
-            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">' + s.done + '</td>' +
-            '<td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">' + s.acc + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">' + (s.doneCount || 0) + ' / ' + (s.totalCount || 15) + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">' + (s.accuracy || 0) + '%</td>' +
             '<td class="px-gutter-lg py-gutter-md">' +
-              '<span class="inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold ' + b.cls + '">' +
+              '<span class="inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ' + b.cls + '">' +
                 '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + b.icon + '</span>' +
-                '<span>' + s.status + '</span>' +
+                '<span>' + lStatus + '</span>' +
               '</span>' +
             '</td>' +
             '<td class="px-gutter-lg py-gutter-md text-right">' +
-              '<a href="../guru-detail-siswa/DetailSiswa.html?nis=' + encodeURIComponent(s.nis) + '" class="sticker-btn-sm inline-flex items-center justify-center rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-body-md font-semibold px-4 py-1 transition-transform duration-press">Detail</a>' +
+              '<a href="' + detailHref + '" class="sticker-btn-sm inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-1.5 min-h-[44px] transition-transform duration-press"><span>Detail</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span></a>' +
             '</td>';
 
           tbody.appendChild(tr);
+
+          if (mobileList) {
+            var li = document.createElement('li');
+            li.className = 'p-gutter-md flex flex-col gap-3';
+            li.innerHTML =
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  store.renderAvatarHtml(s, 'w-10 h-10 text-body-md') +
+                  '<p class="font-title text-title-md text-on-surface truncate">' + s.name + '</p>' +
+                '</div>' +
+                '<span class="font-body text-[14px] text-on-surface tabular-nums shrink-0">' + (s.doneCount || 0) + '/' + (s.totalCount || 15) + ' · <strong>' + (s.accuracy || 0) + '%</strong></span>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ' + b.cls + '">' +
+                  '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + b.icon + '</span>' +
+                  '<span>' + lStatus + '</span>' +
+                '</span>' +
+              '</div>' +
+              '<a href="' + detailHref + '" class="sticker-btn-sm w-full inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px]"><span>Lihat Detail</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span></a>';
+            mobileList.appendChild(li);
+          }
         });
       }
 
@@ -537,19 +603,56 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       document.getElementById('copy-code-btn').addEventListener('click', function () {
-        var el = document.getElementById('copy-code-text');
-        el.textContent = 'Kode tersalin!';
-        setTimeout(function () { el.textContent = 'Kode kelas: MNS-2A'; }, 2000);
+        var code = getClassCode();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        copyCodeText.textContent = 'Kode ' + code + ' tersalin!';
+        setTimeout(function () { copyCodeText.textContent = 'Kode kelas: ' + code; }, 2000);
+      });
+
+      document.getElementById('add-student-btn').addEventListener('click', function () {
+        if (!state || !store) return;
+        var modalBody = document.getElementById('modal-student-body');
+        document.getElementById('modal-student-name').textContent = 'Tambah Siswa ke Kelas ' + activeClass;
+        document.getElementById('modal-student-meta').textContent = 'Siswa baru langsung berstatus disetujui';
+        modalBody.innerHTML =
+          '<label class="font-label text-label-md text-on-surface">Nama lengkap</label>' +
+          '<input id="quick-stu-name" type="text" placeholder="Contoh: Rina Marlina" class="rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-md">' +
+          '<button id="quick-stu-save" type="button" class="sticker-btn-sm mt-2 rounded-full bg-lima text-ink font-label text-label-md px-4 py-2 cursor-pointer">Tambahkan Siswa</button>';
+        modal.classList.remove('hidden');
+        document.getElementById('quick-stu-save').addEventListener('click', async function () {
+          var nm = (document.getElementById('quick-stu-name').value || '').trim();
+          if (!nm) return;
+          if (store && store.api) {
+            try {
+              await store.api.addStudent({ classId: activeClass, name: nm });
+            } catch (err) {
+              return;
+            }
+          }
+          modal.classList.add('hidden');
+          renderRows();
+        });
       });
 
       searchInput.addEventListener('input', renderRows);
       modalClose.addEventListener('click', function () { modal.classList.add('hidden'); });
       modalOk.addEventListener('click', function () { modal.classList.add('hidden'); });
 
-      document.getElementById('class-select').addEventListener('change', function (e) {
-        document.getElementById('header-class-name').textContent = 'Kelas ' + e.target.value;
+      classSelect.addEventListener('change', async function (e) {
+        activeClass = e.target.value;
+        if (store && store.api) {
+          try { await store.api.setActiveClass(activeClass); } catch (_) {}
+        }
+        document.getElementById('header-class-name').textContent = 'Kelas ' + activeClass;
+        copyCodeText.textContent = 'Kode kelas: ' + getClassCode();
+        renderPending();
+        renderRows();
       });
 
+      copyCodeText.textContent = 'Kode kelas: ' + getClassCode();
+      renderPending();
       renderRows();
     })();
   </script>

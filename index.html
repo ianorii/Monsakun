@@ -12,7 +12,7 @@
 :root {
   --ink: #2E170D;            /* cokelat kola tua: pengganti hitam */
   --white: #FFFFFF;
-  --paper: #FFFDF6;          /* kertas kartu kecil */
+  --paper: #FFFDF6;           /* kertas kartu kecil */
   /* Panggung aktif (default: lemon). Diganti lewat [data-stage]. */
   --top: #FFF36D;
   --mid: #FFEC35;
@@ -143,16 +143,36 @@ a { color: inherit; }
   box-shadow: 0 6px 0 var(--ink);
   background: #FFEC35;
 }
-@media (max-width: 900px) { .cast { display: none; } }
-.stage-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+@media (max-width: 900px) {
+  .cast__char { width: clamp(88px, 14vw, 130px); }
+  .cast__bubble { font-size: 13px; padding: 5px 10px; }
+}
+@media (max-width: 640px) { .cast { display: none; } }
+.mobile-mascot {
+  display: none;
+  margin-bottom: 14px;
+}
+.mobile-mascot img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 24px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  background: #FFEC35;
+}
+@media (max-width: 640px) {
+  .mobile-mascot { display: flex; justify-content: center; }
+}
+.stage-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: 100%; }
 /* ---- Wordmark stiker 3D -------------------------------------------------
    Dua lapis dengan teks yang sama:
    .wm__back  = tepi tebal + ekstrusi keras (drop-shadow berantai, tanpa blur)
    .wm__front = isi putih dengan sedikit bayangan bawah
    Huruf dibuat oleh JS dari data-text agar kedua lapis selalu sama. */
 .wm {
-  --size: clamp(64px, 16vw, 300px);
-  position: relative; display: inline-block;
+  --size: clamp(64px, 13vw, 240px);
+  position: relative; display: inline-block; width: max-content; max-width: 100%;
   font-family: var(--font-display); font-weight: 800;
   font-size: var(--size); line-height: .95; letter-spacing: -0.01em;
   margin: 0;
@@ -161,7 +181,7 @@ a { color: inherit; }
   transition: transform 220ms ease-out;
   will-change: transform;
 }
-.wm__layer { display: block; white-space: nowrap; }
+.wm__layer { display: block; white-space: nowrap; width: max-content; }
 .wm__back {
   position: absolute; inset: 0;
   color: var(--ink);
@@ -189,12 +209,6 @@ a { color: inherit; }
 .wm.wave .l { animation: wave 600ms cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i) * 55ms); }
 @keyframes wave {
   40% { transform: translateY(-.14em) rotate(calc((var(--i) - 3.5) * 1.4deg)); }
-}
-.tagline {
-  font-family: var(--font-display); font-weight: 700;
-  font-size: clamp(20px, 2.6vw, 30px); line-height: 1.25;
-  margin: clamp(20px, 3.5vh, 36px) 0 0; max-width: 28ch;
-  animation: rise 700ms 650ms cubic-bezier(.22, 1, .36, 1) backwards;
 }
 .actions {
   display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; justify-content: center;
@@ -347,16 +361,14 @@ a { color: inherit; }
 @media (max-width: 760px) {
   .nav__links { display: none; }          /* mobile: hanya tombol Masuk */
   .nav { justify-content: flex-end; }
-  .wm { --size: clamp(56px, 19vw, 140px); }
+  .wm { --size: clamp(44px, 15.5vw, 120px); }
   .btn { height: 68px; font-size: 24px; padding: 0 32px; }
   .peek { display: none; }                /* tidak menutupi area utama di layar kecil */
+  .hint { display: none; }                /* hindari menimpa swatch panggung di mobile */
   .foot { justify-content: flex-start; }
 }
-@media (max-height: 640px) and (min-width: 761px) {
-  .tagline { margin-top: 12px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .wm, .wm .l, .tagline, .actions, .hint, .peek, .btn, .pill, .stages button { animation: none !important; transition: none !important; }
+  .wm, .wm .l, .actions, .hint, .peek, .btn, .pill, .stages button { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
@@ -367,8 +379,6 @@ a { color: inherit; }
       <ul class="nav__links">
         <li><a href="#cara-main">Cara main</a></li>
         <li><a href="#guru">Untuk guru</a></li>
-        <li><a href="peringkat/Peringkat.html">Peringkat</a></li>
-      <li><a href="ganti-avatar/GantiFotoProfil.html">Avatar</a></li>
       </ul>
       <a class="pill" href="login/Masuk.html">Masuk</a>
     </header>
@@ -376,22 +386,23 @@ a { color: inherit; }
       <div class="cast" data-slot="teman-monsa" aria-hidden="true">
         <div class="cast__item cast__item--left">
           <span class="cast__bubble">5 + 3 berapa ya?</span>
-          <img class="cast__char" src="images/teman_monsa_kiri.png" alt data-stitch-original-src="ee16ab3f7c2db8d7===../../images/teman_monsa_kiri.jpg">
+          <img class="cast__char" src="images/teman_monsa_kiri.png" alt data-stitch-original-src="9020bc886b04acb0===../../images/teman_monsa_kiri.jpg">
         </div>
         <div class="cast__item cast__item--right">
           <span class="cast__bubble">Yuk susun ceritanya!</span>
-          <img class="cast__char" src="images/teman_monsa_kanan.png" alt data-stitch-original-src="6b1430663f0c8610===../../images/teman_monsa_kanan.jpg">
+          <img class="cast__char" src="images/teman_monsa_kanan.png" alt data-stitch-original-src="1bc1d801d7847686===../../images/teman_monsa_kanan.jpg">
         </div>
       </div>
       <div class="stage-copy">
+        <div class="mobile-mascot" aria-hidden="true">
+          <img src="images/teman_monsa_pintar.png" alt>
+        </div>
         <h1 class="wm" id="wm" aria-label="Monsakun">
           <span class="wm__layer wm__back" aria-hidden="true" data-text="Monsakun"></span>
           <span class="wm__layer wm__front" aria-hidden="true" data-text="Monsakun"></span>
         </h1>
-        <p class="tagline">Susun ceritanya. Temukan angkanya.</p>
         <div class="actions">
           <a class="btn" href="story-puzzle/StoryPuzzle.html">Main sekarang</a>
-          <a class="link-teacher" href="guru-dashboard/GuruDashboard.html">Aku guru</a>
         </div>
       </div>
     </div>
@@ -410,7 +421,6 @@ a { color: inherit; }
       <a class="peek" href="story-puzzle/StoryPuzzle.html" aria-label="Lihat soal hari ini">
         <p class="peek__label">Soal hari ini</p>
         <p class="peek__eq">5 + 3 = <b>?</b></p>
-        <p class="peek__note">Susun ceritanya dari 3 kartu.</p>
       </a>
     </footer>
   </section>
@@ -418,27 +428,24 @@ a { color: inherit; }
     <div class="howto__inner">
       <div class="howto__head">
         <h2 class="howto__title" id="howto-title">Cara main Monsakun</h2>
-        <p class="howto__sub">Ubah angka menjadi cerita pendek yang masuk akal hanya dalam tiga langkah mudah.</p>
+        <p class="howto__sub">Ubah angka jadi cerita dalam 3 langkah.</p>
       </div>
       <div class="howto__grid">
         <article class="step-card">
           <span class="step-card__num" style="--step-c:#FFEC35">1</span>
           <h3 class="step-card__title">Lihat angkanya</h3>
-          <p class="step-card__body">Perhatikan kalimat matematika di papan atas, misalnya <strong>5 + 3 = ?</strong> atau <strong>? - 3 = 5</strong>.</p>
+          <p class="step-card__body">Lihat kalimat matematikanya, misalnya <strong>5 + 3 = ?</strong></p>
         </article>
         <article class="step-card">
           <span class="step-card__num" style="--step-c:#8ED12F">2</span>
           <h3 class="step-card__title">Susun 3 kartu cerita</h3>
-          <p class="step-card__body">Pilih tiga kartu kalimat yang tepat, lalu susun berurutan dari keadaan awal, perubahan, hingga pertanyaan.</p>
+          <p class="step-card__body">Pilih 3 kartu, lalu susun: awal, perubahan, pertanyaan.</p>
         </article>
         <article class="step-card">
           <span class="step-card__num" style="--step-c:#FF8A1F">3</span>
           <h3 class="step-card__title">Periksa &amp; raih poin</h3>
-          <p class="step-card__body">Tekan tombol periksa untuk langsung melihat apakah ceritamu sudah pas dan kumpulkan poin untuk kelasmu.</p>
+          <p class="step-card__body">Tekan Periksa, lihat hasilnya, kumpulkan poin.</p>
         </article>
-      </div>
-      <div class="howto__cta">
-        <a class="btn" href="story-puzzle/StoryPuzzle.html">Coba soal hari ini</a>
       </div>
     </div>
   </section>
@@ -446,20 +453,20 @@ a { color: inherit; }
     <div class="howto__inner">
       <div class="howto__head">
         <h2 class="howto__title" id="guru-title">Untuk Bapak &amp; Ibu Guru</h2>
-        <p class="howto__sub">Ketahui pola soal cerita mana yang paling sering tertukar oleh siswa sebelum masuk ke materi berikutnya.</p>
+        <p class="howto__sub">Ketahui pola soal yang paling sering tertukar.</p>
       </div>
       <div class="howto__grid">
         <article class="step-card">
           <h3 class="step-card__title">Pantau ketuntasan kelas</h3>
-          <p class="step-card__body">Lihat langsung berapa siswa yang sudah menuntaskan paket penjumlahan, pengurangan, hingga perbandingan selisih.</p>
+          <p class="step-card__body">Lihat berapa siswa yang sudah tuntas di tiap paket.</p>
         </article>
         <article class="step-card">
           <h3 class="step-card__title">Deteksi salah urutan kartu</h3>
-          <p class="step-card__body">Identifikasi siswa yang tertukar antara kartu keadaan awal dan perubahan agar pendampingan lebih tepat sasaran.</p>
+          <p class="step-card__body">Temukan siswa yang sering menukar urutan kartu.</p>
         </article>
         <article class="step-card">
-          <h3 class="step-card__title">Siap untuk pembelajaran kelas</h3>
-          <p class="step-card__body">Bagikan paket latihan dengan kode kelas sederhana dan bahas soal tersulit bersama di depan kelas.</p>
+          <h3 class="step-card__title">Siap dipakai di kelas</h3>
+          <p class="step-card__body">Bagikan paket lewat kode kelas, lalu bahas bersama.</p>
         </article>
       </div>
       <div class="howto__cta">
@@ -514,6 +521,41 @@ a { color: inherit; }
       buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
     });
   });
+})();
+</script>
+<script src="monsakun-store.js"></script>
+<script>
+(function () {
+  if (!window.MonsakunStore) return;
+  var state = window.MonsakunStore.loadState();
+  var role = state.session.role || 'guest';
+  var mainBtn = document.querySelector('.actions .btn');
+  var peekLink = document.querySelector('.peek');
+  var navLinks = document.querySelectorAll('.nav__links a');
+  var masukBtn = document.querySelector('.pill');
+
+  if (role === 'guest') {
+    if (mainBtn) mainBtn.setAttribute('href', 'login/Masuk.html');
+    if (peekLink) peekLink.setAttribute('href', 'login/Masuk.html');
+  } else if (role === 'student') {
+    if (mainBtn) {
+      mainBtn.textContent = 'Buka Beranda Siswa';
+      mainBtn.setAttribute('href', 'siswa-home/BerandaSiswa.html');
+    }
+    if (masukBtn) {
+      masukBtn.textContent = state.session.name || 'Beranda Siswa';
+      masukBtn.setAttribute('href', 'siswa-home/BerandaSiswa.html');
+    }
+  } else if (role === 'teacher') {
+    if (mainBtn) {
+      mainBtn.textContent = 'Buka Beranda Guru';
+      mainBtn.setAttribute('href', 'guru-home/BerandaGuru.html');
+    }
+    if (masukBtn) {
+      masukBtn.textContent = 'Beranda Guru';
+      masukBtn.setAttribute('href', 'guru-home/BerandaGuru.html');
+    }
+  }
 })();
 </script>
 

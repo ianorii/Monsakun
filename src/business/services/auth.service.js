@@ -1,0 +1,239 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const { hashPassword, verifyPassword } = require('../../data/seed');
+const { ValidationError, UnauthorizedError, ForbiddenError } = require('../errors');
+
+/**
+ * Layer 2 (Business Logic): Authentication, role-based session lifecycle, and class joining.
+ */
+class AuthService {
+  constructor({ sessionRepo, classRepo, studentRepo, teacherRepo }) {
+    this.sessionRepo = sessionRepo;
+    this.classRepo = classRepo;
+    this.studentRepo = studentRepo;
+    this.teacherRepo = teacherRepo;
+  }
+
+  newSessionId() {
+    return crypto.randomBytes(24).toString('hex');
+  }
+
+  defaultGuestSession() {
+    return {
+      sid: null,
+      role: 'guest',
+      userId: null,
+      name: 'Tamu',
+      classId: '2A',
+      demoMode: false
+    };
+  }
+
+  resolveSession(sid) {
+    const existing = this.sessionRepo.findBySid(sid);
+    return existing || this.defaultGuestSession();
+  }
+
+  loginStudent({ sid, username, name, password, classCode, pin }) {
+    const cleanIdentifier = String(username || name || '').trim();
+    const cleanPassword = String(password !== undefined ? password : (pin || ''));
+
+    if (!cleanIdentifier) {
+      throw new ValidationError('Username atau nama siswa wajib diisi.');
+    }
+
+    // Legacy compatibility if caller explicitly passes classCode + pin without password
+    if (classCode && password === undefined) {
+      const cls = this.classRepo.findByCodeOrId(classCode);
+      if (!cls) {
+        throw new ValidationError('Kode kelas tidak ditemukan. Coba MONSA-2A, MONSA-2B, atau MONSA-3A.');
+      }
+      const student = this.studentRepo.findByClassAndName(cls.id, cleanIdentifier);
+      if (!student) {
+        throw new UnauthorizedError('Akun siswa tidak ditemukan.');
+      }
+      if (cleanPassword && student.pin && cleanPassword !== student.pin) {
+        throw new UnauthorizedError('PIN atau kata sandi salah.');
+      }
+      if (student.status === 'rejected') {
+        throw new ForbiddenError('Pendaftaran siswa ini ditolak oleh guru kelas.');
+      }
+      const activeSid = sid || this.newSessionId();
+      const session = this.sessionRepo.upsert({
+        sid: activeSid,
+        role: 'student',
+        userId: student.id,
+        name: student.name,
+        classId: student.classId,
+        demoMode: false
+      });
+      return { session, student: this.studentRepo.findById(student.id, false) };
+    }
+
+    if (!cleanPassword) {
+      throw new ValidationError('Kata sandi wajib diisi.');
+    }
+
+    const student = this.studentRepo.findByIdentifier(cleanIdentifier);
+    if (!student) {
+      throw new UnauthorizedError('Akun siswa tidak ditemukan. Periksa username/nama atau daftar akun baru.');
+    }
+
+    const passwordOk = student.passwordHash
+      ? verifyPassword(cleanPassword, student.passwordHash)
+      : (cleanPassword === (student.pin || '1234'));
+
+    if (!passwordOk) {
+      throw new UnauthorizedError('Kata sandi salah. Coba periksa kembali ya.');
+    }
+
+    const approvedClasses = (student.memberships || []).filter((m) => m.status === 'approved');
+    let activeClassId = '';
+    if (approvedClasses.some((m) => m.classId === student.classId)) {
+      activeClassId = student.classId;
+    } else if (approvedClasses.length > 0) {
+      activeClassId = approvedClasses[0].classId;
+      this.studentRepo.setPrimaryClass(student.id, activeClassId);
+    }
+
+    const activeSid = sid || this.newSessionId();
+    const session = this.sessionRepo.upsert({
+      sid: activeSid,
+      role: 'student',
+      userId: student.id,
+      name: student.name,
+      classId: activeClassId,
+      demoMode: false
+    });
+
+    return { session, student: this.studentRepo.findById(student.id, false) };
+  }
+
+  registerStudent({ sid, name, username, password }) {
+    const cleanName = String(name || '').trim();
+    const cleanUsername = String(username || '').trim().toLowerCase();
+    const cleanPassword = String(password || '');
+
+    if (!cleanName) {
+      throw new ValidationError('Nama lengkap wajib diisi.');
+    }
+    if (!cleanUsername || cleanUsername.length < 3 || !/^[a-z0-9._-]+$/.test(cleanUsername)) {
+      throw new ValidationError('Username minimal 3 karakter (huruf kecil, angka, titik, atau garis bawah).');
+    }
+    if (!cleanPassword || cleanPassword.length < 4) {
+      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    }
+
+    const existing = this.studentRepo.findByUsername(cleanUsername);
+    if (existing) {
+      throw new ValidationError('Username sudah dipakai teman lain. Coba pilih username lain ya.');
+    }
+
+    const total = this.studentRepo.countAll();
+    const id = 'stu_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const student = this.studentRepo.create({
+      id,
+      nis: String(2024500 + total + Math.floor(Math.random() * 90)),
+      username: cleanUsername,
+      passwordHash: hashPassword(cleanPassword),
+      name: cleanName,
+      nickname: cleanName.split(/\s+/)[0],
+      classId: '',
+      status: 'approved',
+      pin: cleanPassword.slice(0, 4),
+      avatarType: 'initial',
+      avatarSrc: '',
+      avatarBg: 'bg-lima',
+      teacherNote: 'Akun siswa baru.',
+      joinedAgo: 'Baru saja'
+    });
+
+    const activeSid = sid || this.newSessionId();
+    const session = this.sessionRepo.upsert({
+      sid: activeSid,
+      role: 'student',
+      userId: student.id,
+      name: student.name,
+      classId: '',
+      demoMode: false
+    });
+
+    return { session, student };
+  }
+
+  loginTeacher({ sid, email, password }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPassword = String(password || '');
+    if (!cleanEmail || !cleanPassword) {
+      throw new ValidationError('Email dan kata sandi wajib diisi.');
+    }
+    const teacher = this.teacherRepo.findByEmail(cleanEmail);
+    if (!teacher || !verifyPassword(cleanPassword, teacher.password_hash)) {
+      throw new UnauthorizedError('Email atau kata sandi guru tidak valid.');
+    }
+
+    const activeSid = sid || this.newSessionId();
+    const session = this.sessionRepo.upsert({
+      sid: activeSid,
+      role: 'teacher',
+      userId: teacher.id,
+      name: teacher.name,
+      classId: teacher.default_class_id || '2A',
+      demoMode: false
+    });
+
+    return { session };
+  }
+
+  enterDemo({ sid }) {
+    const activeSid = sid || this.newSessionId();
+    const session = this.sessionRepo.upsert({
+      sid: activeSid,
+      role: 'guest',
+      userId: null,
+      name: 'Tamu Demo',
+      classId: '2A',
+      demoMode: true
+    });
+    return { session };
+  }
+
+  logout({ sid }) {
+    if (sid) {
+      this.sessionRepo.deleteBySid(sid);
+    }
+    return this.defaultGuestSession();
+  }
+
+  setActiveClass({ sid, session, classId }) {
+    if (!session || (session.role !== 'teacher' && session.role !== 'student')) {
+      throw new ForbiddenError('Masuk terlebih dahulu untuk mengganti kelas aktif.');
+    }
+    const cls = this.classRepo.findByCodeOrId(classId);
+    if (!cls) {
+      throw new ValidationError('Kelas tidak ditemukan.');
+    }
+    if (session.role === 'student') {
+      const student = this.studentRepo.findById(session.userId, false);
+      const isApproved = student && (student.memberships || []).some(
+        (m) => m.classId === cls.id && m.status === 'approved'
+      );
+      if (!isApproved) {
+        throw new ForbiddenError('Kamu belum disetujui bergabung di kelas ini.');
+      }
+      this.studentRepo.setPrimaryClass(student.id, cls.id);
+    }
+    const updated = this.sessionRepo.upsert({
+      sid: sid || session.sid || this.newSessionId(),
+      role: session.role,
+      userId: session.userId,
+      name: session.name,
+      classId: cls.id,
+      demoMode: false
+    });
+    return updated;
+  }
+}
+
+module.exports = AuthService;
