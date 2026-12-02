@@ -38,16 +38,44 @@ function createStateController({ stateService, publicRoot }) {
     },
 
     serveHtmlWithState(req, res, next) {
+      if (req.method !== 'GET') return next();
       const relPath = req.path === '/' ? '/index.html' : req.path;
-      if (!relPath.endsWith('.html')) return next();
+      if (
+        relPath.startsWith('/api') ||
+        relPath.startsWith('/assets/') ||
+        relPath.startsWith('/images/')
+      ) {
+        return next();
+      }
+      const hasExt = /\.[a-z0-9]+$/i.test(relPath);
+      if (hasExt && !relPath.endsWith('.html')) return next();
 
-      // Prevent directory traversal or exposure of server/db directories outside web pages
+      // Prevent directory traversal or exposure of server/db/source directories
       const normalized = path.posix.normalize(relPath).replace(/^\/+/, '');
-      if (normalized.startsWith('..') || normalized.startsWith('src') || normalized.startsWith('data') || normalized.startsWith('tests')) {
+      if (
+        normalized.startsWith('..') ||
+        normalized.startsWith('server') ||
+        normalized.startsWith('src') ||
+        normalized.startsWith('client') ||
+        normalized.startsWith('data') ||
+        normalized.startsWith('design-mockups') ||
+        normalized.startsWith('public') ||
+        normalized.startsWith('tests') ||
+        normalized.startsWith('node_modules') ||
+        normalized === 'server.js' ||
+        normalized.startsWith('package') ||
+        normalized.startsWith('vite.config') ||
+        normalized.startsWith('tailwind.config') ||
+        normalized.startsWith('postcss.config')
+      ) {
         return res.status(404).send('Halaman tidak ditemukan.');
       }
 
-      const fullPath = path.join(publicRoot, normalized);
+      const spaIndexPath = path.join(publicRoot, 'dist', 'index.html');
+      const fullPath = fs.existsSync(spaIndexPath)
+        ? spaIndexPath
+        : path.join(publicRoot, 'design-mockups', normalized);
+
       if (!fullPath.startsWith(publicRoot) || !fs.existsSync(fullPath)) {
         return next();
       }
@@ -56,10 +84,15 @@ function createStateController({ stateService, publicRoot }) {
         const html = fs.readFileSync(fullPath, 'utf-8');
         const state = stateService.getBootstrapState(req.session);
         const injection = `<script>window.__MONSAKUN_STATE__ = ${safeJsonForScript(state)};</script>\n`;
+        let output = html;
         const storeScriptMatch = html.match(/<script\s+src=["'](?:\.\.\/)?monsakun-store\.js["']><\/script>/i);
-        const output = storeScriptMatch
-          ? html.replace(storeScriptMatch[0], `${injection}${storeScriptMatch[0]}`)
-          : html.replace('</body>', `${injection}</body>`);
+        if (storeScriptMatch) {
+          output = html.replace(storeScriptMatch[0], `${injection}${storeScriptMatch[0]}`);
+        } else if (html.includes('</head>')) {
+          output = html.replace('</head>', `${injection}</head>`);
+        } else {
+          output = html.replace('</body>', `${injection}</body>`);
+        }
 
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');

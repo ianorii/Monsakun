@@ -2,9 +2,12 @@
   "name": "monsakun",
   "version": "1.0.0",
   "description": "Monsakun — Web Pembelajaran Soal Cerita Matematika dengan 3-Layered Architecture",
-  "main": "server.js",
+  "main": "server/server.js",
   "scripts": {
-    "start": "node server.js",
+    "dev": "vite",
+    "dev:server": "node server/server.js",
+    "build": "vite build",
+    "start": "node server/server.js",
     "test": "node tests/three-layer.test.js"
   },
   "keywords": [
@@ -17,6 +20,17 @@
   "license": "ISC",
   "dependencies": {
     "express": "^5.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
     "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.11",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "vite": "^6.4.6"
   }
 }

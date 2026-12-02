@@ -1,14 +1,15 @@
 'use strict';
 
 const path = require('node:path');
-const { createMonsakunApp } = require('./src/app');
+const { createMonsakunApp } = require('./app');
 
+const PROJECT_ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT) || 3000;
-const DB_PATH = process.env.MONSAKUN_DB_PATH || path.join(__dirname, 'data', 'monsakun.db');
+const DB_PATH = process.env.MONSAKUN_DB_PATH || path.join(PROJECT_ROOT, 'data', 'monsakun.db');
 
 async function start() {
   const { app, db } = await createMonsakunApp({
-    publicRoot: __dirname,
+    publicRoot: PROJECT_ROOT,
     dbPath: DB_PATH
   });
 

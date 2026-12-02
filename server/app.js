@@ -82,25 +82,42 @@ async function createMonsakunApp(options = {}) {
   app.use(enforceHtmlPageRBAC);
   app.use(controllers.stateController.serveHtmlWithState);
 
-  // Static frontend assets (CSS, JS, images), blocking direct exposure of server source/DB files
+  // Static frontend assets (Vite bundle + public/images), blocking direct exposure of server source/DB files
   app.use((req, res, next) => {
     const p = req.path || '';
     if (
+      p.startsWith('/server') ||
       p.startsWith('/src') ||
+      p.startsWith('/client') ||
       p.startsWith('/data') ||
+      p.startsWith('/design-mockups') ||
       p.startsWith('/node_modules') ||
       p.startsWith('/tests') ||
       p === '/server.js' ||
-      p.startsWith('/package')
+      p.startsWith('/package') ||
+      p.startsWith('/vite.config') ||
+      p.startsWith('/tailwind.config') ||
+      p.startsWith('/postcss.config')
     ) {
       return res.status(404).send('Not found');
     }
     return next();
   });
 
-  app.use(express.static(publicRoot, {
+  app.use('/assets', express.static(path.join(publicRoot, 'dist', 'assets'), {
     extensions: false,
     dotfiles: 'ignore'
+  }));
+
+  app.use('/images', express.static(path.join(publicRoot, 'public', 'images'), {
+    extensions: false,
+    dotfiles: 'ignore'
+  }));
+
+  app.use(express.static(path.join(publicRoot, 'public'), {
+    extensions: false,
+    dotfiles: 'ignore',
+    index: false
   }));
 
   app.use(errorHandler);

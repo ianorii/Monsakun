@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const initSqlJs = require('sql.js');
-const { createMonsakunApp } = require('../src/app');
+const { createMonsakunApp } = require('../server/app');
 
 function extractCookie(setCookieHeaders) {
   if (!setCookieHeaders) return '';
@@ -71,6 +71,9 @@ test('3-Layered Architecture: Data Access + Business Logic + HTTP Presentation',
 
     const leakSrc = await fetch(`${baseUrl}/src/app.js`);
     assert.equal(leakSrc.status, 404);
+
+    const leakServer = await fetch(`${baseUrl}/server/app.js`);
+    assert.equal(leakServer.status, 404);
 
     const demoHtml = await fetch(`${baseUrl}/story-puzzle/StoryPuzzle.html?demo=1`);
     assert.equal(demoHtml.status, 200);
