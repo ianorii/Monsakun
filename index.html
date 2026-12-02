@@ -165,11 +165,12 @@ a { color: inherit; }
    .wm__front = isi putih dengan sedikit bayangan bawah
    Huruf dibuat oleh JS dari data-text agar kedua lapis selalu sama. */
 .wm {
-  --size: clamp(64px, 13vw, 240px);
+  --size: clamp(56px, min(13vw, 22dvh), 220px);
   position: relative; display: inline-block; width: max-content; max-width: 100%;
   font-family: var(--font-display); font-weight: 800;
   font-size: var(--size); line-height: .95; letter-spacing: -0.01em;
   margin: 0;
+  padding-bottom: .22em;
   transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 6px), 0)
              rotate(calc(-3deg + var(--px, 0) * 1deg));
   transition: transform 220ms ease-out;
@@ -177,7 +178,7 @@ a { color: inherit; }
 }
 .wm__layer { display: block; white-space: nowrap; width: max-content; }
 .wm__back {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 0;
   color: var(--ink);
   -webkit-text-stroke: .2em var(--ink);
   paint-order: stroke fill;
@@ -188,7 +189,7 @@ a { color: inherit; }
     drop-shadow(0 var(--d) 0 var(--ink)) drop-shadow(0 var(--d) 0 var(--ink))
     drop-shadow(0 var(--d) 0 var(--ink)) drop-shadow(0 var(--d) 0 var(--ink));
 }
-.wm__front { position: relative; }
+.wm__front { position: relative; z-index: 1; }
 /* Gradasi dipasang per huruf (bukan di .wm__front), supaya opacity dan transform
    tiap huruf ikut berlaku pada isi putihnya. Padding + margin negatif mencegah
    tepi huruf terpotong tanpa mengubah jarak antar huruf. */
@@ -210,7 +211,7 @@ a { color: inherit; }
 }
 .actions {
   display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; justify-content: center;
-  margin-top: clamp(20px, 3.5vh, 32px);
+  margin-top: clamp(22px, 3.5vh, 40px);
   animation: rise 700ms 800ms cubic-bezier(.22, 1, .36, 1) backwards;
 }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
@@ -268,7 +269,7 @@ a { color: inherit; }
    RESPONSIF
    ===================================================================== */
 @media (max-width: 760px) {
-  .wm { --size: clamp(44px, 15.5vw, 120px); }
+  .wm { --size: clamp(44px, min(15.5vw, 20dvh), 120px); }
   .btn { height: 68px; font-size: 24px; padding: 0 32px; }
   .peek { display: none; }                /* tidak menutupi area utama di layar kecil */
   .foot { justify-content: flex-start; }
