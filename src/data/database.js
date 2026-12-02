@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const initSqlJs = require('sql.js');
 
 const SCHEMA_SQL = `
@@ -15,7 +16,8 @@ CREATE TABLE IF NOT EXISTS app_meta (
 CREATE TABLE IF NOT EXISTS classes (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
-  label TEXT NOT NULL
+  label TEXT NOT NULL,
+  teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna'
 );
 
 CREATE TABLE IF NOT EXISTS teachers (
@@ -260,6 +262,11 @@ function migrateDatabase(wrapper) {
     `);
   }
 
+  const classCols = wrapper.all('PRAGMA table_info(classes)');
+  if (!classCols.some((c) => c.name === 'teacher_id')) {
+    wrapper.exec("ALTER TABLE classes ADD COLUMN teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna';");
+  }
+
   wrapper.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_students_username ON students(username) WHERE username != '';
     INSERT OR IGNORE INTO student_classes (student_id, class_id, status, joined_ago, created_at)
@@ -267,6 +274,29 @@ function migrateDatabase(wrapper) {
     FROM students
     WHERE class_id != '' AND class_id IN (SELECT id FROM classes);
   `);
+
+  const orphanTeachers = wrapper.all(
+    "SELECT id, name FROM teachers WHERE id != 'teacher_ratna' AND id NOT IN (SELECT DISTINCT teacher_id FROM classes)"
+  );
+  if (orphanTeachers.length > 0) {
+    wrapper.transaction(() => {
+      for (const t of orphanTeachers) {
+        const firstWord = String(t.name || 'Baru').trim().split(/\s+/)[0].slice(0, 20) || 'Baru';
+        let cid = 'c_' + crypto.randomBytes(4).toString('hex');
+        let code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+        while (wrapper.get('SELECT id FROM classes WHERE id = ? OR code = ?', [cid, code])) {
+          cid = 'c_' + crypto.randomBytes(4).toString('hex');
+          code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+        }
+        wrapper.run(
+          'INSERT INTO classes (id, code, label, teacher_id) VALUES (?, ?, ?, ?)',
+          [cid, code, `Kelas ${firstWord}`, t.id]
+        );
+        wrapper.run('UPDATE teachers SET default_class_id = ? WHERE id = ?', [cid, t.id]);
+        wrapper.run("UPDATE sessions SET class_id = ? WHERE role = 'teacher' AND user_id = ?", [cid, t.id]);
+      }
+    });
+  }
 }
 
 /**

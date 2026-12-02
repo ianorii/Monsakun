@@ -4,9 +4,10 @@
  * Layer 2 (Business Logic): Computes class-scoped weekly and pack-specific leaderboards.
  */
 class LeaderboardService {
-  constructor({ studentRepo, packRepo }) {
+  constructor({ studentRepo, packRepo, classRepo }) {
     this.studentRepo = studentRepo;
     this.packRepo = packRepo;
+    this.classRepo = classRepo;
   }
 
   getLeaderboard({ session, classId, packId }) {
@@ -20,6 +21,14 @@ class LeaderboardService {
         targetClass = approved[0].classId;
       } else {
         targetClass = '';
+      }
+    } else if (session && session.role === 'teacher' && session.userId && this.classRepo) {
+      const owned = this.classRepo.findByTeacherId(session.userId);
+      const ownedIds = new Set(owned.map((c) => c.id));
+      if (!targetClass) {
+        targetClass = (session.classId && ownedIds.has(session.classId)) ? session.classId : (owned[0] ? owned[0].id : '');
+      } else if (!ownedIds.has(targetClass)) {
+        return [];
       }
     } else if (!targetClass) {
       targetClass = '2A';

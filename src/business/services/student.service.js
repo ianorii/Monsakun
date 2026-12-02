@@ -24,7 +24,14 @@ class StudentService {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat melihat daftar lengkap siswa.');
     }
-    return this.studentRepo.findAllHydrated({ classId, status });
+    const ownedClasses = this.classRepo.findAllAsMap(session.userId);
+    const ownedIds = new Set(Object.keys(ownedClasses));
+    if (classId && !ownedIds.has(classId)) {
+      return [];
+    }
+    return this.studentRepo
+      .findAllHydrated({ classId, status })
+      .filter((s) => (s.memberships || []).some((m) => ownedIds.has(m.classId)));
   }
 
   addApprovedStudent({ session, classId, name, pin }) {
@@ -35,9 +42,9 @@ class StudentService {
     if (!cleanName) {
       throw new ValidationError('Nama lengkap siswa wajib diisi.');
     }
-    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '2A');
-    if (!cls) {
-      throw new ValidationError('Kelas tidak valid.');
+    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '');
+    if (!cls || cls.teacherId !== session.userId) {
+      throw new ValidationError('Kelas tidak valid atau bukan milik akun guru ini.');
     }
     const total = this.studentRepo.countAll();
     return this.studentRepo.create({
@@ -103,7 +110,11 @@ class StudentService {
       throw new NotFoundError('Siswa tidak ditemukan.');
     }
     const targetClassId = classId || session.classId || student.classId || null;
-    return this.studentRepo.updateStatus(studentId, status, targetClassId);
+    const targetCls = targetClassId ? this.classRepo.findByCodeOrId(targetClassId) : null;
+    if (!targetCls || targetCls.teacherId !== session.userId) {
+      throw new ForbiddenError('Anda tidak memiliki akses untuk mengubah status siswa di kelas ini.');
+    }
+    return this.studentRepo.updateStatus(studentId, status, targetCls.id);
   }
 
   updateTeacherNote({ session, studentId, note }) {
@@ -113,6 +124,11 @@ class StudentService {
     const student = this.studentRepo.findById(studentId);
     if (!student) {
       throw new NotFoundError('Siswa tidak ditemukan.');
+    }
+    const ownedClasses = this.classRepo.findAllAsMap(session.userId);
+    const hasAccess = (student.memberships || []).some((m) => Boolean(ownedClasses[m.classId]));
+    if (!hasAccess) {
+      throw new ForbiddenError('Siswa ini tidak tergabung di kelas Anda.');
     }
     return this.studentRepo.updateTeacherNote(studentId, String(note || '').trim());
   }

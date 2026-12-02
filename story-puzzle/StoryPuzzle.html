@@ -337,11 +337,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           activePacks = rawPacks.slice();
         }
       } else {
-        var stuClass = (currentStudent && store) ? store.getActiveStudentClassId(currentStudent, state && state.session) : '2A';
-        activePacks = stuClass ? rawPacks.filter(function (pk) { return pk.status === 'Siap' && pk.classId === stuClass; }) : [];
-        if (!activePacks.length) {
-          activePacks = rawPacks.filter(function (pk) { return pk.status === 'Siap'; });
-        }
+        var stuClass = (currentStudent && store)
+          ? store.getActiveStudentClassId(currentStudent, state && state.session)
+          : ((state && state.session && state.session.classId) || '2A');
+        activePacks = (store && stuClass) ? store.getPacksForClass(stuClass, false) : [];
       }
 
       var puzzles = activePacks.map(function (pk) {

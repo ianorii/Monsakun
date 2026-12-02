@@ -336,9 +336,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var clsSubEl = document.getElementById('student-class-subtitle');
       var activeStuClass = (store && store.getActiveStudentClassId && currentStudent)
         ? store.getActiveStudentClassId(currentStudent)
-        : (currentStudent ? currentStudent.classId : '2A');
+        : (currentStudent ? currentStudent.classId : '');
       if (clsSubEl) {
-        clsSubEl.textContent = activeStuClass ? ('Kelas ' + activeStuClass) : 'Belum ada kelas';
+        var clsLabel = (activeStuClass && state && state.classes && state.classes[activeStuClass] && state.classes[activeStuClass].label)
+          ? state.classes[activeStuClass].label
+          : (activeStuClass ? ('Kelas ' + activeStuClass) : 'Belum ada kelas');
+        clsSubEl.textContent = clsLabel;
       }
       initialText.textContent = initials;
       resetBtn.querySelector('span:last-child').textContent = 'Hapus foto';

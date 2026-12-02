@@ -180,16 +180,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               Peringkat Penyusun Cerita
             </h1>
             <p id="active-class-subtitle" class="font-label text-[14px] text-ink/90">
-              Kelas 2A · Reset tiap Senin
+              —
             </p>
           </div>
         </div>
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-sm w-full">
           <div id="class-tabs" class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Pilih kelas">
-            <button type="button" data-class="2A" aria-pressed="true" class="class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer">Kelas 2A</button>
-            <button type="button" data-class="2B" aria-pressed="false" class="class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer">Kelas 2B</button>
-            <button type="button" data-class="3A" aria-pressed="false" class="class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer">Kelas 3A</button>
           </div>
           <select id="pack-filter-select" aria-label="Pilih paket soal" class="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] cursor-pointer focus:outline-none">
             <option value="weekly">Pekan ini</option>
@@ -282,9 +279,41 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var selectedPackId = params.get('packId') || 'weekly';
       var tbody = document.getElementById('rank-tbody');
       var mobileList = document.getElementById('rank-mobile-list');
-      var tabs = document.querySelectorAll('.class-tab');
+      var classTabsEl = document.getElementById('class-tabs');
       var packSelect = document.getElementById('pack-filter-select');
-      var activeClass = '2A';
+      var state = store ? store.loadState() : null;
+      var classMap = (state && state.classes) ? state.classes : {};
+      var classIds = Object.keys(classMap);
+      var activeClass = (state && state.session && state.session.classId && classMap[state.session.classId])
+        ? state.session.classId
+        : (classIds[0] || '');
+
+      function getClassLabel(cid) {
+        return (classMap[cid] && classMap[cid].label) ? classMap[cid].label : ('Kelas ' + cid);
+      }
+
+      function renderClassTabs() {
+        if (!classTabsEl) return;
+        classTabsEl.innerHTML = '';
+        classIds.forEach(function (cid) {
+          var active = cid === activeClass;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('data-class', cid);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
+            : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer';
+          btn.textContent = getClassLabel(cid);
+          btn.addEventListener('click', function () {
+            activeClass = cid;
+            renderClassTabs();
+            renderClass(cid);
+          });
+          classTabsEl.appendChild(btn);
+        });
+      }
+      renderClassTabs();
 
       var logoutBtn = document.getElementById('logout-btn');
       if (logoutBtn && store) {
@@ -326,6 +355,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         if (!student) {
           cardEl.classList.add('opacity-50');
+          avatarEl.innerHTML = '';
+          nameEl.textContent = '—';
+          metaEl.textContent = 'Belum ada siswa';
+          ptsEl.textContent = '0 poin';
           cardEl.onclick = null;
           return;
         }
@@ -351,8 +384,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var subEl = document.getElementById('active-class-subtitle');
         if (subEl) {
           subEl.textContent = isPackMode && packObj
-            ? ('Kelas ' + cls + ' · ' + packObj.title + ' (' + packObj.eq + ')')
-            : ('Kelas ' + cls + ' · Reset tiap Senin');
+            ? (getClassLabel(cls) + ' · ' + packObj.title + ' (' + packObj.eq + ')')
+            : (getClassLabel(cls) + ' · Reset tiap Senin');
         }
         document.getElementById('points-col-header').textContent = 'Poin';
 
@@ -364,6 +397,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         tbody.innerHTML = '';
         if (mobileList) mobileList.innerHTML = '';
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">Belum ada siswa di kelas ini.</td></tr>';
+          if (mobileList) {
+            mobileList.innerHTML = '<li class="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">Belum ada siswa di kelas ini.</li>';
+          }
+          return;
+        }
         rows.slice(3, 10).forEach(function (r, idx) {
           var rankNum = idx + 4;
           var detailUrl = '../guru-detail-siswa/DetailSiswa.html?nis=' + encodeURIComponent(r.nis);
@@ -405,21 +445,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           }
         });
       }
-
-      tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          var cls = tab.getAttribute('data-class');
-          activeClass = cls;
-          tabs.forEach(function (t) {
-            var active = t === tab;
-            t.setAttribute('aria-pressed', active ? 'true' : 'false');
-            t.className = active
-              ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
-              : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer';
-          });
-          renderClass(cls);
-        });
-      });
 
       packSelect.addEventListener('change', function () {
         selectedPackId = packSelect.value;

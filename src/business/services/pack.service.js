@@ -32,8 +32,13 @@ class PackService {
       const matchStatus = Boolean(includeDrafts) || p.status === 'Siap';
       return matchClass && matchStatus;
     });
-    if (filtered.length) return filtered;
-    return raw.filter((p) => Boolean(includeDrafts) || p.status === 'Siap');
+    if (filtered.length || !classId) return filtered;
+    const cls = this.classRepo.findByCodeOrId(classId);
+    if (cls && cls.teacherId === 'teacher_ratna') {
+      const ownedMap = this.classRepo.findAllAsMap('teacher_ratna');
+      return raw.filter((p) => Boolean(ownedMap[p.classId]) && (Boolean(includeDrafts) || p.status === 'Siap'));
+    }
+    return [];
   }
 
   savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
@@ -42,12 +47,18 @@ class PackService {
     }
 
     const eqVal = String(eq || '').trim() || '8 − 2 = ?';
-    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '2A');
-    if (!cls) {
-      throw new ValidationError('Kelas paket soal tidak valid.');
+    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '');
+    if (!cls || cls.teacherId !== session.userId) {
+      throw new ValidationError('Kelas paket soal tidak valid atau bukan milik Anda.');
     }
     const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
     const existing = id ? this.packRepo.findById(id) : null;
+    if (existing) {
+      const existingCls = this.classRepo.findByCodeOrId(existing.classId);
+      if (existingCls && existingCls.teacherId !== session.userId) {
+        throw new ForbiddenError('Anda tidak memiliki akses untuk mengubah paket soal ini.');
+      }
+    }
 
     const cleanCards = Array.isArray(cards) && cards.length >= 3
       ? [
@@ -100,6 +111,10 @@ class PackService {
     const existing = this.packRepo.findById(packId);
     if (!existing) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
+    }
+    const existingCls = this.classRepo.findByCodeOrId(existing.classId);
+    if (existingCls && existingCls.teacherId !== session.userId) {
+      throw new ForbiddenError('Anda tidak memiliki akses untuk menghapus paket soal ini.');
     }
     this.packRepo.remove(packId);
     return { deletedId: packId };

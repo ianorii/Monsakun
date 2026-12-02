@@ -54,7 +54,7 @@ async function createMonsakunApp(options = {}) {
 
   // 2. Wire Business Logic Layer Services
   const services = {
-    authService: new AuthService(repos),
+    authService: new AuthService(Object.assign({ db }, repos)),
     stateService: new StateService(Object.assign({ db }, repos)),
     studentService: new StudentService(repos),
     packService: new PackService(repos),

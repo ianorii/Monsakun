@@ -249,12 +249,40 @@
       var matchStatus = includeDrafts || p.status === 'Siap';
       return matchClass && matchStatus;
     });
-    if (!filtered.length) {
-      filtered = raw.filter(function (p) {
+    if (filtered.length) return filtered;
+    var clsInfo = state.classes && state.classes[classId];
+    if (clsInfo && (!clsInfo.teacherId || clsInfo.teacherId === 'teacher_ratna')) {
+      return raw.filter(function (p) {
         return includeDrafts || p.status === 'Siap';
       });
     }
-    return filtered;
+    return [];
+  }
+
+  function populateTeacherClassSelect(selectEl, preferredClassId) {
+    var state = loadState();
+    var classes = (state && state.classes) ? state.classes : {};
+    var classIds = Object.keys(classes);
+    var chosen = (preferredClassId && classes[preferredClassId])
+      ? preferredClassId
+      : ((state && state.session && state.session.classId && classes[state.session.classId])
+        ? state.session.classId
+        : (classIds[0] || ''));
+    if (selectEl) {
+      selectEl.innerHTML = '';
+      classIds.forEach(function (cid) {
+        var cnt = (state.students || []).filter(function (s) {
+          return getMembershipStatus(s, cid) === 'approved';
+        }).length;
+        var opt = document.createElement('option');
+        opt.value = cid;
+        opt.textContent = ((classes[cid] && classes[cid].label) || ('Kelas ' + cid)) + ' · ' + cnt + ' siswa';
+        if (cid === chosen) opt.selected = true;
+        selectEl.appendChild(opt);
+      });
+      if (chosen) selectEl.value = chosen;
+    }
+    return chosen;
   }
 
   function getLeaderboard(classId, packId) {
@@ -814,6 +842,7 @@
     getMembershipStatus: getMembershipStatus,
     getActiveStudentClassId: getActiveStudentClassId,
     getPacksForClass: getPacksForClass,
+    populateTeacherClassSelect: populateTeacherClassSelect,
     getLeaderboard: getLeaderboard,
     getClassByCode: getClassByCode,
     getCurrentStudent: getCurrentStudent,

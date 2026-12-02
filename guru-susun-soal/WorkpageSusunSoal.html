@@ -178,9 +178,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-col gap-gutter-xs">
           <label for="class-select" class="font-label text-[14px] font-semibold text-on-primary-container">Kelas aktif</label>
           <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink">
-            <option value="2A" selected>Kelas 2A · 7 siswa</option>
-            <option value="2B">Kelas 2B · 4 siswa</option>
-            <option value="3A">Kelas 3A · 4 siswa</option>
           </select>
         </div>
 
@@ -240,7 +237,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <header class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
-            Susun Soal · <span id="header-class-name">Kelas 2A</span>
+            Susun Soal · <span id="header-class-name">—</span>
           </h1>
         </div>
 
@@ -430,19 +427,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var sidebarBadge = document.getElementById('sidebar-pending-badge');
       var packListSubtitle = document.getElementById('pack-list-subtitle');
 
-      var activeClass = (state && state.session && state.session.classId) ? state.session.classId : (classSelect.value || '2A');
-      if (classSelect && state && state.classes && state.students && store) {
-        Object.keys(state.classes).forEach(function (cid) {
-          var opt = classSelect.querySelector('option[value="' + cid + '"]');
-          var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cid) === 'approved'; }).length;
-          if (opt) opt.textContent = state.classes[cid].label + ' · ' + cnt + ' siswa';
-        });
+      var activeClass = store ? store.populateTeacherClassSelect(classSelect) : '';
+      function getClassLabel(cid) {
+        return (state && state.classes && state.classes[cid] && state.classes[cid].label) ? state.classes[cid].label : ('Kelas ' + cid);
       }
-      if (classSelect) {
-        classSelect.value = activeClass;
-        var hcn = document.getElementById('header-class-name');
-        if (hcn) hcn.textContent = 'Kelas ' + activeClass;
-      }
+      var hcn = document.getElementById('header-class-name');
+      if (hcn) hcn.textContent = activeClass ? getClassLabel(activeClass) : '—';
 
       document.querySelectorAll('[data-logout-link]').forEach(function (logoutBtn) {
         if (!store) return;
@@ -492,21 +482,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (!state || !sidebarBadge || !store) return;
         var count = state.students.filter(function (s) { return store.getMembershipStatus(s, activeClass) === 'pending'; }).length;
         sidebarBadge.textContent = String(count);
+        sidebarBadge.style.display = count > 0 ? '' : 'none';
       }
 
       function getClassPacks() {
-        if (!state || !state.packs) return [];
-        var list = state.packs.filter(function (p) { return p.classId === activeClass; });
-        return list.length ? list : state.packs;
+        if (!state || !store || !activeClass) return [];
+        return store.getPacksForClass(activeClass, true);
       }
 
       function renderPackList() {
         var list = getClassPacks();
-        if (packListSubtitle) packListSubtitle.textContent = 'Kelas ' + activeClass + ' · ' + list.length + ' soal';
+        if (packListSubtitle) packListSubtitle.textContent = getClassLabel(activeClass) + ' · ' + list.length + ' soal';
         if (!activePackId && list.length) {
           activePackId = list[0].id;
         }
         listEl.innerHTML = '';
+        if (!list.length) {
+          listEl.innerHTML = '<p class="font-body text-body-md text-on-surface-variant py-2">Belum ada paket soal di kelas ini. Klik "+ Soal baru" untuk membuatnya.</p>';
+          return;
+        }
         list.forEach(function (p, idx) {
           var isSelected = p.id === activePackId;
           var isReady = p.status === 'Siap';
@@ -593,7 +587,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           renderPackList();
           previewLink.href = '../story-puzzle/StoryPuzzle.html?preview=1&packId=' + encodeURIComponent(saved.id);
           saveStatus.textContent = saved.status === 'Siap'
-            ? 'Diterbitkan! Soal "' + saved.eq + '" sekarang tampil di halaman Susun Cerita siswa Kelas ' + activeClass + '.'
+            ? 'Diterbitkan! Soal "' + saved.eq + '" sekarang tampil di halaman Susun Cerita siswa ' + getClassLabel(activeClass) + '.'
             : 'Draf soal "' + saved.eq + '" berhasil disimpan ke database.';
         } catch (err) {
           saveStatus.textContent = (err && err.message) ? err.message : 'Gagal menyimpan paket soal.';
@@ -659,7 +653,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           try { await store.api.setActiveClass(activeClass); } catch (_) {}
         }
         activePackId = null;
-        document.getElementById('header-class-name').textContent = 'Kelas ' + activeClass;
+        document.getElementById('header-class-name').textContent = getClassLabel(activeClass);
         syncPendingBadge();
         renderPackList();
         var list = getClassPacks();

@@ -1,34 +1,62 @@
 'use strict';
 
 /**
- * Layer 3 (Data Access): Queries classroom definitions and join codes.
+ * Layer 3 (Data Access): Queries and creates classroom definitions and join codes.
  */
 class ClassRepository {
   constructor(db) {
     this.db = db;
   }
 
-  /** Returns all classes as a dictionary keyed by class ID (`{ '2A': { code, label } }`). */
-  findAllAsMap() {
-    const rows = this.db.all('SELECT id, code, label FROM classes ORDER BY id ASC');
+  /** Returns classes as a dictionary keyed by class ID, optionally filtered by teacherId. */
+  findAllAsMap(teacherId = null) {
+    const rows = teacherId
+      ? this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE teacher_id = ? ORDER BY id ASC', [teacherId])
+      : this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
     const map = {};
     for (const row of rows) {
-      map[row.id] = { code: row.code, label: row.label };
+      map[row.id] = { code: row.code, label: row.label, teacherId: row.teacherId };
     }
     return map;
+  }
+
+  /** Returns all classes owned by a specific teacher. */
+  findByTeacherId(teacherId) {
+    if (!teacherId) return [];
+    return this.db.all(
+      'SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE teacher_id = ? ORDER BY id ASC',
+      [teacherId]
+    );
   }
 
   /** Returns a single class row by exact ID or join code. */
   findByCodeOrId(rawCode) {
     const clean = String(rawCode || '').trim().toUpperCase();
     if (!clean) return null;
-    const rows = this.db.all('SELECT id, code, label FROM classes ORDER BY id ASC');
+    const rows = this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
     for (const row of rows) {
-      if (row.code.toUpperCase() === clean || row.id.toUpperCase() === clean || clean.indexOf(row.id.toUpperCase()) === 0) {
+      if (row.code.toUpperCase() === clean || row.id.toUpperCase() === clean) {
+        return row;
+      }
+    }
+    for (const row of rows) {
+      if (clean.indexOf(row.id.toUpperCase()) === 0 && !row.id.startsWith('c_')) {
         return row;
       }
     }
     return null;
+  }
+
+  /** Creates a new classroom owned by teacherId. */
+  create({ id, code, label, teacherId }) {
+    this.db.run(
+      'INSERT INTO classes (id, code, label, teacher_id) VALUES (?, ?, ?, ?)',
+      [id, code, label, teacherId]
+    );
+    return this.db.get(
+      'SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE id = ?',
+      [id]
+    );
   }
 }
 

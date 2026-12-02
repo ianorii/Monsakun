@@ -179,9 +179,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-col gap-gutter-xs">
           <label for="class-select" class="font-label text-[14px] font-semibold text-on-primary-container">Kelas aktif</label>
           <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink">
-            <option value="2A" selected>Kelas 2A</option>
-            <option value="2B">Kelas 2B</option>
-            <option value="3A">Kelas 3A</option>
           </select>
         </div>
 
@@ -242,7 +239,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <h1 id="welcome-title" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
-            Halo, <span data-teacher-first-name>Guru</span>! · <span id="header-class-name">Kelas 2A</span>
+            Halo, <span data-teacher-first-name>Guru</span>! · <span id="header-class-name">—</span>
           </h1>
         </div>
 
@@ -379,15 +376,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var kpiAccuracy = document.getElementById('kpi-accuracy');
       var kpiHelp = document.getElementById('kpi-help');
 
-      var currentClass = (state && state.session && state.session.classId) ? state.session.classId : '2A';
-      if (classSelect && state && state.classes && state.students && store) {
-        Object.keys(state.classes).forEach(function (cid) {
-          var opt = classSelect.querySelector('option[value="' + cid + '"]');
-          var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cid) === 'approved'; }).length;
-          if (opt) opt.textContent = state.classes[cid].label + ' · ' + cnt + ' siswa';
-        });
-      }
-      if (classSelect) classSelect.value = currentClass;
+      var currentClass = store ? store.populateTeacherClassSelect(classSelect) : '';
       var currentStatusFilter = 'all';
 
       // Logout resets session on server
@@ -444,7 +433,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           return currentStatusFilter === 'all' || p.status === currentStatusFilter;
         });
 
-        packsGrid.innerHTML = filtered.map(function (p) {
+        packsGrid.innerHTML = filtered.length ? filtered.map(function (p) {
           var isSiap = p.status === 'Siap';
           var statusBadgeClass = isSiap
             ? 'bg-secondary-container text-on-secondary-container'
@@ -493,13 +482,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               '</div>' +
             '</article>'
           );
-        }).join('');
+        }).join('') : (
+          '<div class="col-span-full sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg text-center flex flex-col items-center gap-3">' +
+            '<p class="font-body text-body-lg text-on-surface-variant">Belum ada paket soal di kelas ini.</p>' +
+            '<a href="../guru-susun-soal/WorkpageSusunSoal.html" class="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] font-label text-[14px]">' +
+              '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>' +
+              '<span>Buat Paket Baru</span>' +
+            '</a>' +
+          '</div>'
+        );
 
         if (widgetPackSelect) {
           var prevVal = widgetPackSelect.value;
-          widgetPackSelect.innerHTML = packs.map(function (p) {
-            return '<option value="' + p.id + '">' + p.title + '</option>';
-          }).join('');
+          widgetPackSelect.innerHTML = packs.length
+            ? packs.map(function (p) { return '<option value="' + p.id + '">' + p.title + '</option>'; }).join('')
+            : '<option value="">Belum ada paket</option>';
           if (prevVal && Array.from(widgetPackSelect.options).some(function (o) { return o.value === prevVal; })) {
             widgetPackSelect.value = prevVal;
           }
@@ -513,6 +510,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           fullRankLink.href = '../peringkat-guru/PeringkatGuru.html' + (packId ? ('?packId=' + encodeURIComponent(packId)) : '');
         }
         var rows = store.getLeaderboard(currentClass, packId).slice(0, 3);
+        if (!rows.length) {
+          top3List.innerHTML = '<li class="rounded-lg border-2 border-ink bg-surface px-4 py-3 text-center font-body text-body-md text-on-surface-variant">Belum ada siswa di kelas ini. Bagikan kode kelas agar siswa dapat bergabung.</li>';
+          return;
+        }
         top3List.innerHTML = rows.map(function (row, idx) {
           var rank = idx + 1;
           var avatarHtml = store.renderAvatarHtml(row, 'w-9 h-9 text-label-sm');

@@ -178,9 +178,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-col gap-gutter-xs">
           <label for="class-select" class="font-label text-[14px] font-semibold text-on-primary-container">Kelas aktif</label>
           <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink">
-            <option value="2A" selected>Kelas 2A · 7 siswa</option>
-            <option value="2B">Kelas 2B · 4 siswa</option>
-            <option value="3A">Kelas 3A · 4 siswa</option>
           </select>
         </div>
 
@@ -410,13 +407,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var noteStatus = document.getElementById('note-save-status');
       var activeStudent = null;
 
-      if (classSelect && state && state.classes && state.students && store) {
-        Object.keys(state.classes).forEach(function (cid) {
-          var opt = classSelect.querySelector('option[value="' + cid + '"]');
-          var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cid) === 'approved'; }).length;
-          if (opt) opt.textContent = state.classes[cid].label + ' · ' + cnt + ' siswa';
-        });
-      }
+      var defaultClassId = store ? store.populateTeacherClassSelect(classSelect) : '';
 
       document.querySelectorAll('[data-logout-link]').forEach(function (logoutBtn) {
         if (!store) return;
@@ -451,17 +442,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function syncPendingBadge() {
         if (!state || !sidebarBadge || !store) return;
-        var cls = classSelect.value || '2A';
+        var cls = classSelect.value || defaultClassId || '';
         var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cls) === 'pending'; }).length;
         sidebarBadge.textContent = String(cnt);
+        sidebarBadge.style.display = cnt > 0 ? '' : 'none';
       }
 
       function applyStudent(nis) {
         if (!state || !store) return;
-        var s = state.students.find(function (st) { return st.nis === nis; }) || state.students.find(function (st) { return st.nis === '2024006'; }) || state.students[0];
-        if (!s) return;
+        var approved = getApprovedStudents();
+        var s = (nis ? approved.find(function (st) { return st.nis === nis; }) : null) || approved[0] || state.students[0];
+        if (!s) {
+          syncPendingBadge();
+          document.getElementById('detail-name').textContent = 'Belum ada siswa';
+          document.getElementById('detail-meta').textContent = 'Setujui pendaftaran siswa atau tambahkan siswa di Daftar Siswa';
+          var ptsEl = document.getElementById('detail-points-chip');
+          if (ptsEl) ptsEl.textContent = '0 poin pekan ini';
+          document.getElementById('history-tbody').innerHTML = '<tr><td colspan="5" class="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">Belum ada siswa di kelas ini.</td></tr>';
+          return;
+        }
         activeStudent = s;
-        classSelect.value = s.classId || '2A';
+        if (classSelect) classSelect.value = s.classId || defaultClassId || '';
         syncPendingBadge();
 
         var lStatus = store.computeLearningStatus(s);
@@ -469,7 +470,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var pillIcon = lStatus === 'Tuntas' ? 'check_circle' : (lStatus === 'Berlatih' ? 'schedule' : 'warning');
 
         document.getElementById('detail-name').textContent = s.name;
-        document.getElementById('detail-meta').textContent = 'NIS ' + s.nis + ' · Kelas ' + s.classId;
+        var clsLabel = (state.classes && state.classes[s.classId] && state.classes[s.classId].label) ? state.classes[s.classId].label : ('Kelas ' + s.classId);
+        document.getElementById('detail-meta').textContent = 'NIS ' + s.nis + ' · ' + clsLabel;
         var ptsChip = document.getElementById('detail-points-chip');
         if (ptsChip) ptsChip.textContent = (s.weeklyPoints || 0) + ' poin pekan ini';
         document.getElementById('detail-avatar-wrap').innerHTML = store.renderAvatarHtml(s, 'w-16 h-16 text-headline-md');
@@ -479,8 +481,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         pill.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + pillIcon + '</span><span>' + lStatus + '</span>';
 
         document.getElementById('metric-acc').textContent = (s.accuracy || 0) + '%';
-        document.getElementById('metric-done').textContent = (s.doneCount || 0) + ' / ' + (s.totalCount || 15) + ' soal tuntas';
-        document.getElementById('metric-tries').textContent = s.accuracy >= 85 ? '1,1x' : (s.accuracy >= 70 ? '1,7x' : '2,4x');
+        document.getElementById('metric-done').textContent = (s.doneCount || 0) + ' / ' + (s.totalCount != null ? s.totalCount : 0) + ' soal tuntas';
+        var packStatValues = s.packStats ? Object.keys(s.packStats).map(function (k) { return s.packStats[k]; }).filter(function (ps) { return ps && (ps.attempts || 0) > 0; }) : [];
+        if (packStatValues.length > 0) {
+          var avgTries = packStatValues.reduce(function (sum, ps) { return sum + (ps.attempts || 1); }, 0) / packStatValues.length;
+          document.getElementById('metric-tries').textContent = avgTries.toFixed(1).replace('.', ',') + 'x';
+        } else {
+          document.getElementById('metric-tries').textContent = '—';
+        }
 
         var misc = s.misconceptions || { direction: 0, order: 0, character: 0 };
         var rawTotalMisc = (misc.direction || 0) + (misc.order || 0) + (misc.character || 0);
@@ -514,7 +522,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var slotsWrap = document.getElementById('last-attempt-slots');
         var laBadge = document.getElementById('last-attempt-badge');
         if (la) {
-          document.getElementById('last-attempt-title').textContent = la.packTitle || 'Paket #4';
+          document.getElementById('last-attempt-title').textContent = la.packTitle || 'Paket latihan';
           var isOk = la.wrongSlotIndex === -1;
           laBadge.className = isOk
             ? 'inline-flex items-center gap-1.5 rounded-full bg-secondary-container text-on-secondary-container border-2 border-ink px-3 py-0.5 font-label text-body-md font-semibold'
@@ -608,7 +616,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       var params = new URLSearchParams(window.location.search || '');
-      var initialNis = params.get('nis') || '2024006';
+      var initialNis = params.get('nis') || '';
       populateSwitcher(initialNis);
       applyStudent(initialNis);
 

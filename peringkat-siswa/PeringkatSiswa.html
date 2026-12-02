@@ -177,7 +177,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               Peringkat Penyusun Cerita
             </h1>
             <p id="rank-scope-badge" class="font-label text-[14px] text-ink/90">
-              Kelas 2A · Reset tiap Senin
+              —
             </p>
           </div>
         </div>
@@ -275,8 +275,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var state = store ? store.loadState() : null;
       var currentStudent = store ? store.getCurrentStudent() : null;
       var studentClass = (currentStudent && store)
-        ? (store.getActiveStudentClassId(currentStudent, state && state.session) || '2A')
-        : '2A';
+        ? store.getActiveStudentClassId(currentStudent, state && state.session)
+        : ((state && state.session && state.session.classId) || '');
+      var classLabel = (studentClass && state && state.classes && state.classes[studentClass] && state.classes[studentClass].label)
+        ? state.classes[studentClass].label
+        : (studentClass ? ('Kelas ' + studentClass) : 'Belum ada kelas');
       var params = new URLSearchParams(window.location.search || '');
       var selectedPackId = params.get('packId') || 'weekly';
 
@@ -290,7 +293,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       var clsPillEl = document.getElementById('student-class-pill');
-      if (clsPillEl) clsPillEl.textContent = 'Kelas ' + studentClass;
+      if (clsPillEl) clsPillEl.textContent = classLabel;
 
       var packSelect = document.getElementById('pack-filter-select');
       var packs = store ? store.getPacksForClass(studentClass, false) : [];
@@ -320,6 +323,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         if (!student) {
           cardEl.classList.add('opacity-50');
+          avatarEl.innerHTML = '';
+          nameEl.textContent = '—';
+          metaEl.textContent = 'Belum ada siswa';
+          ptsEl.textContent = '0 poin';
           return;
         }
         cardEl.classList.remove('opacity-50');
@@ -346,12 +353,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       function renderStudentClass() {
         var isPackMode = selectedPackId !== 'weekly';
         var packObj = packs.find(function (p) { return p.id === selectedPackId; });
-        document.getElementById('rank-scope-badge').textContent = isPackMode && packObj
-          ? ('Kelas ' + studentClass + ' · ' + packObj.title + ' (' + packObj.eq + ')')
-          : ('Kelas ' + studentClass + ' · Reset tiap Senin');
+        document.getElementById('rank-scope-badge').textContent = !studentClass
+          ? 'Belum ada kelas aktif'
+          : (isPackMode && packObj
+            ? (classLabel + ' · ' + packObj.title + ' (' + packObj.eq + ')')
+            : (classLabel + ' · Reset tiap Senin'));
         document.getElementById('points-col-header').textContent = 'Poin';
 
-        var rows = store ? store.getLeaderboard(studentClass, selectedPackId) : [];
+        var rows = (store && studentClass) ? store.getLeaderboard(studentClass, selectedPackId) : [];
         var myId = currentStudent ? currentStudent.id : null;
 
         setupPodiumCard('podium-1', 'p1-name', 'p1-meta', 'p1-pts', 'p1-avatar', rows[0], rows[0] && rows[0].id === myId, 'w-16 h-16 text-headline-md', isPackMode);
@@ -360,6 +369,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         tbody.innerHTML = '';
         if (mobileList) mobileList.innerHTML = '';
+        if (!rows.length) {
+          var emptyMsg = studentClass ? 'Belum ada peringkat di kelas ini.' : 'Gabung ke kelas terlebih dahulu untuk melihat peringkat.';
+          tbody.innerHTML = '<tr><td colspan="5" class="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">' + emptyMsg + '</td></tr>';
+          if (mobileList) {
+            mobileList.innerHTML = '<li class="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">' + emptyMsg + '</li>';
+          }
+          if (stickyRankBar) stickyRankBar.classList.add('hidden');
+          return;
+        }
         rows.slice(3, 10).forEach(function (r, idx) {
           var rankNum = idx + 4;
           var isMe = r.id === myId;

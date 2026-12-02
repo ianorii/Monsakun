@@ -316,6 +316,20 @@ test('3-Layered Architecture: Data Access + Business Logic + HTTP Presentation',
       regTeacherRes.headers.getSetCookie ? regTeacherRes.headers.getSetCookie() : regTeacherRes.headers.get('set-cookie')
     );
 
+    // Newly signed-up teacher starts with an isolated empty class (0 seeded students & 0 packs)
+    assert.notEqual(regTeacherData.session.classId, '2A');
+    const newTeacherStateRes = await fetch(`${baseUrl}/api/state`, { headers: { Cookie: teacherCookie } });
+    assert.equal(newTeacherStateRes.status, 200);
+    const newTeacherState = await newTeacherStateRes.json();
+    assert.equal(Object.keys(newTeacherState.classes).length, 1);
+    assert.equal(newTeacherState.students.length, 0);
+    assert.equal(newTeacherState.packs.length, 0);
+
+    const newTeacherLbRes = await fetch(`${baseUrl}/api/leaderboard`, { headers: { Cookie: teacherCookie } });
+    assert.equal(newTeacherLbRes.status, 200);
+    const newTeacherLb = await newTeacherLbRes.json();
+    assert.equal(newTeacherLb.leaderboard.length, 0);
+
     // Newly signed-up teacher can immediately open BerandaGuru
     const guruRes = await fetch(`${baseUrl}/guru-home/BerandaGuru.html`, {
       headers: { Cookie: teacherCookie },

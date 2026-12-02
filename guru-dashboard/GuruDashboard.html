@@ -178,9 +178,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-col gap-gutter-xs">
           <label for="class-select" class="font-label text-[14px] font-semibold text-on-primary-container">Kelas aktif</label>
           <select id="class-select" class="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink">
-            <option value="2A" selected>Kelas 2A · 7 siswa</option>
-            <option value="2B">Kelas 2B · 4 siswa</option>
-            <option value="3A">Kelas 3A · 4 siswa</option>
           </select>
         </div>
 
@@ -240,13 +237,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <header id="ringkasan" class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Dasbor Guru · <span id="header-class-name">Kelas 2A</span>
+            Dasbor Guru · <span id="header-class-name">—</span>
           </h1>
         </div>
 
         <div class="flex flex-wrap items-center gap-gutter-md shrink-0">
           <!-- COMPONENT: button-secondary -->
-          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-body-lg font-semibold px-gutter-lg py-2.5 transition-transform duration-press ease-press">
+          <button id="download-report-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-body-lg font-semibold px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
             <span>Unduh laporan</span>
           </button>
@@ -259,9 +256,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
           <header class="flex items-center justify-between gap-gutter-sm">
             <h2 class="font-title text-title-lg text-on-surface">Ketuntasan kelas</h2>
-            <span class="inline-flex items-center gap-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold tabular-nums shrink-0 whitespace-nowrap">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">trending_up</span>
-              <span>+6%</span>
+            <span id="kpi-mastery-badge" class="inline-flex items-center gap-1 rounded-full bg-surface-container text-on-surface-variant border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold shrink-0 whitespace-nowrap">
+              —
             </span>
           </header>
           <div class="flex items-center gap-gutter-sm">
@@ -281,7 +277,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex items-center gap-gutter-sm">
             <p id="kpi-accuracy" class="font-display text-display-lg text-on-surface tabular-nums">0%</p>
           </div>
-          <p class="font-body text-[14px] text-on-surface-variant text-balance">Rata-rata <strong id="kpi-avg-time" class="text-on-surface tabular-nums">0 mnt 0 dtk</strong>/soal</p>
+          <p id="kpi-avg-time-wrap" class="font-body text-[14px] text-on-surface-variant text-balance">Rata-rata <strong id="kpi-avg-time" class="text-on-surface tabular-nums">—</strong></p>
         </article>
 
         <!-- KPI 3: Perlu Pendampingan -->
@@ -294,13 +290,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p id="kpi-attention" class="font-display text-display-lg text-error tabular-nums">0</p>
             <span class="font-body text-[14px] text-on-surface-variant">siswa belum tuntas</span>
           </div>
-          <p class="font-body text-[14px] text-on-surface-variant text-balance">Kendala: <strong class="text-on-surface">perbandingan selisih</strong></p>
+          <p class="font-body text-[14px] text-on-surface-variant text-balance">Kendala terbanyak: <strong id="kpi-top-issue" class="text-on-surface">—</strong></p>
         </article>
       </section>
 
       <!-- Baris Tengah: Penguasaan Topik -->
       <section id="topik-cerita" class="grid grid-cols-1 gap-gutter-lg">
-        <!-- Penguasaan per Topik -->
+        <!-- Penguasaan per Paket -->
         <article id="laporan-mingguan" data-component-id="card-topic-progress" data-component-type="card" data-component-variant="elevated" class="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg h-full">
           <header class="flex items-center justify-between gap-gutter-sm">
             <div>
@@ -309,50 +305,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </header>
 
-          <div class="flex flex-col gap-gutter-md">
-            <!-- Topik 1 -->
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-center justify-between gap-gutter-sm">
-                <span class="font-title text-title-md text-on-surface">Penjumlahan gabung</span>
-                <span class="font-label text-body-md font-semibold text-on-surface tabular-nums">92%</span>
-              </div>
-              <div class="w-full h-4 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
-                <div class="h-full bg-lima" style="width: 92%;"></div>
-              </div>
-            </div>
-
-            <!-- Topik 2 -->
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-center justify-between gap-gutter-sm">
-                <span class="font-title text-title-md text-on-surface">Penjumlahan bertambah</span>
-                <span class="font-label text-body-md font-semibold text-on-surface tabular-nums">86%</span>
-              </div>
-              <div class="w-full h-4 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
-                <div class="h-full bg-lemon" style="width: 86%;"></div>
-              </div>
-            </div>
-
-            <!-- Topik 3 -->
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-center justify-between gap-gutter-sm">
-                <span class="font-title text-title-md text-on-surface">Pengurangan diambil</span>
-                <span class="font-label text-body-md font-semibold text-on-surface tabular-nums">79%</span>
-              </div>
-              <div class="w-full h-4 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
-                <div class="h-full bg-jeruk" style="width: 79%;"></div>
-              </div>
-            </div>
-
-            <!-- Topik 4 -->
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-start sm:items-center justify-between gap-gutter-sm">
-                <span class="font-title text-title-md text-on-surface">Perbandingan selisih</span>
-                <span class="font-label text-body-md font-semibold text-error tabular-nums shrink-0">64%</span>
-              </div>
-              <div class="w-full h-4 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">
-                <div class="h-full bg-error" style="width: 64%;"></div>
-              </div>
-            </div>
+          <div id="topic-progress-list" class="flex flex-col gap-gutter-md">
           </div>
         </article>
       </section>
@@ -427,28 +380,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </main>
   </div>
 
-  <!-- Modal Ringkas Detail Susunan Kartu Siswa -->
-  <div id="student-modal" class="hidden fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-student-name">
-    <div class="sticker-card bg-surface-container-lowest rounded-xl max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md">
-      <div class="flex items-start justify-between gap-gutter-md">
-        <div>
-          <h3 id="modal-student-name" class="font-headline text-headline-md text-on-surface">Detail Siswa</h3>
-          <p id="modal-student-meta" class="font-body text-body-md text-on-surface-variant">Paket #4 · Percobaan terakhir</p>
-        </div>
-        <button id="modal-close" type="button" aria-label="Tutup detail" class="w-10 h-10 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-surface-container-low flex items-center justify-center">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      </div>
-      <div id="modal-student-body" class="bg-surface-container-low border-2 border-ink rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
-      </div>
-      <div class="flex justify-end gap-gutter-sm">
-        <button id="modal-ok" type="button" class="sticker-btn-sm rounded-full bg-primary-container text-on-primary-container font-label text-body-md font-semibold px-gutter-lg py-2">
-          Kirim paket ulang
-        </button>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function () {
       var store = window.MonsakunStore;
@@ -464,20 +395,42 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var filterOptions = document.querySelectorAll('.filter-option');
       var filterWrap = document.getElementById('filter-dropdown-wrap');
       var classSelect = document.getElementById('class-select');
+      var topicList = document.getElementById('topic-progress-list');
+      var downloadBtn = document.getElementById('download-report-btn');
       var activeFilter = 'semua';
-      var activeClass = (state && state.session && state.session.classId) ? state.session.classId : (classSelect.value || '2A');
-      if (classSelect && state && state.classes && state.students && store) {
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      var classKeys = (state && state.classes) ? Object.keys(state.classes) : [];
+      var activeClass = (state && state.session && state.session.classId && state.classes && state.classes[state.session.classId])
+        ? state.session.classId
+        : (classKeys[0] || '');
+
+      function getClassLabel(cid) {
+        return (state && state.classes && state.classes[cid] && state.classes[cid].label) ? state.classes[cid].label : ('Kelas ' + cid);
+      }
+
+      function populateClassSelect() {
+        if (!classSelect || !state || !state.classes || !store) return;
+        classSelect.innerHTML = '';
         Object.keys(state.classes).forEach(function (cid) {
-          var opt = classSelect.querySelector('option[value="' + cid + '"]');
-          var cnt = state.students.filter(function (s) { return store.getMembershipStatus(s, cid) === 'approved'; }).length;
-          if (opt) opt.textContent = state.classes[cid].label + ' · ' + cnt + ' siswa';
+          var cnt = (state.students || []).filter(function (s) {
+            return store.getMembershipStatus(s, cid) === 'approved';
+          }).length;
+          var opt = document.createElement('option');
+          opt.value = cid;
+          opt.textContent = getClassLabel(cid) + ' · ' + cnt + ' siswa';
+          if (cid === activeClass) opt.selected = true;
+          classSelect.appendChild(opt);
         });
-      }
-      if (classSelect) {
-        classSelect.value = activeClass;
+        if (activeClass) classSelect.value = activeClass;
         var hcn = document.getElementById('header-class-name');
-        if (hcn) hcn.textContent = 'Kelas ' + activeClass;
+        if (hcn) hcn.textContent = activeClass ? getClassLabel(activeClass) : '—';
       }
+
+      populateClassSelect();
 
       document.querySelectorAll('[data-logout-link]').forEach(function (logoutBtn) {
         if (!store) return;
@@ -493,13 +446,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      var modal = document.getElementById('student-modal');
-      var modalName = document.getElementById('modal-student-name');
-      var modalMeta = document.getElementById('modal-student-meta');
-      var modalBody = document.getElementById('modal-student-body');
-      var modalClose = document.getElementById('modal-close');
-      var modalOk = document.getElementById('modal-ok');
-
       function badgeStyle(status) {
         if (status === 'Tuntas') return { cls: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle' };
         if (status === 'Berlatih') return { cls: 'bg-tertiary-container text-on-tertiary-container', icon: 'schedule' };
@@ -507,15 +453,55 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function getClassStudents() {
-        if (!state || !store) return [];
-        return state.students.filter(function (s) {
+        if (!state || !store || !activeClass) return [];
+        return (state.students || []).filter(function (s) {
           return store.getMembershipStatus(s, activeClass) === 'approved';
         });
       }
 
+      function renderTopicProgress(list) {
+        if (!topicList || !store) return;
+        var packs = store.getPacksForClass(activeClass, true);
+        if (!packs.length) {
+          topicList.innerHTML = '<p class="font-body text-body-md text-on-surface-variant">Belum ada paket soal untuk kelas ini.</p>';
+          return;
+        }
+
+        topicList.innerHTML = packs.map(function (p) {
+          var solvedCount = list.filter(function (s) {
+            return (s.packStats && s.packStats[p.id] && s.packStats[p.id].solved) ||
+              (s.solvedProblemIds && s.solvedProblemIds.indexOf(p.id) !== -1);
+          }).length;
+          var pct = list.length ? Math.round((solvedCount / list.length) * 100) : 0;
+          var barCls = pct >= 75 ? 'bg-lima' : (pct >= 50 ? 'bg-lemon' : (pct >= 25 ? 'bg-jeruk' : 'bg-error'));
+          var pctCls = pct < 25 ? 'text-error' : 'text-on-surface';
+          var draftTag = p.status !== 'Siap'
+            ? '<span class="inline-flex items-center rounded-full bg-surface-container text-on-surface-variant border border-ink px-2 py-0.5 font-label text-[12px]">Draf</span>'
+            : '';
+
+          return (
+            '<div class="flex flex-col gap-1.5">' +
+              '<div class="flex items-start sm:items-center justify-between gap-gutter-sm">' +
+                '<div class="flex flex-wrap items-center gap-2 min-w-0">' +
+                  '<span class="font-title text-title-md text-on-surface">' + escapeHtml(p.title) + '</span>' +
+                  '<span class="font-body text-[13px] text-on-surface-variant tabular-nums">(' + escapeHtml(p.eq) + ')</span>' +
+                  draftTag +
+                '</div>' +
+                '<span class="font-label text-body-md font-semibold tabular-nums shrink-0 ' + pctCls + '">' + solvedCount + '/' + list.length + ' siswa · ' + pct + '%</span>' +
+              '</div>' +
+              '<div class="w-full h-4 rounded-full bg-surface-container-low border-2 border-ink overflow-hidden">' +
+                '<div class="h-full ' + barCls + '" style="width: ' + pct + '%;"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
       function renderKPIs() {
         if (!state || !store) return;
-        var pendingCount = state.students.filter(function (s) { return store.getMembershipStatus(s, activeClass) === 'pending'; }).length;
+        var pendingCount = (state.students || []).filter(function (s) {
+          return store.getMembershipStatus(s, activeClass) === 'pending';
+        }).length;
         var sidebarBadge = document.getElementById('sidebar-pending-badge');
         if (sidebarBadge) {
           sidebarBadge.textContent = String(pendingCount);
@@ -523,12 +509,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
 
         var list = getClassStudents();
-        var total = list.length || 1;
         var tuntasCount = 0;
         var berlatihCount = 0;
         var attentionCount = 0;
         var accSum = 0;
         var timeSum = 0;
+        var timeCount = 0;
+        var miscTotals = { direction: 0, order: 0, character: 0 };
 
         list.forEach(function (s) {
           var st = store.computeLearningStatus(s);
@@ -536,12 +523,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           else if (st === 'Berlatih') berlatihCount += 1;
           else if (st === 'Perlu Bantuan') attentionCount += 1;
           accSum += (s.accuracy || 0);
-          timeSum += (s.avgTimeSec || 80);
+          if ((s.avgTimeSec || 0) > 0) {
+            timeSum += s.avgTimeSec;
+            timeCount += 1;
+          }
+          var m = s.misconceptions || {};
+          miscTotals.direction += (m.direction || 0);
+          miscTotals.order += (m.order || 0);
+          miscTotals.character += (m.character || 0);
         });
 
-        var masteryPct = list.length ? Math.round((tuntasCount / total) * 100) : 0;
-        var avgAcc = list.length ? Math.round(accSum / total) : 0;
-        var avgTimeSec = list.length ? Math.round(timeSum / total) : 0;
+        var masteryPct = list.length ? Math.round((tuntasCount / list.length) * 100) : 0;
+        var avgAcc = list.length ? Math.round(accSum / list.length) : 0;
+        var avgTimeSec = timeCount ? Math.round(timeSum / timeCount) : 0;
         var mins = Math.floor(avgTimeSec / 60);
         var secs = avgTimeSec % 60;
 
@@ -551,13 +545,51 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var masteryBar = document.getElementById('kpi-mastery-bar');
         if (masteryBar) masteryBar.style.width = masteryPct + '%';
 
+        var masteryBadge = document.getElementById('kpi-mastery-badge');
+        if (masteryBadge) {
+          if (!list.length) {
+            masteryBadge.className = 'inline-flex items-center gap-1 rounded-full bg-surface-container text-on-surface-variant border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold shrink-0 whitespace-nowrap';
+            masteryBadge.textContent = 'Belum ada siswa';
+          } else if (masteryPct >= 75) {
+            masteryBadge.className = 'inline-flex items-center gap-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold shrink-0 whitespace-nowrap';
+            masteryBadge.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">trending_up</span><span>Baik</span>';
+          } else if (masteryPct >= 45) {
+            masteryBadge.className = 'inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold shrink-0 whitespace-nowrap';
+            masteryBadge.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span><span>Cukup</span>';
+          } else {
+            masteryBadge.className = 'inline-flex items-center gap-1 rounded-full bg-error-container text-on-error-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] font-semibold shrink-0 whitespace-nowrap';
+            masteryBadge.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">priority_high</span><span>Perlu Fokus</span>';
+          }
+        }
+
         document.getElementById('kpi-accuracy').textContent = avgAcc + '%';
-        var avgTimeEl = document.getElementById('kpi-avg-time');
-        if (avgTimeEl) avgTimeEl.textContent = mins + ' mnt ' + secs + ' dtk';
+        var avgTimeWrap = document.getElementById('kpi-avg-time-wrap');
+        if (avgTimeWrap) {
+          if (timeCount > 0) {
+            avgTimeWrap.innerHTML = 'Rata-rata <strong id="kpi-avg-time" class="text-on-surface tabular-nums">' + mins + ' mnt ' + secs + ' dtk</strong>/soal';
+          } else {
+            avgTimeWrap.innerHTML = '<strong id="kpi-avg-time" class="text-on-surface">Belum ada waktu tercatat</strong>';
+          }
+        }
+
         document.getElementById('kpi-attention').textContent = String(attentionCount);
+        var topIssueEl = document.getElementById('kpi-top-issue');
+        if (topIssueEl) {
+          var totalMisc = miscTotals.direction + miscTotals.order + miscTotals.character;
+          if (totalMisc === 0) {
+            topIssueEl.textContent = 'Belum tercatat';
+          } else if (miscTotals.direction >= miscTotals.order && miscTotals.direction >= miscTotals.character) {
+            topIssueEl.textContent = 'arah operasi (' + miscTotals.direction + '×)';
+          } else if (miscTotals.order >= miscTotals.character) {
+            topIssueEl.textContent = 'urutan kartu (' + miscTotals.order + '×)';
+          } else {
+            topIssueEl.textContent = 'tokoh/benda (' + miscTotals.character + '×)';
+          }
+        }
 
         var topicSub = document.getElementById('topic-class-sub');
-        if (topicSub) topicSub.textContent = 'Siswa Kelas ' + activeClass + ' dengan urutan tepat';
+        if (topicSub) topicSub.textContent = 'Siswa ' + getClassLabel(activeClass) + ' yang menuntaskan tiap paket';
+        renderTopicProgress(list);
 
         var fcAll = document.getElementById('filter-count-all');
         var fcTuntas = document.getElementById('filter-count-tuntas');
@@ -595,7 +627,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         filtered.forEach(function (s) {
           var lStatus = store.computeLearningStatus(s);
           var b = badgeStyle(lStatus);
-          var pkgLabel = (s.lastAttempt && s.lastAttempt.packTitle) ? s.lastAttempt.packTitle : 'Paket #1 · 5 + 3 = ?';
+          var pkgLabel = (s.lastAttempt && s.lastAttempt.packTitle) ? s.lastAttempt.packTitle : 'Belum ada aktivitas';
+          var totalCount = (s.totalCount != null ? s.totalCount : 0);
           var detailHref = '../guru-detail-siswa/DetailSiswa.html?nis=' + encodeURIComponent(s.nis);
           var tr = document.createElement('tr');
           tr.className = 'hover:bg-surface-container-low/50 transition-colors';
@@ -603,16 +636,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             '<td class="px-gutter-lg py-gutter-md">' +
               '<div class="flex items-center gap-gutter-sm">' +
                 store.renderAvatarHtml(s, 'w-9 h-9 text-body-md') +
-                '<span class="font-title text-body-lg font-semibold text-on-surface">' + s.name + '</span>' +
+                '<span class="font-title text-body-lg font-semibold text-on-surface">' + escapeHtml(s.name) + '</span>' +
               '</div>' +
             '</td>' +
-            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg font-medium text-on-surface">' + pkgLabel + '</td>' +
-            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">' + (s.doneCount || 0) + ' / ' + (s.totalCount || 15) + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg font-medium text-on-surface">' + escapeHtml(pkgLabel) + '</td>' +
+            '<td class="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">' + (s.doneCount || 0) + ' / ' + totalCount + '</td>' +
             '<td class="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">' + (s.accuracy || 0) + '%</td>' +
             '<td class="px-gutter-lg py-gutter-md">' +
               '<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ' + b.cls + '">' +
                 '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + b.icon + '</span>' +
-                '<span>' + lStatus + '</span>' +
+                '<span>' + escapeHtml(lStatus) + '</span>' +
               '</span>' +
             '</td>' +
             '<td class="px-gutter-lg py-gutter-md text-right">' +
@@ -629,21 +662,55 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<div class="flex items-center gap-2.5 min-w-0">' +
                   store.renderAvatarHtml(s, 'w-10 h-10 text-body-md') +
                   '<div class="min-w-0">' +
-                    '<p class="font-title text-title-md text-on-surface truncate">' + s.name + '</p>' +
-                    '<p class="font-body text-[14px] font-medium text-on-surface truncate">' + pkgLabel + '</p>' +
+                    '<p class="font-title text-title-md text-on-surface truncate">' + escapeHtml(s.name) + '</p>' +
+                    '<p class="font-body text-[14px] font-medium text-on-surface truncate">' + escapeHtml(pkgLabel) + '</p>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
                 '<span class="inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ' + b.cls + '">' +
                   '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + b.icon + '</span>' +
-                  '<span>' + lStatus + '</span>' +
+                  '<span>' + escapeHtml(lStatus) + '</span>' +
                 '</span>' +
-                '<span class="font-body text-[14px] text-on-surface tabular-nums">' + (s.doneCount || 0) + '/' + (s.totalCount || 15) + ' soal · <strong>' + (s.accuracy || 0) + '%</strong></span>' +
+                '<span class="font-body text-[14px] text-on-surface tabular-nums">' + (s.doneCount || 0) + '/' + totalCount + ' soal · <strong>' + (s.accuracy || 0) + '%</strong></span>' +
               '</div>' +
               '<a href="' + detailHref + '" class="sticker-btn-sm w-full inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px]"><span>Lihat Detail</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span></a>';
             mobileList.appendChild(li);
           }
+        });
+      }
+
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', function () {
+          var list = getClassStudents();
+          var csvEscape = function (v) {
+            return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          };
+          var rows = [['NIS', 'Nama', 'Kelas', 'Paket Terakhir', 'Selesai', 'Total', 'Akurasi (%)', 'Poin Pekanan', 'Status']];
+          list.forEach(function (s) {
+            var pkgLabel = (s.lastAttempt && s.lastAttempt.packTitle) ? s.lastAttempt.packTitle : 'Belum ada aktivitas';
+            rows.push([
+              s.nis,
+              s.name,
+              activeClass,
+              pkgLabel,
+              s.doneCount || 0,
+              s.totalCount != null ? s.totalCount : 0,
+              s.accuracy || 0,
+              s.weeklyPoints || 0,
+              store ? store.computeLearningStatus(s) : ''
+            ]);
+          });
+          var csv = rows.map(function (r) { return r.map(csvEscape).join(','); }).join('\n');
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'laporan-monsakun-' + (activeClass || 'kelas').toLowerCase() + '.csv';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
         });
       }
 
@@ -670,8 +737,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             var active = o === opt;
             o.setAttribute('aria-selected', active ? 'true' : 'false');
             o.className = active
-              ? 'filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold bg-primary-container text-on-primary-container cursor-pointer'
-              : 'filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 font-label text-body-md font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer';
+              ? 'filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold bg-primary-container text-on-primary-container cursor-pointer'
+              : 'filter-option w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer';
           });
           closeFilterMenu();
           renderRows();
@@ -685,17 +752,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       searchInput.addEventListener('input', renderRows);
-      modalClose.addEventListener('click', function () { modal.classList.add('hidden'); });
-      modalOk.addEventListener('click', function () { modal.classList.add('hidden'); });
 
-      classSelect.addEventListener('change', async function (e) {
+      classSelect.addEventListener('change', function (e) {
         activeClass = e.target.value;
-        if (store && store.api) {
-          try { await store.api.setActiveClass(activeClass); } catch (_) {}
-        }
-        document.getElementById('header-class-name').textContent = 'Kelas ' + activeClass;
+        var hcn = document.getElementById('header-class-name');
+        if (hcn) hcn.textContent = getClassLabel(activeClass);
         renderKPIs();
         renderRows();
+        if (store && store.api) {
+          Promise.resolve(store.api.setActiveClass(activeClass)).catch(function () {});
+        }
       });
 
       renderKPIs();

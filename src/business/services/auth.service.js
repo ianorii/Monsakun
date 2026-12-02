@@ -8,11 +8,28 @@ const { ValidationError, UnauthorizedError, ForbiddenError } = require('../error
  * Layer 2 (Business Logic): Authentication, role-based session lifecycle, and class joining.
  */
 class AuthService {
-  constructor({ sessionRepo, classRepo, studentRepo, teacherRepo }) {
+  constructor({ db, sessionRepo, classRepo, studentRepo, teacherRepo }) {
+    this.db = db;
     this.sessionRepo = sessionRepo;
     this.classRepo = classRepo;
     this.studentRepo = studentRepo;
     this.teacherRepo = teacherRepo;
+  }
+
+  _createPersonalClassForTeacher(teacherId, teacherName) {
+    const firstWord = String(teacherName || 'Baru').trim().split(/\s+/)[0].slice(0, 20) || 'Baru';
+    let classId = 'c_' + crypto.randomBytes(4).toString('hex');
+    let code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+    while (this.classRepo.findByCodeOrId(classId) || this.classRepo.findByCodeOrId(code)) {
+      classId = 'c_' + crypto.randomBytes(4).toString('hex');
+      code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+    }
+    return this.classRepo.create({
+      id: classId,
+      code,
+      label: `Kelas ${firstWord}`,
+      teacherId
+    });
   }
 
   newSessionId() {
@@ -173,13 +190,20 @@ class AuthService {
       throw new UnauthorizedError('Email atau kata sandi guru tidak valid.');
     }
 
+    const ownedClasses = this.classRepo.findByTeacherId(teacher.id);
+    const ownedIds = new Set(ownedClasses.map((c) => c.id));
+    let defaultClassId = teacher.default_class_id;
+    if (!ownedIds.has(defaultClassId)) {
+      defaultClassId = ownedClasses.length > 0 ? ownedClasses[0].id : '';
+    }
+
     const activeSid = sid || this.newSessionId();
     const session = this.sessionRepo.upsert({
       sid: activeSid,
       role: 'teacher',
       userId: teacher.id,
       name: teacher.name,
-      classId: teacher.default_class_id || '2A',
+      classId: defaultClassId,
       demoMode: false
     });
 
@@ -189,7 +213,7 @@ class AuthService {
         id: teacher.id,
         email: teacher.email,
         name: teacher.name,
-        defaultClassId: teacher.default_class_id || '2A'
+        defaultClassId
       }
     };
   }
@@ -215,13 +239,20 @@ class AuthService {
     }
 
     const id = 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-    const created = this.teacherRepo.create({
-      id,
-      email: cleanEmail,
-      passwordHash: hashPassword(cleanPassword),
-      name: cleanName,
-      defaultClassId: '2A'
-    });
+    const runCreate = () => {
+      const personalClass = this._createPersonalClassForTeacher(id, cleanName);
+      const teacher = this.teacherRepo.create({
+        id,
+        email: cleanEmail,
+        passwordHash: hashPassword(cleanPassword),
+        name: cleanName,
+        defaultClassId: personalClass.id
+      });
+      return { teacher, personalClass };
+    };
+    const { teacher: created, personalClass } = this.db
+      ? this.db.transaction(runCreate)
+      : runCreate();
 
     const activeSid = sid || this.newSessionId();
     const session = this.sessionRepo.upsert({
@@ -229,7 +260,7 @@ class AuthService {
       role: 'teacher',
       userId: created.id,
       name: created.name,
-      classId: created.default_class_id || '2A',
+      classId: personalClass.id,
       demoMode: false
     });
 
@@ -239,7 +270,7 @@ class AuthService {
         id: created.id,
         email: created.email,
         name: created.name,
-        defaultClassId: created.default_class_id || '2A'
+        defaultClassId: personalClass.id
       }
     };
   }
@@ -271,6 +302,9 @@ class AuthService {
     const cls = this.classRepo.findByCodeOrId(classId);
     if (!cls) {
       throw new ValidationError('Kelas tidak ditemukan.');
+    }
+    if (session.role === 'teacher' && cls.teacherId && cls.teacherId !== session.userId) {
+      throw new ForbiddenError('Anda tidak memiliki akses ke kelas ini.');
     }
     if (session.role === 'student') {
       const student = this.studentRepo.findById(session.userId, false);
