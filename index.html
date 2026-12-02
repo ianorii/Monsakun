@@ -188,14 +188,18 @@ a { color: inherit; }
     drop-shadow(0 var(--d) 0 var(--ink)) drop-shadow(0 var(--d) 0 var(--ink))
     drop-shadow(0 var(--d) 0 var(--ink)) drop-shadow(0 var(--d) 0 var(--ink));
 }
-.wm__front {
-  position: relative;
+.wm__front { position: relative; }
+/* Gradasi dipasang per huruf (bukan di .wm__front), supaya opacity dan transform
+   tiap huruf ikut berlaku pada isi putihnya. Padding + margin negatif mencegah
+   tepi huruf terpotong tanpa mengubah jarak antar huruf. */
+.wm__front .l {
+  padding: 0 .06em; margin: 0 -.06em;
   color: #fff;
   background: linear-gradient(to bottom, #FFFFFF 0%, #FFFFFF 58%, #EDE6D3 100%);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-@supports not (-webkit-background-clip: text) { .wm__front { -webkit-text-fill-color: #fff; } }
+@supports not (-webkit-background-clip: text) { .wm__front .l { background: none; -webkit-text-fill-color: #fff; } }
 .wm .l { display: inline-block; animation: drop 700ms cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i) * 70ms + 150ms); }
 @keyframes drop {
   from { opacity: 0; transform: translateY(-.7em) scale(.85); }
