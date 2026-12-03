@@ -17,18 +17,18 @@ function safeJsonForScript(obj) {
  */
 function createStateController({ stateService, publicRoot }) {
   return {
-    getState(req, res, next) {
+    async getState(req, res, next) {
       try {
         res.setHeader('Cache-Control', 'no-store');
-        res.json(stateService.getBootstrapState(req.session));
+        res.json(await stateService.getBootstrapState(req.session));
       } catch (err) {
         next(err);
       }
     },
 
-    getBootstrapScript(req, res, next) {
+    async getBootstrapScript(req, res, next) {
       try {
-        const state = stateService.getBootstrapState(req.session);
+        const state = await stateService.getBootstrapState(req.session);
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         res.send(`window.__MONSAKUN_STATE__ = ${safeJsonForScript(state)};`);
@@ -37,7 +37,7 @@ function createStateController({ stateService, publicRoot }) {
       }
     },
 
-    serveHtmlWithState(req, res, next) {
+    async serveHtmlWithState(req, res, next) {
       const relPath = req.path === '/' ? '/index.html' : req.path;
       if (!relPath.endsWith('.html')) return next();
 
@@ -54,7 +54,7 @@ function createStateController({ stateService, publicRoot }) {
 
       try {
         const html = fs.readFileSync(fullPath, 'utf-8');
-        const state = stateService.getBootstrapState(req.session);
+        const state = await stateService.getBootstrapState(req.session);
         const injection = `<script>window.__MONSAKUN_STATE__ = ${safeJsonForScript(state)};</script>\n`;
         const storeScriptMatch = html.match(/<script\s+src=["'](?:\.\.\/)?monsakun-store\.js["']><\/script>/i);
         const output = storeScriptMatch

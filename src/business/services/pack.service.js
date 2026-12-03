@@ -25,8 +25,8 @@ class PackService {
     this.classRepo = classRepo;
   }
 
-  getPacksForClass({ classId, includeDrafts }) {
-    const raw = this.packRepo.findAll();
+  async getPacksForClass({ classId, includeDrafts }) {
+    const raw = await this.packRepo.findAll();
     const filtered = raw.filter((p) => {
       const matchClass = !classId || p.classId === classId;
       const matchStatus = Boolean(includeDrafts) || p.status === 'Siap';
@@ -36,18 +36,18 @@ class PackService {
     return raw.filter((p) => Boolean(includeDrafts) || p.status === 'Siap');
   }
 
-  savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
+  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat mengelola paket soal.');
     }
 
     const eqVal = String(eq || '').trim() || '8 − 2 = ?';
-    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '2A');
+    const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '2A');
     if (!cls) {
       throw new ValidationError('Kelas paket soal tidak valid.');
     }
     const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
-    const existing = id ? this.packRepo.findById(id) : null;
+    const existing = id ? await this.packRepo.findById(id) : null;
 
     const cleanCards = Array.isArray(cards) && cards.length >= 3
       ? [
@@ -93,15 +93,15 @@ class PackService {
       : this.packRepo.create(packData);
   }
 
-  deletePack({ session, packId }) {
+  async deletePack({ session, packId }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menghapus paket soal.');
     }
-    const existing = this.packRepo.findById(packId);
+    const existing = await this.packRepo.findById(packId);
     if (!existing) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
     }
-    this.packRepo.remove(packId);
+    await this.packRepo.remove(packId);
     return { deletedId: packId };
   }
 }

@@ -9,10 +9,10 @@ class LeaderboardService {
     this.packRepo = packRepo;
   }
 
-  getLeaderboard({ session, classId, packId }) {
+  async getLeaderboard({ session, classId, packId }) {
     let targetClass = classId || '';
     if (session && session.role === 'student' && session.userId) {
-      const currentStu = this.studentRepo.findById(session.userId, false);
+      const currentStu = await this.studentRepo.findById(session.userId, false);
       const approved = currentStu ? (currentStu.memberships || []).filter((m) => m.status === 'approved') : [];
       if (session.classId && approved.some((m) => m.classId === session.classId)) {
         targetClass = session.classId;
@@ -29,7 +29,7 @@ class LeaderboardService {
       return [];
     }
 
-    const approved = this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
+    const approved = await this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
     const isPack = Boolean(packId && packId !== 'all' && packId !== 'weekly');
 
     if (!isPack) {

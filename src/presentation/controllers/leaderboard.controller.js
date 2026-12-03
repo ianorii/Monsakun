@@ -5,9 +5,9 @@
  */
 function createLeaderboardController({ leaderboardService }) {
   return {
-    getLeaderboard(req, res, next) {
+    async getLeaderboard(req, res, next) {
       try {
-        const rows = leaderboardService.getLeaderboard({
+        const rows = await leaderboardService.getLeaderboard({
           session: req.session,
           classId: req.query.classId || (req.session && req.session.classId) || '2A',
           packId: req.query.packId || 'weekly'

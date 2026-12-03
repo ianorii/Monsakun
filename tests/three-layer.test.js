@@ -20,24 +20,24 @@ test('3-Layered Architecture: Data Access + Business Logic + HTTP Presentation',
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  t.after(() => {
+  t.after(async () => {
     server.close();
-    db.close();
+    await db.close();
   });
 
-  await t.test('Layer 3 (Data Access): seeds classes, students, packs, and teacher', () => {
-    const classes = repos.classRepo.findAllAsMap();
+  await t.test('Layer 3 (Data Access): seeds classes, students, packs, and teacher', async () => {
+    const classes = await repos.classRepo.findAllAsMap();
     assert.ok(classes['2A'] && classes['2B'] && classes['3A']);
-    const students = repos.studentRepo.findAllHydrated();
+    const students = await repos.studentRepo.findAllHydrated();
     assert.ok(students.length >= 15);
-    const packs = repos.packRepo.findAll();
+    const packs = await repos.packRepo.findAll();
     assert.equal(packs.length, 4);
-    assert.ok(repos.teacherRepo.findByEmail('ratna.sari@sdnmenteng03.sch.id'));
+    assert.ok(await repos.teacherRepo.findByEmail('ratna.sari@sdnmenteng03.sch.id'));
   });
 
-  await t.test('Layer 2 (Business Logic): evaluates puzzle misconceptions and points accurately', () => {
+  await t.test('Layer 2 (Business Logic): evaluates puzzle misconceptions and points accurately', async () => {
     const session = { role: 'guest', demoMode: true };
-    const decoyRes = services.puzzleService.evaluateAttempt({
+    const decoyRes = await services.puzzleService.evaluateAttempt({
       session,
       packId: 'p1',
       slotCardIds: ['c1', 'd1', 'c3'],
@@ -49,7 +49,7 @@ test('3-Layered Architecture: Data Access + Business Logic + HTTP Presentation',
     assert.equal(decoyRes.wrongSlotIndex, 1);
     assert.match(decoyRes.feedback, /mengurangi apel/i);
 
-    const okRes = services.puzzleService.evaluateAttempt({
+    const okRes = await services.puzzleService.evaluateAttempt({
       session,
       packId: 'p1',
       slotCardIds: ['c1', 'c2', 'c3'],
@@ -396,14 +396,14 @@ test('Migration: upgrades legacy pre-password SQLite DB cleanly', async () => {
 
     const { db, repos, services } = await createMonsakunApp({ dbPath: legacyDbPath });
     try {
-      const migratedStudent = repos.studentRepo.findById('s_old');
+      const migratedStudent = await repos.studentRepo.findById('s_old');
       assert.ok(migratedStudent);
       assert.equal(migratedStudent.memberships.length, 1);
       assert.equal(migratedStudent.memberships[0].classId, '2A');
       assert.equal(migratedStudent.memberships[0].status, 'approved');
 
       // Legacy student can sign in with name + legacy PIN as password (no class code needed)
-      const result = services.authService.loginStudent({
+      const result = await services.authService.loginStudent({
         sid: 'legacy-sid-1',
         username: 'Alya Lama',
         password: '4321'
@@ -411,7 +411,7 @@ test('Migration: upgrades legacy pre-password SQLite DB cleanly', async () => {
       assert.equal(result.student.id, 's_old');
       assert.equal(result.session.classId, '2A');
     } finally {
-      db.close();
+      await db.close();
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

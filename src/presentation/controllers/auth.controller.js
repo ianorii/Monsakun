@@ -11,10 +11,10 @@ function createAuthController({ authService }) {
       res.json({ session: req.session });
     },
 
-    loginStudent(req, res, next) {
+    async loginStudent(req, res, next) {
       try {
         const { username, password, classCode, name, pin } = req.body || {};
-        const result = authService.loginStudent({ sid: req.sid, username, password, classCode, name, pin });
+        const result = await authService.loginStudent({ sid: req.sid, username, password, classCode, name, pin });
         setSessionCookie(res, result.session.sid);
         res.json({ session: result.session, student: result.student });
       } catch (err) {
@@ -22,10 +22,10 @@ function createAuthController({ authService }) {
       }
     },
 
-    registerStudent(req, res, next) {
+    async registerStudent(req, res, next) {
       try {
         const { name, username, password } = req.body || {};
-        const result = authService.registerStudent({ sid: req.sid, name, username, password });
+        const result = await authService.registerStudent({ sid: req.sid, name, username, password });
         setSessionCookie(res, result.session.sid);
         res.status(201).json({ session: result.session, student: result.student });
       } catch (err) {
@@ -33,10 +33,10 @@ function createAuthController({ authService }) {
       }
     },
 
-    loginTeacher(req, res, next) {
+    async loginTeacher(req, res, next) {
       try {
         const { email, password } = req.body || {};
-        const result = authService.loginTeacher({ sid: req.sid, email, password });
+        const result = await authService.loginTeacher({ sid: req.sid, email, password });
         setSessionCookie(res, result.session.sid);
         res.json({ session: result.session, teacher: result.teacher });
       } catch (err) {
@@ -44,10 +44,10 @@ function createAuthController({ authService }) {
       }
     },
 
-    registerTeacher(req, res, next) {
+    async registerTeacher(req, res, next) {
       try {
         const { name, email, password } = req.body || {};
-        const result = authService.registerTeacher({ sid: req.sid, name, email, password });
+        const result = await authService.registerTeacher({ sid: req.sid, name, email, password });
         setSessionCookie(res, result.session.sid);
         res.status(201).json({ session: result.session, teacher: result.teacher });
       } catch (err) {
@@ -55,9 +55,9 @@ function createAuthController({ authService }) {
       }
     },
 
-    enterDemo(req, res, next) {
+    async enterDemo(req, res, next) {
       try {
-        const result = authService.enterDemo({ sid: req.sid });
+        const result = await authService.enterDemo({ sid: req.sid });
         setSessionCookie(res, result.session.sid);
         res.json({ session: result.session });
       } catch (err) {
@@ -65,9 +65,9 @@ function createAuthController({ authService }) {
       }
     },
 
-    logout(req, res, next) {
+    async logout(req, res, next) {
       try {
-        const session = authService.logout({ sid: req.sid });
+        const session = await authService.logout({ sid: req.sid });
         clearSessionCookie(res);
         res.json({ session });
       } catch (err) {
@@ -75,10 +75,10 @@ function createAuthController({ authService }) {
       }
     },
 
-    setActiveClass(req, res, next) {
+    async setActiveClass(req, res, next) {
       try {
         const { classId } = req.body || {};
-        const session = authService.setActiveClass({
+        const session = await authService.setActiveClass({
           sid: req.sid,
           session: req.session,
           classId

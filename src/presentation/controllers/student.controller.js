@@ -5,9 +5,9 @@
  */
 function createStudentController({ studentService }) {
   return {
-    listStudents(req, res, next) {
+    async listStudents(req, res, next) {
       try {
-        const students = studentService.listStudents({
+        const students = await studentService.listStudents({
           session: req.session,
           classId: req.query.classId,
           status: req.query.status
@@ -18,10 +18,10 @@ function createStudentController({ studentService }) {
       }
     },
 
-    addStudent(req, res, next) {
+    async addStudent(req, res, next) {
       try {
         const { classId, name, pin } = req.body || {};
-        const student = studentService.addApprovedStudent({
+        const student = await studentService.addApprovedStudent({
           session: req.session,
           classId,
           name,
@@ -33,10 +33,10 @@ function createStudentController({ studentService }) {
       }
     },
 
-    joinClass(req, res, next) {
+    async joinClass(req, res, next) {
       try {
         const { classCode } = req.body || {};
-        const student = studentService.joinClass({
+        const student = await studentService.joinClass({
           session: req.session,
           classCode
         });
@@ -46,9 +46,9 @@ function createStudentController({ studentService }) {
       }
     },
 
-    updateStatus(req, res, next) {
+    async updateStatus(req, res, next) {
       try {
-        const student = studentService.updateApprovalStatus({
+        const student = await studentService.updateApprovalStatus({
           session: req.session,
           studentId: req.params.id,
           status: (req.body && req.body.status) || '',
@@ -60,9 +60,9 @@ function createStudentController({ studentService }) {
       }
     },
 
-    updateNote(req, res, next) {
+    async updateNote(req, res, next) {
       try {
-        const student = studentService.updateTeacherNote({
+        const student = await studentService.updateTeacherNote({
           session: req.session,
           studentId: req.params.id,
           note: (req.body && req.body.note) || ''
@@ -73,10 +73,10 @@ function createStudentController({ studentService }) {
       }
     },
 
-    updateAvatar(req, res, next) {
+    async updateAvatar(req, res, next) {
       try {
         const { avatarType, avatarSrc, avatarBg } = req.body || {};
-        const student = studentService.updateAvatar({
+        const student = await studentService.updateAvatar({
           session: req.session,
           studentId: req.params.id,
           avatarType,

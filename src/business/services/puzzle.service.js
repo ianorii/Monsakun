@@ -13,11 +13,11 @@ class PuzzleService {
     this.studentRepo = studentRepo;
   }
 
-  evaluateAttempt({ session, packId, slotCardIds, attemptsCount, elapsedSec, isDemo, isPreview }) {
+  async evaluateAttempt({ session, packId, slotCardIds, attemptsCount, elapsedSec, isDemo, isPreview }) {
     if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {
       throw new ValidationError('Pasang 3 kartu cerita dulu sebelum diperiksa ya!');
     }
-    const pack = this.packRepo.findById(packId);
+    const pack = await this.packRepo.findById(packId);
     if (!pack) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
     }
@@ -48,8 +48,8 @@ class PuzzleService {
       } else if (isPreview || role === 'teacher') {
         feedbackMessage = `Pratinjau Benar! Cerita cocok dengan ${pack.eq} (tidak memengaruhi peringkat).`;
       } else if (persistStudent) {
-        this.db.transaction(() => {
-          const student = this.studentRepo.findById(session.userId, false);
+        await this.db.transaction(async () => {
+          const student = await this.studentRepo.findById(session.userId, false);
           if (!student) return;
 
           const prevStat = (student.packStats && student.packStats[pack.id]) || {
@@ -81,7 +81,7 @@ class PuzzleService {
             ? student.avgTimeSec
             : Math.round(((student.avgTimeSec || 80) + durationSec) / 2);
 
-          this.studentRepo.updateProgress(student.id, {
+          await this.studentRepo.updateProgress(student.id, {
             doneCount: nextDone,
             accuracy: nextAcc,
             weeklyPoints: (student.weeklyPoints || 0) + earned,
@@ -100,7 +100,7 @@ class PuzzleService {
 
           const packAcc = attempts === 1 ? 100 : (attempts === 2 ? 85 : 70);
           const packPts = earned > 0 ? earned : (attempts === 1 ? 100 : 80);
-          this.studentRepo.upsertPackStat(student.id, pack.id, {
+          await this.studentRepo.upsertPackStat(student.id, pack.id, {
             points: Math.max(prevStat.points || 0, packPts),
             accuracy: Math.max(prevStat.accuracy || 0, packAcc),
             bestTimeSec: Math.min(prevStat.bestTimeSec || 999, durationSec),
@@ -108,7 +108,7 @@ class PuzzleService {
             solved: true
           });
 
-          this.studentRepo.addHistory(student.id, {
+          await this.studentRepo.addHistory(student.id, {
             packId: pack.id,
             time: 'Baru saja',
             pack: `${pack.title} · ${pack.eq}`,
@@ -117,7 +117,7 @@ class PuzzleService {
             result: 'Tepat'
           });
 
-          updatedStudent = this.studentRepo.findById(student.id, false);
+          updatedStudent = await this.studentRepo.findById(student.id, false);
         });
       }
 
@@ -152,8 +152,8 @@ class PuzzleService {
 
     let updatedStudent = null;
     if (persistStudent) {
-      this.db.transaction(() => {
-        const student = this.studentRepo.findById(session.userId, false);
+      await this.db.transaction(async () => {
+        const student = await this.studentRepo.findById(session.userId, false);
         if (!student) return;
 
         const misc = Object.assign({ direction: 0, order: 0, character: 0 }, student.misconceptions || {});
@@ -165,7 +165,7 @@ class PuzzleService {
           misc.order += 1;
         }
 
-        this.studentRepo.updateProgress(student.id, {
+        await this.studentRepo.updateProgress(student.id, {
           doneCount: student.doneCount || 0,
           accuracy: Math.max(20, (student.accuracy || 75) - 4),
           weeklyPoints: student.weeklyPoints || 0,
@@ -189,7 +189,7 @@ class PuzzleService {
           attempts: 0,
           solved: false
         };
-        this.studentRepo.upsertPackStat(student.id, pack.id, {
+        await this.studentRepo.upsertPackStat(student.id, pack.id, {
           points: prevStat.points || 0,
           accuracy: prevStat.accuracy || 0,
           bestTimeSec: prevStat.bestTimeSec || 999,
@@ -197,7 +197,7 @@ class PuzzleService {
           solved: Boolean(prevStat.solved)
         });
 
-        this.studentRepo.addHistory(student.id, {
+        await this.studentRepo.addHistory(student.id, {
           packId: pack.id,
           time: 'Baru saja',
           pack: `${pack.title} · ${pack.eq}`,
@@ -206,7 +206,7 @@ class PuzzleService {
           result: 'Perlu Ulasan'
         });
 
-        updatedStudent = this.studentRepo.findById(student.id, false);
+        updatedStudent = await this.studentRepo.findById(student.id, false);
       });
     }
 
