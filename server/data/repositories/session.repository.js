@@ -9,9 +9,9 @@ class SessionRepository {
   }
 
   /** Finds a session row by opaque session ID, or returns null. */
-  findBySid(sid) {
+  async findBySid(sid) {
     if (!sid) return null;
-    const row = this.db.get('SELECT * FROM sessions WHERE sid = ?', [sid]);
+    const row = await this.db.get('SELECT * FROM sessions WHERE sid = ?', [sid]);
     if (!row) return null;
     return {
       sid: row.sid,
@@ -20,13 +20,13 @@ class SessionRepository {
       name: row.name,
       classId: row.class_id,
       demoMode: Boolean(row.demo_mode),
-      updatedAt: row.updated_at
+      updatedAt: Number(row.updated_at)
     };
   }
 
   /** Inserts or replaces a session record. */
-  upsert(session) {
-    this.db.run(
+  async upsert(session) {
+    await this.db.run(
       `INSERT INTO sessions (sid, role, user_id, name, class_id, demo_mode, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(sid) DO UPDATE SET
@@ -50,9 +50,9 @@ class SessionRepository {
   }
 
   /** Deletes a session row on logout. */
-  deleteBySid(sid) {
+  async deleteBySid(sid) {
     if (!sid) return;
-    this.db.run('DELETE FROM sessions WHERE sid = ?', [sid]);
+    await this.db.run('DELETE FROM sessions WHERE sid = ?', [sid]);
   }
 }
 

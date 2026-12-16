@@ -9,10 +9,10 @@ class ClassRepository {
   }
 
   /** Returns classes as a dictionary keyed by class ID, optionally filtered by teacherId. */
-  findAllAsMap(teacherId = null) {
+  async findAllAsMap(teacherId = null) {
     const rows = teacherId
-      ? this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE teacher_id = ? ORDER BY id ASC', [teacherId])
-      : this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
+      ? await this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE teacher_id = ? ORDER BY id ASC', [teacherId])
+      : await this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
     const map = {};
     for (const row of rows) {
       map[row.id] = { code: row.code, label: row.label, teacherId: row.teacherId };
@@ -21,7 +21,7 @@ class ClassRepository {
   }
 
   /** Returns all classes owned by a specific teacher. */
-  findByTeacherId(teacherId) {
+  async findByTeacherId(teacherId) {
     if (!teacherId) return [];
     return this.db.all(
       'SELECT id, code, label, teacher_id AS teacherId FROM classes WHERE teacher_id = ? ORDER BY id ASC',
@@ -30,10 +30,10 @@ class ClassRepository {
   }
 
   /** Returns a single class row by exact ID or join code. */
-  findByCodeOrId(rawCode) {
+  async findByCodeOrId(rawCode) {
     const clean = String(rawCode || '').trim().toUpperCase();
     if (!clean) return null;
-    const rows = this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
+    const rows = await this.db.all('SELECT id, code, label, teacher_id AS teacherId FROM classes ORDER BY id ASC');
     for (const row of rows) {
       if (row.code.toUpperCase() === clean || row.id.toUpperCase() === clean) {
         return row;
@@ -48,8 +48,8 @@ class ClassRepository {
   }
 
   /** Creates a new classroom owned by teacherId. */
-  create({ id, code, label, teacherId }) {
-    this.db.run(
+  async create({ id, code, label, teacherId }) {
+    await this.db.run(
       'INSERT INTO classes (id, code, label, teacher_id) VALUES (?, ?, ?, ?)',
       [id, code, label, teacherId]
     );

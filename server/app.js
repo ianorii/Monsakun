@@ -38,10 +38,11 @@ const createApiRouter = require('./presentation/routes/api.routes');
 async function createMonsakunApp(options = {}) {
   const publicRoot = options.publicRoot || path.resolve(__dirname, '..');
   const dbPath = options.dbPath || path.join(publicRoot, 'data', 'monsakun.db');
+  const databaseUrl = options.databaseUrl !== undefined ? options.databaseUrl : (process.env.DATABASE_URL || '');
 
-  // 1. Initialize Data Access Layer
-  const db = await createDatabase(dbPath);
-  seedIfEmpty(db);
+  // 1. Initialize Data Access Layer (Supabase PostgreSQL if databaseUrl is set, else local SQLite)
+  const db = await createDatabase({ dbPath, databaseUrl });
+  await seedIfEmpty(db);
 
   const repos = {
     sessionRepo: new SessionRepository(db),

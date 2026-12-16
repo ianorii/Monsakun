@@ -31,15 +31,19 @@ function clearSessionCookie(res) {
 }
 
 /**
- * Layer 1 (Presentation): Attaches SQLite-backed session context to every HTTP request.
+ * Layer 1 (Presentation): Attaches database-backed session context to every HTTP request.
  */
 function attachSession(authService) {
-  return (req, res, next) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const sid = cookies[COOKIE_NAME] || null;
-    req.sid = sid;
-    req.session = authService.resolveSession(sid);
-    next();
+  return async (req, res, next) => {
+    try {
+      const cookies = parseCookies(req.headers.cookie);
+      const sid = cookies[COOKIE_NAME] || null;
+      req.sid = sid;
+      req.session = await authService.resolveSession(sid);
+      next();
+    } catch (err) {
+      next(err);
+    }
   };
 }
 

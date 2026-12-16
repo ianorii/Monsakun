@@ -5,11 +5,11 @@
  */
 function createPackController({ packService, puzzleService }) {
   return {
-    listPacks(req, res, next) {
+    async listPacks(req, res, next) {
       try {
         const isTeacher = req.session && req.session.role === 'teacher';
         const includeDrafts = isTeacher && req.query.includeDrafts !== 'false';
-        const packs = packService.getPacksForClass({
+        const packs = await packService.getPacksForClass({
           classId: req.query.classId,
           includeDrafts
         });
@@ -19,9 +19,9 @@ function createPackController({ packService, puzzleService }) {
       }
     },
 
-    createPack(req, res, next) {
+    async createPack(req, res, next) {
       try {
-        const pack = packService.savePack(Object.assign({}, req.body || {}, {
+        const pack = await packService.savePack(Object.assign({}, req.body || {}, {
           session: req.session,
           id: null
         }));
@@ -31,9 +31,9 @@ function createPackController({ packService, puzzleService }) {
       }
     },
 
-    updatePack(req, res, next) {
+    async updatePack(req, res, next) {
       try {
-        const pack = packService.savePack(Object.assign({}, req.body || {}, {
+        const pack = await packService.savePack(Object.assign({}, req.body || {}, {
           session: req.session,
           id: req.params.id
         }));
@@ -43,9 +43,9 @@ function createPackController({ packService, puzzleService }) {
       }
     },
 
-    deletePack(req, res, next) {
+    async deletePack(req, res, next) {
       try {
-        const result = packService.deletePack({
+        const result = await packService.deletePack({
           session: req.session,
           packId: req.params.id
         });
@@ -55,10 +55,10 @@ function createPackController({ packService, puzzleService }) {
       }
     },
 
-    evaluateAttempt(req, res, next) {
+    async evaluateAttempt(req, res, next) {
       try {
         const { slots, attemptsCount, elapsedSec, isDemo, isPreview } = req.body || {};
-        const result = puzzleService.evaluateAttempt({
+        const result = await puzzleService.evaluateAttempt({
           session: req.session,
           packId: req.params.id,
           slotCardIds: slots,

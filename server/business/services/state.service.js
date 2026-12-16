@@ -15,13 +15,13 @@ class StateService {
   }
 
   /** Resets weeklyPoints every Monday 00:00 if the stored weekKey is stale. */
-  ensureWeeklyReset() {
+  async ensureWeeklyReset() {
     const currentWeek = getMondayKey(new Date());
-    const storedWeek = this.metaRepo.get('weekKey');
+    const storedWeek = await this.metaRepo.get('weekKey');
     if (storedWeek !== currentWeek) {
-      this.db.transaction(() => {
-        this.studentRepo.resetAllWeeklyPoints();
-        this.metaRepo.set('weekKey', currentWeek);
+      await this.db.transaction(async () => {
+        await this.studentRepo.resetAllWeeklyPoints();
+        await this.metaRepo.set('weekKey', currentWeek);
       });
     }
     return currentWeek;
@@ -30,12 +30,12 @@ class StateService {
   /**
    * Returns role-appropriate application state for bootstrapping the frontend presentation layer.
    */
-  getBootstrapState(session) {
-    const weekKey = this.ensureWeeklyReset();
+  async getBootstrapState(session) {
+    const weekKey = await this.ensureWeeklyReset();
     const role = (session && session.role) || 'guest';
-    const allClasses = this.classRepo.findAllAsMap();
-    const allPacks = this.packRepo.findAll();
-    const allStudents = this.studentRepo.findAllHydrated();
+    const allClasses = await this.classRepo.findAllAsMap();
+    const allPacks = await this.packRepo.findAll();
+    const allStudents = await this.studentRepo.findAllHydrated();
 
     let visibleClasses = allClasses;
     let visiblePacks = allPacks;
@@ -43,7 +43,7 @@ class StateService {
     let sessionClassId = session ? session.classId : '2A';
 
     if (role === 'teacher' && session && session.userId) {
-      visibleClasses = this.classRepo.findAllAsMap(session.userId);
+      visibleClasses = await this.classRepo.findAllAsMap(session.userId);
       const teacherClassIds = new Set(Object.keys(visibleClasses));
       if (!teacherClassIds.has(sessionClassId)) {
         sessionClassId = Object.keys(visibleClasses)[0] || '';

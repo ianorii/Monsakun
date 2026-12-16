@@ -35,20 +35,20 @@ class PackRepository {
     };
   }
 
-  findAll() {
-    const rows = this.db.all('SELECT * FROM packs ORDER BY created_at ASC');
+  async findAll() {
+    const rows = await this.db.all('SELECT * FROM packs ORDER BY created_at ASC');
     return rows.map((r) => this._mapRow(r));
   }
 
-  findById(id) {
+  async findById(id) {
     if (!id) return null;
-    const row = this.db.get('SELECT * FROM packs WHERE id = ?', [id]);
+    const row = await this.db.get('SELECT * FROM packs WHERE id = ?', [id]);
     return this._mapRow(row);
   }
 
-  create(pack) {
+  async create(pack) {
     const now = Date.now();
-    this.db.run(
+    await this.db.run(
       `INSERT INTO packs (id, title, class_id, status, eq, eq_html, pattern, instruction, hint, correct_order_json, cards_json, decoys_json, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -61,8 +61,8 @@ class PackRepository {
     return this.findById(pack.id);
   }
 
-  update(id, pack) {
-    this.db.run(
+  async update(id, pack) {
+    await this.db.run(
       `UPDATE packs SET
         title = ?, class_id = ?, status = ?, eq = ?, eq_html = ?,
         pattern = ?, instruction = ?, hint = ?,
@@ -78,8 +78,8 @@ class PackRepository {
     return this.findById(id);
   }
 
-  remove(id) {
-    this.db.run('DELETE FROM packs WHERE id = ?', [id]);
+  async remove(id) {
+    await this.db.run('DELETE FROM packs WHERE id = ?', [id]);
   }
 }
 

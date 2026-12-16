@@ -181,30 +181,31 @@ const SEED_PACKS = [
 /**
  * Seeds classes, teachers, students, packs, pack stats, and history once when empty.
  */
-function seedIfEmpty(db) {
-  const existing = db.get('SELECT COUNT(*) AS cnt FROM classes');
-  if (existing && existing.cnt > 0) return false;
+async function seedIfEmpty(db) {
+  const existing = await db.get('SELECT COUNT(*) AS cnt FROM classes');
+  if (existing && Number(existing.cnt) > 0) return false;
 
   const now = Date.now();
   const weekKey = getMondayKey(new Date());
 
-  db.transaction(() => {
-    db.run('INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)', ['weekKey', weekKey]);
+  await db.transaction(async () => {
+    await db.run('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING', ['weekKey', weekKey]);
 
     for (const c of SEED_CLASSES) {
-      db.run('INSERT INTO classes (id, code, label) VALUES (?, ?, ?)', [c.id, c.code, c.label]);
+      await db.run('INSERT INTO classes (id, code, label) VALUES (?, ?, ?)', [c.id, c.code, c.label]);
     }
 
-    db.run(
+    await db.run(
       'INSERT INTO teachers (id, email, password_hash, name, default_class_id) VALUES (?, ?, ?, ?, ?)',
       ['teacher_ratna', 'ratna.sari@sdnmenteng03.sch.id', hashPassword('monsakun2026'), 'Ibu Ratna Sari', '2A']
     );
 
-    SEED_STUDENTS.forEach((s, index) => {
+    for (let index = 0; index < SEED_STUDENTS.length; index++) {
+      const s = SEED_STUDENTS[index];
       const stuUsername = String(s.username || s.nickname || s.nis).trim().toLowerCase().replace(/\s+/g, '');
       const stuPassHash = hashPassword(s.password || s.pin || '1234');
       const createdTs = now - (SEED_STUDENTS.length - index) * 1000;
-      db.run(
+      await db.run(
         `INSERT INTO students (
           id, nis, username, password_hash, name, nickname, class_id, status, pin,
           avatar_type, avatar_src, avatar_bg,
@@ -223,16 +224,17 @@ function seedIfEmpty(db) {
       );
 
       if (s.classId) {
-        db.run(
-          `INSERT OR IGNORE INTO student_classes (student_id, class_id, status, joined_ago, created_at)
-           VALUES (?, ?, ?, ?, ?)`,
+        await db.run(
+          `INSERT INTO student_classes (student_id, class_id, status, joined_ago, created_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT DO NOTHING`,
           [s.id, s.classId, s.status, s.joinedAgo || 'Baru saja', createdTs]
         );
       }
 
       const statsMap = DEFAULT_PACK_STATS_BY_ID[s.id] || {};
       for (const [packId, stat] of Object.entries(statsMap)) {
-        db.run(
+        await db.run(
           `INSERT INTO student_pack_stats (student_id, pack_id, points, accuracy, best_time_sec, attempts, solved)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
           [s.id, packId, stat.points || 0, stat.accuracy || 0, stat.bestTimeSec || 999, stat.attempts || 0, stat.solved ? 1 : 0]
@@ -240,17 +242,19 @@ function seedIfEmpty(db) {
       }
 
       const histList = s.history || [];
-      histList.forEach((h, hIdx) => {
-        db.run(
+      for (let hIdx = 0; hIdx < histList.length; hIdx++) {
+        const h = histList[hIdx];
+        await db.run(
           `INSERT INTO attempt_history (student_id, pack_id, pack_label, pattern, tries, result, time_label, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [s.id, '', h.pack, h.pattern, h.tries, h.result, h.time, now - hIdx * 60000]
         );
-      });
-    });
+      }
+    }
 
-    SEED_PACKS.forEach((p, idx) => {
-      db.run(
+    for (let idx = 0; idx < SEED_PACKS.length; idx++) {
+      const p = SEED_PACKS[idx];
+      await db.run(
         `INSERT INTO packs (id, title, class_id, status, eq, eq_html, pattern, instruction, hint, correct_order_json, cards_json, decoys_json, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
@@ -259,7 +263,7 @@ function seedIfEmpty(db) {
           now + idx, now + idx
         ]
       );
-    });
+    }
   });
 
   return true;

@@ -10,10 +10,10 @@ class LeaderboardService {
     this.classRepo = classRepo;
   }
 
-  getLeaderboard({ session, classId, packId }) {
+  async getLeaderboard({ session, classId, packId }) {
     let targetClass = classId || '';
     if (session && session.role === 'student' && session.userId) {
-      const currentStu = this.studentRepo.findById(session.userId, false);
+      const currentStu = await this.studentRepo.findById(session.userId, false);
       const approved = currentStu ? (currentStu.memberships || []).filter((m) => m.status === 'approved') : [];
       if (session.classId && approved.some((m) => m.classId === session.classId)) {
         targetClass = session.classId;
@@ -23,7 +23,7 @@ class LeaderboardService {
         targetClass = '';
       }
     } else if (session && session.role === 'teacher' && session.userId && this.classRepo) {
-      const owned = this.classRepo.findByTeacherId(session.userId);
+      const owned = await this.classRepo.findByTeacherId(session.userId);
       const ownedIds = new Set(owned.map((c) => c.id));
       if (!targetClass) {
         targetClass = (session.classId && ownedIds.has(session.classId)) ? session.classId : (owned[0] ? owned[0].id : '');
@@ -38,7 +38,7 @@ class LeaderboardService {
       return [];
     }
 
-    const approved = this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
+    const approved = await this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
     const isPack = Boolean(packId && packId !== 'all' && packId !== 'weekly');
 
     if (!isPack) {

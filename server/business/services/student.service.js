@@ -20,21 +20,20 @@ class StudentService {
     return 'Berlatih';
   }
 
-  listStudents({ session, classId, status }) {
+  async listStudents({ session, classId, status }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat melihat daftar lengkap siswa.');
     }
-    const ownedClasses = this.classRepo.findAllAsMap(session.userId);
+    const ownedClasses = await this.classRepo.findAllAsMap(session.userId);
     const ownedIds = new Set(Object.keys(ownedClasses));
     if (classId && !ownedIds.has(classId)) {
       return [];
     }
-    return this.studentRepo
-      .findAllHydrated({ classId, status })
-      .filter((s) => (s.memberships || []).some((m) => ownedIds.has(m.classId)));
+    const students = await this.studentRepo.findAllHydrated({ classId, status });
+    return students.filter((s) => (s.memberships || []).some((m) => ownedIds.has(m.classId)));
   }
 
-  addApprovedStudent({ session, classId, name, pin }) {
+  async addApprovedStudent({ session, classId, name, pin }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menambahkan siswa.');
     }
@@ -42,11 +41,11 @@ class StudentService {
     if (!cleanName) {
       throw new ValidationError('Nama lengkap siswa wajib diisi.');
     }
-    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '');
+    const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '');
     if (!cls || cls.teacherId !== session.userId) {
       throw new ValidationError('Kelas tidak valid atau bukan milik akun guru ini.');
     }
-    const total = this.studentRepo.countAll();
+    const total = await this.studentRepo.countAll();
     return this.studentRepo.create({
       id: 's_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       nis: String(2024500 + total),
@@ -63,7 +62,7 @@ class StudentService {
     });
   }
 
-  joinClass({ session, classCode }) {
+  async joinClass({ session, classCode }) {
     if (!session || session.role !== 'student' || !session.userId) {
       throw new ForbiddenError('Masuk sebagai siswa terlebih dahulu untuk mendaftar ke kelas.');
     }
@@ -71,11 +70,11 @@ class StudentService {
     if (!cleanCode) {
       throw new ValidationError('Kode kelas wajib diisi.');
     }
-    const cls = this.classRepo.findByCodeOrId(cleanCode);
+    const cls = await this.classRepo.findByCodeOrId(cleanCode);
     if (!cls) {
       throw new ValidationError('Kode kelas tidak ditemukan. Tanya Bapak/Ibu Guru ya.');
     }
-    const student = this.studentRepo.findById(session.userId, false);
+    const student = await this.studentRepo.findById(session.userId, false);
     if (!student) {
       throw new NotFoundError('Akun siswa tidak ditemukan.');
     }
@@ -98,34 +97,34 @@ class StudentService {
     });
   }
 
-  updateApprovalStatus({ session, studentId, status, classId }) {
+  async updateApprovalStatus({ session, studentId, status, classId }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menyetujui atau menolak siswa.');
     }
     if (status !== 'approved' && status !== 'rejected') {
       throw new ValidationError('Status persetujuan harus "approved" atau "rejected".');
     }
-    const student = this.studentRepo.findById(studentId);
+    const student = await this.studentRepo.findById(studentId);
     if (!student) {
       throw new NotFoundError('Siswa tidak ditemukan.');
     }
     const targetClassId = classId || session.classId || student.classId || null;
-    const targetCls = targetClassId ? this.classRepo.findByCodeOrId(targetClassId) : null;
+    const targetCls = targetClassId ? await this.classRepo.findByCodeOrId(targetClassId) : null;
     if (!targetCls || targetCls.teacherId !== session.userId) {
       throw new ForbiddenError('Anda tidak memiliki akses untuk mengubah status siswa di kelas ini.');
     }
     return this.studentRepo.updateStatus(studentId, status, targetCls.id);
   }
 
-  updateTeacherNote({ session, studentId, note }) {
+  async updateTeacherNote({ session, studentId, note }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menyimpan catatan guru.');
     }
-    const student = this.studentRepo.findById(studentId);
+    const student = await this.studentRepo.findById(studentId);
     if (!student) {
       throw new NotFoundError('Siswa tidak ditemukan.');
     }
-    const ownedClasses = this.classRepo.findAllAsMap(session.userId);
+    const ownedClasses = await this.classRepo.findAllAsMap(session.userId);
     const hasAccess = (student.memberships || []).some((m) => Boolean(ownedClasses[m.classId]));
     if (!hasAccess) {
       throw new ForbiddenError('Siswa ini tidak tergabung di kelas Anda.');
@@ -133,7 +132,7 @@ class StudentService {
     return this.studentRepo.updateTeacherNote(studentId, String(note || '').trim());
   }
 
-  updateAvatar({ session, studentId, avatarType, avatarSrc, avatarBg }) {
+  async updateAvatar({ session, studentId, avatarType, avatarSrc, avatarBg }) {
     if (!session || (session.role !== 'student' && session.role !== 'teacher')) {
       throw new ForbiddenError('Masuk terlebih dahulu untuk mengubah foto profil.');
     }
@@ -141,7 +140,7 @@ class StudentService {
     if (session.role === 'student' && targetId !== session.userId) {
       throw new ForbiddenError('Siswa hanya boleh mengubah foto profil miliknya sendiri.');
     }
-    const student = this.studentRepo.findById(targetId);
+    const student = await this.studentRepo.findById(targetId);
     if (!student) {
       throw new NotFoundError('Siswa tidak ditemukan.');
     }

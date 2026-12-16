@@ -25,36 +25,36 @@ class PackService {
     this.classRepo = classRepo;
   }
 
-  getPacksForClass({ classId, includeDrafts }) {
-    const raw = this.packRepo.findAll();
+  async getPacksForClass({ classId, includeDrafts }) {
+    const raw = await this.packRepo.findAll();
     const filtered = raw.filter((p) => {
       const matchClass = !classId || p.classId === classId;
       const matchStatus = Boolean(includeDrafts) || p.status === 'Siap';
       return matchClass && matchStatus;
     });
     if (filtered.length || !classId) return filtered;
-    const cls = this.classRepo.findByCodeOrId(classId);
+    const cls = await this.classRepo.findByCodeOrId(classId);
     if (cls && cls.teacherId === 'teacher_ratna') {
-      const ownedMap = this.classRepo.findAllAsMap('teacher_ratna');
+      const ownedMap = await this.classRepo.findAllAsMap('teacher_ratna');
       return raw.filter((p) => Boolean(ownedMap[p.classId]) && (Boolean(includeDrafts) || p.status === 'Siap'));
     }
     return [];
   }
 
-  savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
+  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat mengelola paket soal.');
     }
 
     const eqVal = String(eq || '').trim() || '8 − 2 = ?';
-    const cls = this.classRepo.findByCodeOrId(classId || session.classId || '');
+    const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '');
     if (!cls || cls.teacherId !== session.userId) {
       throw new ValidationError('Kelas paket soal tidak valid atau bukan milik Anda.');
     }
     const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
-    const existing = id ? this.packRepo.findById(id) : null;
+    const existing = id ? await this.packRepo.findById(id) : null;
     if (existing) {
-      const existingCls = this.classRepo.findByCodeOrId(existing.classId);
+      const existingCls = await this.classRepo.findByCodeOrId(existing.classId);
       if (existingCls && existingCls.teacherId !== session.userId) {
         throw new ForbiddenError('Anda tidak memiliki akses untuk mengubah paket soal ini.');
       }
@@ -104,19 +104,19 @@ class PackService {
       : this.packRepo.create(packData);
   }
 
-  deletePack({ session, packId }) {
+  async deletePack({ session, packId }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menghapus paket soal.');
     }
-    const existing = this.packRepo.findById(packId);
+    const existing = await this.packRepo.findById(packId);
     if (!existing) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
     }
-    const existingCls = this.classRepo.findByCodeOrId(existing.classId);
+    const existingCls = await this.classRepo.findByCodeOrId(existing.classId);
     if (existingCls && existingCls.teacherId !== session.userId) {
       throw new ForbiddenError('Anda tidak memiliki akses untuk menghapus paket soal ini.');
     }
-    this.packRepo.remove(packId);
+    await this.packRepo.remove(packId);
     return { deletedId: packId };
   }
 }

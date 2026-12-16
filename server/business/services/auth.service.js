@@ -16,11 +16,11 @@ class AuthService {
     this.teacherRepo = teacherRepo;
   }
 
-  _createPersonalClassForTeacher(teacherId, teacherName) {
+  async _createPersonalClassForTeacher(teacherId, teacherName) {
     const firstWord = String(teacherName || 'Baru').trim().split(/\s+/)[0].slice(0, 20) || 'Baru';
     let classId = 'c_' + crypto.randomBytes(4).toString('hex');
     let code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
-    while (this.classRepo.findByCodeOrId(classId) || this.classRepo.findByCodeOrId(code)) {
+    while ((await this.classRepo.findByCodeOrId(classId)) || (await this.classRepo.findByCodeOrId(code))) {
       classId = 'c_' + crypto.randomBytes(4).toString('hex');
       code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
     }
@@ -47,12 +47,12 @@ class AuthService {
     };
   }
 
-  resolveSession(sid) {
-    const existing = this.sessionRepo.findBySid(sid);
+  async resolveSession(sid) {
+    const existing = await this.sessionRepo.findBySid(sid);
     return existing || this.defaultGuestSession();
   }
 
-  loginStudent({ sid, username, name, password, classCode, pin }) {
+  async loginStudent({ sid, username, name, password, classCode, pin }) {
     const cleanIdentifier = String(username || name || '').trim();
     const cleanPassword = String(password !== undefined ? password : (pin || ''));
 
@@ -62,11 +62,11 @@ class AuthService {
 
     // Legacy compatibility if caller explicitly passes classCode + pin without password
     if (classCode && password === undefined) {
-      const cls = this.classRepo.findByCodeOrId(classCode);
+      const cls = await this.classRepo.findByCodeOrId(classCode);
       if (!cls) {
         throw new ValidationError('Kode kelas tidak ditemukan. Coba MONSA-2A, MONSA-2B, atau MONSA-3A.');
       }
-      const student = this.studentRepo.findByClassAndName(cls.id, cleanIdentifier);
+      const student = await this.studentRepo.findByClassAndName(cls.id, cleanIdentifier);
       if (!student) {
         throw new UnauthorizedError('Akun siswa tidak ditemukan.');
       }
@@ -77,7 +77,7 @@ class AuthService {
         throw new ForbiddenError('Pendaftaran siswa ini ditolak oleh guru kelas.');
       }
       const activeSid = sid || this.newSessionId();
-      const session = this.sessionRepo.upsert({
+      const session = await this.sessionRepo.upsert({
         sid: activeSid,
         role: 'student',
         userId: student.id,
@@ -85,14 +85,14 @@ class AuthService {
         classId: student.classId,
         demoMode: false
       });
-      return { session, student: this.studentRepo.findById(student.id, false) };
+      return { session, student: await this.studentRepo.findById(student.id, false) };
     }
 
     if (!cleanPassword) {
       throw new ValidationError('Kata sandi wajib diisi.');
     }
 
-    const student = this.studentRepo.findByIdentifier(cleanIdentifier);
+    const student = await this.studentRepo.findByIdentifier(cleanIdentifier);
     if (!student) {
       throw new UnauthorizedError('Akun siswa tidak ditemukan. Periksa username/nama atau daftar akun baru.');
     }
@@ -111,11 +111,11 @@ class AuthService {
       activeClassId = student.classId;
     } else if (approvedClasses.length > 0) {
       activeClassId = approvedClasses[0].classId;
-      this.studentRepo.setPrimaryClass(student.id, activeClassId);
+      await this.studentRepo.setPrimaryClass(student.id, activeClassId);
     }
 
     const activeSid = sid || this.newSessionId();
-    const session = this.sessionRepo.upsert({
+    const session = await this.sessionRepo.upsert({
       sid: activeSid,
       role: 'student',
       userId: student.id,
@@ -124,10 +124,10 @@ class AuthService {
       demoMode: false
     });
 
-    return { session, student: this.studentRepo.findById(student.id, false) };
+    return { session, student: await this.studentRepo.findById(student.id, false) };
   }
 
-  registerStudent({ sid, name, username, password }) {
+  async registerStudent({ sid, name, username, password }) {
     const cleanName = String(name || '').trim();
     const cleanUsername = String(username || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
@@ -142,14 +142,14 @@ class AuthService {
       throw new ValidationError('Kata sandi minimal 4 karakter ya.');
     }
 
-    const existing = this.studentRepo.findByUsername(cleanUsername);
+    const existing = await this.studentRepo.findByUsername(cleanUsername);
     if (existing) {
       throw new ValidationError('Username sudah dipakai teman lain. Coba pilih username lain ya.');
     }
 
-    const total = this.studentRepo.countAll();
+    const total = await this.studentRepo.countAll();
     const id = 'stu_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-    const student = this.studentRepo.create({
+    const student = await this.studentRepo.create({
       id,
       nis: String(2024500 + total + Math.floor(Math.random() * 90)),
       username: cleanUsername,
@@ -167,7 +167,7 @@ class AuthService {
     });
 
     const activeSid = sid || this.newSessionId();
-    const session = this.sessionRepo.upsert({
+    const session = await this.sessionRepo.upsert({
       sid: activeSid,
       role: 'student',
       userId: student.id,
@@ -179,18 +179,18 @@ class AuthService {
     return { session, student };
   }
 
-  loginTeacher({ sid, email, password }) {
+  async loginTeacher({ sid, email, password }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
     if (!cleanEmail || !cleanPassword) {
       throw new ValidationError('Email dan kata sandi wajib diisi.');
     }
-    const teacher = this.teacherRepo.findByEmail(cleanEmail);
+    const teacher = await this.teacherRepo.findByEmail(cleanEmail);
     if (!teacher || !verifyPassword(cleanPassword, teacher.password_hash)) {
       throw new UnauthorizedError('Email atau kata sandi guru tidak valid.');
     }
 
-    const ownedClasses = this.classRepo.findByTeacherId(teacher.id);
+    const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
     const ownedIds = new Set(ownedClasses.map((c) => c.id));
     let defaultClassId = teacher.default_class_id;
     if (!ownedIds.has(defaultClassId)) {
@@ -198,7 +198,7 @@ class AuthService {
     }
 
     const activeSid = sid || this.newSessionId();
-    const session = this.sessionRepo.upsert({
+    const session = await this.sessionRepo.upsert({
       sid: activeSid,
       role: 'teacher',
       userId: teacher.id,
@@ -218,7 +218,7 @@ class AuthService {
     };
   }
 
-  registerTeacher({ sid, name, email, password }) {
+  async registerTeacher({ sid, name, email, password }) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
@@ -233,15 +233,15 @@ class AuthService {
       throw new ValidationError('Kata sandi minimal 4 karakter ya.');
     }
 
-    const existing = this.teacherRepo.findByEmail(cleanEmail);
+    const existing = await this.teacherRepo.findByEmail(cleanEmail);
     if (existing) {
       throw new ValidationError('Email sudah terdaftar. Silakan masuk dengan akun tersebut.');
     }
 
     const id = 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-    const runCreate = () => {
-      const personalClass = this._createPersonalClassForTeacher(id, cleanName);
-      const teacher = this.teacherRepo.create({
+    const runCreate = async () => {
+      const personalClass = await this._createPersonalClassForTeacher(id, cleanName);
+      const teacher = await this.teacherRepo.create({
         id,
         email: cleanEmail,
         passwordHash: hashPassword(cleanPassword),
@@ -251,11 +251,11 @@ class AuthService {
       return { teacher, personalClass };
     };
     const { teacher: created, personalClass } = this.db
-      ? this.db.transaction(runCreate)
-      : runCreate();
+      ? await this.db.transaction(runCreate)
+      : await runCreate();
 
     const activeSid = sid || this.newSessionId();
-    const session = this.sessionRepo.upsert({
+    const session = await this.sessionRepo.upsert({
       sid: activeSid,
       role: 'teacher',
       userId: created.id,
@@ -275,9 +275,9 @@ class AuthService {
     };
   }
 
-  enterDemo({ sid }) {
+  async enterDemo({ sid }) {
     const activeSid = sid || this.newSessionId();
-    const session = this.sessionRepo.upsert({
+    const session = await this.sessionRepo.upsert({
       sid: activeSid,
       role: 'guest',
       userId: null,
@@ -288,18 +288,18 @@ class AuthService {
     return { session };
   }
 
-  logout({ sid }) {
+  async logout({ sid }) {
     if (sid) {
-      this.sessionRepo.deleteBySid(sid);
+      await this.sessionRepo.deleteBySid(sid);
     }
     return this.defaultGuestSession();
   }
 
-  setActiveClass({ sid, session, classId }) {
+  async setActiveClass({ sid, session, classId }) {
     if (!session || (session.role !== 'teacher' && session.role !== 'student')) {
       throw new ForbiddenError('Masuk terlebih dahulu untuk mengganti kelas aktif.');
     }
-    const cls = this.classRepo.findByCodeOrId(classId);
+    const cls = await this.classRepo.findByCodeOrId(classId);
     if (!cls) {
       throw new ValidationError('Kelas tidak ditemukan.');
     }
@@ -307,16 +307,16 @@ class AuthService {
       throw new ForbiddenError('Anda tidak memiliki akses ke kelas ini.');
     }
     if (session.role === 'student') {
-      const student = this.studentRepo.findById(session.userId, false);
+      const student = await this.studentRepo.findById(session.userId, false);
       const isApproved = student && (student.memberships || []).some(
         (m) => m.classId === cls.id && m.status === 'approved'
       );
       if (!isApproved) {
         throw new ForbiddenError('Kamu belum disetujui bergabung di kelas ini.');
       }
-      this.studentRepo.setPrimaryClass(student.id, cls.id);
+      await this.studentRepo.setPrimaryClass(student.id, cls.id);
     }
-    const updated = this.sessionRepo.upsert({
+    const updated = await this.sessionRepo.upsert({
       sid: sid || session.sid || this.newSessionId(),
       role: session.role,
       userId: session.userId,
