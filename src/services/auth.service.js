@@ -138,8 +138,8 @@ class AuthService {
     if (!cleanUsername || cleanUsername.length < 3 || !/^[a-z0-9._-]+$/.test(cleanUsername)) {
       throw new ValidationError('Username minimal 3 karakter (huruf kecil, angka, titik, atau garis bawah).');
     }
-    if (!cleanPassword || cleanPassword.length < 4) {
-      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    if (!cleanPassword || cleanPassword.length < 8) {
+      throw new ValidationError('Kata sandi minimal 8 karakter ya.');
     }
 
     const existing = await this.studentRepo.findByUsername(cleanUsername);
@@ -229,8 +229,8 @@ class AuthService {
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       throw new ValidationError('Masukkan alamat email yang valid ya.');
     }
-    if (!cleanPassword || cleanPassword.length < 4) {
-      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    if (!cleanPassword || cleanPassword.length < 8) {
+      throw new ValidationError('Kata sandi minimal 8 karakter ya.');
     }
 
     const existing = await this.teacherRepo.findByEmail(cleanEmail);
@@ -335,16 +335,25 @@ class AuthService {
     if (!teacher) {
       throw new UnauthorizedError('Akun guru tidak ditemukan.');
     }
+    const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
+    const activeClass =
+      ownedClasses.find((c) => c.id === session.classId) ||
+      ownedClasses.find((c) => c.id === teacher.default_class_id) ||
+      ownedClasses[0] ||
+      null;
     return {
       teacher: {
         id: teacher.id,
         name: teacher.name,
         email: teacher.email
-      }
+      },
+      classInfo: activeClass
+        ? { id: activeClass.id, code: activeClass.code, label: activeClass.label }
+        : null
     };
   }
 
-  async updateTeacherProfile({ sid, session, name }) {
+  async updateTeacherProfile({ sid, session, name, classLabel }) {
     if (!session || session.role !== 'teacher' || !session.userId) {
       throw new ForbiddenError('Hanya guru yang dapat mengubah profil guru.');
     }
@@ -360,6 +369,26 @@ class AuthService {
     }
     if (cleanName.length < 2 || cleanName.length > 50) {
       throw new ValidationError('Nama harus terdiri dari 2 sampai 50 karakter.');
+    }
+
+    let updatedClass = null;
+    if (classLabel !== undefined) {
+      const cleanClassLabel = String(classLabel ?? '').trim();
+      if (!cleanClassLabel) {
+        throw new ValidationError('Nama kelas wajib diisi.');
+      }
+      if (cleanClassLabel.length < 2 || cleanClassLabel.length > 50) {
+        throw new ValidationError('Nama kelas harus terdiri dari 2 sampai 50 karakter.');
+      }
+      const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
+      const activeClass =
+        ownedClasses.find((c) => c.id === session.classId) ||
+        ownedClasses.find((c) => c.id === teacher.default_class_id) ||
+        ownedClasses[0] ||
+        null;
+      if (activeClass) {
+        updatedClass = await this.classRepo.updateLabel(activeClass.id, cleanClassLabel);
+      }
     }
 
     const updatedTeacher = await this.teacherRepo.updateProfile(teacher.id, {
@@ -386,7 +415,10 @@ class AuthService {
         id: updatedTeacher.id,
         name: updatedTeacher.name,
         email: updatedTeacher.email
-      }
+      },
+      ...(updatedClass
+        ? { classInfo: { id: updatedClass.id, code: updatedClass.code, label: updatedClass.label } }
+        : {})
     };
   }
 

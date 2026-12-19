@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
+import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId, getInitials, normalizeImageSrc } from '@/utils/monsakunHelpers';
 
@@ -100,37 +101,28 @@ export default function GantiFotoProfilClient() {
     }
   }
 
-  return (
-    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
-      <header className="max-w-5xl mx-auto w-full flex items-center justify-between gap-gutter-sm">
-        <Link
-          id="back-home-link"
-          href={backTo}
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          <span>{backLabel}</span>
-        </Link>
+  const isStudent = role === 'student';
 
-        {canPlay && (
-          <Link
-            href="/susun-cerita"
-            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
-            <span>Lanjut Bermain</span>
-          </Link>
-        )}
-      </header>
-
-      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
-        <section className="flex flex-col gap-1">
-          <h1 className="font-display text-headline-lg-mobile md:text-display-lg text-ink text-balance">
-            Ganti Foto Profil
-          </h1>
-          <p className="font-body text-body-lg text-ink text-pretty">
-            Pilih foto atau karakter favoritmu.
-          </p>
+  const pageContent = (
+    <>
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-display text-headline-lg-mobile md:text-display-lg text-ink text-balance">
+              Ganti Foto Profil
+            </h1>
+            <p className="font-body text-body-lg text-ink text-pretty">
+              Pilih foto atau karakter favoritmu.
+            </p>
+          </div>
+          {isStudent && canPlay && (
+            <Link
+              href="/susun-cerita"
+              className="sticker-btn-sm self-start sm:self-auto inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+              <span>Lanjut Bermain</span>
+            </Link>
+          )}
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -284,6 +276,38 @@ export default function GantiFotoProfilClient() {
             </footer>
           </article>
         </section>
+    </>
+  );
+
+  if (isStudent) {
+    return <StudentLayout activeNav="profile">{pageContent}</StudentLayout>;
+  }
+
+  return (
+    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
+      <header className="max-w-5xl mx-auto w-full flex items-center justify-between gap-gutter-sm">
+        <Link
+          id="back-home-link"
+          href={backTo}
+          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>{backLabel}</span>
+        </Link>
+
+        {canPlay && (
+          <Link
+            href="/susun-cerita"
+            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+            <span>Lanjut Bermain</span>
+          </Link>
+        )}
+      </header>
+
+      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+        {pageContent}
       </main>
 
       <footer className="max-w-5xl mx-auto w-full text-center font-body text-[14px] text-ink">

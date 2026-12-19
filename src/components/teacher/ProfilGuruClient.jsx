@@ -55,6 +55,9 @@ export default function ProfilGuruClient() {
   const [loading, setLoading] = useState(true);
   const [initialName, setInitialName] = useState('');
   const [name, setName] = useState('');
+  const [initialClassLabel, setInitialClassLabel] = useState('');
+  const [classLabel, setClassLabel] = useState('');
+  const [hasClassInfo, setHasClassInfo] = useState(false);
   const [email, setEmail] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState('');
@@ -81,6 +84,11 @@ export default function ProfilGuruClient() {
           setInitialName(data.teacher.name || '');
           setName(data.teacher.name || '');
           setEmail(data.teacher.email || '');
+          if (data.classInfo) {
+            setInitialClassLabel(data.classInfo.label || '');
+            setClassLabel(data.classInfo.label || '');
+            setHasClassInfo(true);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -103,8 +111,17 @@ export default function ProfilGuruClient() {
       ? 'Nama harus terdiri dari 2 sampai 50 karakter.'
       : '';
 
-  const hasProfileChanges = nameTrim !== initialName.trim();
-  const isProfileValid = !nameFieldError;
+  const classLabelTrim = classLabel.trim();
+  const classLabelFieldError = hasClassInfo && !loading && !classLabelTrim
+    ? 'Nama kelas wajib diisi.'
+    : hasClassInfo && !loading && (classLabelTrim.length < 2 || classLabelTrim.length > 50)
+      ? 'Nama kelas harus terdiri dari 2 sampai 50 karakter.'
+      : '';
+
+  const hasProfileChanges =
+    nameTrim !== initialName.trim() ||
+    (hasClassInfo && classLabelTrim !== initialClassLabel.trim());
+  const isProfileValid = !nameFieldError && !classLabelFieldError;
 
   async function handleSaveProfile(e) {
     e.preventDefault();
@@ -113,11 +130,15 @@ export default function ProfilGuruClient() {
     setProfileSuccess('');
     setProfileError('');
     try {
+      const payload = { name: nameTrim };
+      if (hasClassInfo) {
+        payload.classLabel = classLabelTrim;
+      }
       const res = await fetch('/api/teacher/profile', {
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: nameTrim }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -127,6 +148,11 @@ export default function ProfilGuruClient() {
         setInitialName(data.teacher.name || '');
         setName(data.teacher.name || '');
         setEmail(data.teacher.email || '');
+      }
+      if (data.classInfo) {
+        setInitialClassLabel(data.classInfo.label || '');
+        setClassLabel(data.classInfo.label || '');
+        setHasClassInfo(true);
       }
       await refreshState();
       setProfileSuccess('Perubahan profil berhasil disimpan.');
@@ -202,7 +228,7 @@ export default function ProfilGuruClient() {
               Data akun
             </h2>
             <p className="font-body text-[14px] text-on-surface-variant">
-              Perbarui nama akun guru kamu.
+              Perbarui nama akun dan nama kelas guru kamu.
             </p>
           </div>
 
@@ -234,6 +260,33 @@ export default function ProfilGuruClient() {
                   </p>
                 )}
               </div>
+
+              {hasClassInfo && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="teacher-class-label-input" className="font-label text-[14px] font-semibold text-on-surface">
+                    Nama kelas
+                  </label>
+                  <input
+                    id="teacher-class-label-input"
+                    type="text"
+                    value={classLabel}
+                    onChange={(e) => {
+                      setClassLabel(e.target.value);
+                      if (profileSuccess) setProfileSuccess('');
+                      if (profileError) setProfileError('');
+                    }}
+                    aria-invalid={Boolean(classLabelFieldError) || undefined}
+                    className={`w-full rounded-md bg-surface-container-low border-2 px-3 py-2 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 ${
+                      classLabelFieldError ? 'border-ceri focus:border-ceri' : 'border-ink focus:border-ink'
+                    }`}
+                  />
+                  {classLabelFieldError && (
+                    <p className="font-body text-[13px] font-semibold text-ceri" role="alert">
+                      {classLabelFieldError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="teacher-email-input" className="font-label text-[14px] font-semibold text-on-surface">

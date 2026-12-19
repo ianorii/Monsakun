@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
@@ -12,8 +11,7 @@ const NAV_ITEMS = [
 ];
 
 export default function TeacherLayout({ activeNav, activeClass, children }) {
-  const { state, logout } = useMonsakun();
-  const router = useRouter();
+  const { state } = useMonsakun();
 
   const students = state.students || [];
   const teacherName =
@@ -28,9 +26,9 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
   async function handleLogout(e) {
     e.preventDefault();
     try {
-      await logout();
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    router.push('/masuk');
+    window.location.assign('/');
   }
 
   return (

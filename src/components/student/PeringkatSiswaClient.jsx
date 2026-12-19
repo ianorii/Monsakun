@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
+import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
 
@@ -64,7 +65,7 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
 }
 
 export default function PeringkatSiswaClient() {
-  const { state, ready, currentStudent, logout, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, ready, currentStudent, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -103,11 +104,13 @@ export default function PeringkatSiswaClient() {
   async function handleLogout(e) {
     e.preventDefault();
     try {
-      await logout();
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    router.push('/masuk');
+    window.location.assign('/masuk');
   }
 
+  const role = (state.session && state.session.role) || 'guest';
+  const isStudent = role === 'student';
   const isPackMode = selectedPackId !== 'all';
   const packObj = selectablePacks.find((p) => p.id === selectedPackId);
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
@@ -116,38 +119,14 @@ export default function PeringkatSiswaClient() {
 
   if (ready && currentStudent && !canViewLeaderboard) {
     return (
-      <div className="min-h-dvh stage-bg flex items-center justify-center p-6 font-label text-on-surface">
+      <div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">
         Memuat...
       </div>
     );
   }
 
-  return (
-    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
-      <header className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={currentStudent ? '/siswa' : '/'}
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          <span>{currentStudent ? 'Beranda Siswa' : 'Beranda'}</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-ink">
-            {classLabel}
-          </span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-            <span>Keluar</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+  const pageContent = (
+    <>
         <section className="flex flex-col gap-gutter-md">
           <div className="flex items-start sm:items-center gap-gutter-md">
             <img
@@ -294,6 +273,40 @@ export default function PeringkatSiswaClient() {
             </Link>
           </div>
         )}
+    </>
+  );
+
+  if (isStudent) {
+    return <StudentLayout activeNav="leaderboard">{pageContent}</StudentLayout>;
+  }
+
+  return (
+    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
+      <header className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={currentStudent ? '/siswa' : '/'}
+          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>{currentStudent ? 'Beranda Siswa' : 'Beranda'}</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-ink">
+            {classLabel}
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+        {pageContent}
       </main>
     </div>
   );

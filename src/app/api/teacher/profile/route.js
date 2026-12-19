@@ -19,6 +19,7 @@ export async function PUT(request) {
       sid: sid || (session && session.sid),
       session,
       name: body && body.name,
+      classLabel: body && body.classLabel,
     });
     return NextResponse.json(result);
   } catch (err) {

@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
+import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
-import { calculateOverallScoring } from '@/utils/scoring';
 
 function getRankBadgeClass(rank) {
   if (rank === 1) return 'bg-lemon text-ink';
@@ -19,13 +18,11 @@ export default function BerandaSiswaClient() {
   const {
     state,
     currentStudent,
-    logout,
     setActiveClass,
     joinClass,
     getPacksForClass,
     getLeaderboard,
   } = useMonsakun();
-  const router = useRouter();
 
   const stuClass = getActiveStudentClassId(currentStudent, state.session);
   const packs = stuClass ? getPacksForClass(stuClass, false) : [];
@@ -51,14 +48,6 @@ export default function BerandaSiswaClient() {
       : solvedPacks.length
         ? solvedPacks[0].id
         : 'all';
-
-  async function handleLogout(e) {
-    e.preventDefault();
-    try {
-      await logout();
-    } catch {}
-    router.push('/masuk');
-  }
 
   async function handleSwitchClass(classId) {
     if (classId === stuClass) return;
@@ -122,84 +111,12 @@ export default function BerandaSiswaClient() {
         ? `Kelas ${stuClass}`
         : 'Belum ada kelas aktif';
 
-  const overallScoring = currentStudent
-    ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
-    : { totalScore: 0 };
-
   return (
-    <div className="min-h-dvh flex flex-col bg-surface text-on-surface font-body antialiased">
-      <header className="bg-lemon border-b-[3px] border-ink">
-        <div className="max-w-6xl mx-auto w-full px-gutter-md sm:px-gutter-lg py-3 flex items-center justify-between gap-gutter-sm flex-wrap">
-          <Link
-            href="/"
-            className="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-3.5 py-2 min-h-[44px] text-ink transition-transform duration-press shrink-0"
-          >
-            <span className="w-7 h-7 rounded-full bg-lima border-2 border-ink flex items-center justify-center font-display text-title-md text-ink">
-              M
-            </span>
-            <span className="font-display text-title-lg text-ink">Monsakun</span>
-          </Link>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-gutter-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest border-[3px] border-ink px-3 py-1.5 min-h-[44px] font-label text-[14px] text-ink tabular-nums">
-              <span
-                className="material-symbols-outlined text-[18px] text-jeruk"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                star
-              </span>
-              <span>{overallScoring.totalScore} skor</span>
-            </span>
-
-            <Link
-              href="/profil"
-              title="Ganti Foto Profil"
-              aria-label="Ganti Foto Profil"
-              className="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest pl-1.5 pr-2.5 sm:pr-3.5 py-1 min-h-[44px] text-ink transition-transform duration-press"
-            >
-              <StudentAvatar student={currentStudent} sizeClass="w-8 h-8 text-label-md" />
-              <span className="hidden md:inline font-label text-[14px] text-ink">
-                {currentStudent ? currentStudent.name : ''}
-              </span>
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">
-                photo_camera
-              </span>
-            </Link>
-
-            {hasSolvedAnyPack && (
-              <Link
-                href={rankHref}
-                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
-                <span className="hidden sm:inline">Peringkat</span>
-              </Link>
-            )}
-
-            <button
-              id="logout-btn"
-              type="button"
-              onClick={handleLogout}
-              className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto w-full px-gutter-md sm:px-gutter-lg py-gutter-lg sm:py-gutter-xl flex flex-col gap-gutter-xl">
+    <StudentLayout activeNav="home" rankHref={rankHref}>
         <section className="sticker-card bg-surface-container-low rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-ink text-surface-container-lowest border-2 border-ink px-3.5 py-1 font-label text-[14px]">
-                {classLabel}
-              </span>
-            </div>
             <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-ink text-balance mt-1">
-              {stuClass ? `Halo, ${nick}! Pilih paket hari ini.` : `Halo, ${nick}! Gabung kelas dulu.`}
+              {currentStudent ? currentStudent.name : 'Siswa'}
             </h1>
           </div>
 
@@ -519,7 +436,6 @@ export default function BerandaSiswaClient() {
             </aside>
           )}
         </div>
-      </main>
-    </div>
+    </StudentLayout>
   );
 }

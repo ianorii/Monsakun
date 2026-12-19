@@ -94,9 +94,9 @@ export default function LoginClient() {
       setRegisterError('Username minimal 3 huruf/angka tanpa spasi ya.');
       return;
     }
-    if (!regPassword || regPassword.length < 4) {
+    if (!regPassword || regPassword.length < 8) {
       setRegInvalid((p) => ({ ...p, password: true }));
-      setRegisterError('Kata sandi minimal 4 karakter ya.');
+      setRegisterError('Kata sandi minimal 8 karakter ya.');
       return;
     }
     if (regPassword !== regPasswordConfirm) {
@@ -163,9 +163,9 @@ export default function LoginClient() {
       setTeacherRegisterError('Isi email yang valid dulu ya.');
       return;
     }
-    if (!teacherRegPassword || teacherRegPassword.length < 4) {
+    if (!teacherRegPassword || teacherRegPassword.length < 8) {
       setTeacherRegInvalid((p) => ({ ...p, password: true }));
-      setTeacherRegisterError('Kata sandi minimal 4 karakter ya.');
+      setTeacherRegisterError('Kata sandi minimal 8 karakter ya.');
       return;
     }
     if (teacherRegPassword !== teacherRegPasswordConfirm) {
@@ -365,9 +365,10 @@ export default function LoginClient() {
                           setRegInvalid((p) => ({ ...p, password: false }));
                           setRegisterError('');
                         }}
-                        placeholder="Minimal 4 karakter"
+                        placeholder="Minimal 8 karakter"
                         autoComplete="new-password"
-                        className={inputClass(regInvalid.password, true)}
+                        aria-invalid={regInvalid.password || (regPassword.length > 0 && regPassword.length < 8) || undefined}
+                        className={inputClass(regInvalid.password || (regPassword.length > 0 && regPassword.length < 8), true)}
                       />
                       <button
                         type="button"
@@ -380,6 +381,11 @@ export default function LoginClient() {
                         </span>
                       </button>
                     </div>
+                    {regPassword.length > 0 && regPassword.length < 8 && (
+                      <p className="font-body text-[13px] font-semibold text-ceri" role="alert">
+                        Kata sandi minimal 8 karakter ({regPassword.length}/8).
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -559,9 +565,10 @@ export default function LoginClient() {
                           setTeacherRegInvalid((p) => ({ ...p, password: false }));
                           setTeacherRegisterError('');
                         }}
-                        placeholder="Minimal 4 karakter"
+                        placeholder="Minimal 8 karakter"
                         autoComplete="new-password"
-                        className={inputClass(teacherRegInvalid.password, true)}
+                        aria-invalid={teacherRegInvalid.password || (teacherRegPassword.length > 0 && teacherRegPassword.length < 8) || undefined}
+                        className={inputClass(teacherRegInvalid.password || (teacherRegPassword.length > 0 && teacherRegPassword.length < 8), true)}
                       />
                       <button
                         type="button"
@@ -574,6 +581,11 @@ export default function LoginClient() {
                         </span>
                       </button>
                     </div>
+                    {teacherRegPassword.length > 0 && teacherRegPassword.length < 8 && (
+                      <p className="font-body text-[13px] font-semibold text-ceri" role="alert">
+                        Kata sandi minimal 8 karakter ({teacherRegPassword.length}/8).
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
