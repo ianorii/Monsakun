@@ -1,5 +1,7 @@
 'use strict';
 
+const { sanitizePackForClient } = require('../utils/scoring');
+
 /**
  * Layer 2 (Business Logic): Coordinates role-scoped bootstrap state.
  */
@@ -106,6 +108,8 @@ class StateService {
         }));
     }
 
+    const sanitizedPacks = visiblePacks.map((p) => sanitizePackForClient(p, role));
+
     return {
       weekKey: '',
       session: {
@@ -117,7 +121,7 @@ class StateService {
       },
       classes: visibleClasses,
       students: visibleStudents,
-      packs: visiblePacks,
+      packs: sanitizedPacks,
       attemptLogs: []
     };
   }

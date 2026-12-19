@@ -7,6 +7,7 @@ import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
+import { calculatePackScoring, calculateOverallScoring } from '@/utils/scoring';
 
 function slugifyFilename(str, fallback = 'data') {
   const cleaned = String(str || '')
@@ -54,39 +55,26 @@ export default function BerandaGuruClient() {
   const approved = (state.students || []).filter(
     (s) => getMembershipStatus(s, currentClass) === 'approved'
   );
-  const avgAcc = approved.length
-    ? Math.round(approved.reduce((sum, s) => sum + (s.accuracy || 0), 0) / approved.length)
-    : 0;
+  // Rata-rata Akurasi dihitung HANYA dari siswa yang sudah Selesai (minimal 1 paket).
+  const completedAccValues = approved
+    .map((s) => calculateOverallScoring({ packs, attempts: s.scoringAttempts || [] }))
+    .filter((ov) => ov.completedPacksCount > 0 && ov.avgAccuracy !== null)
+    .map((ov) => ov.avgAccuracy);
+  const avgAccDisplay = completedAccValues.length > 0
+    ? `${Math.round(completedAccValues.reduce((sum, v) => sum + v, 0) / completedAccValues.length)}%`
+    : '-';
 
   const activePacksCount = packs.filter((p) => p.status === 'Siap').length;
   const filteredPacks = packs.filter((p) => statusFilter === 'all' || p.status === statusFilter);
   const selectedPackObj = packs.find((p) => p.id === selectedPackId) || null;
-  const selectedPackQuestions = (selectedPackObj && Array.isArray(selectedPackObj.questions))
-    ? selectedPackObj.questions
-    : [];
-  const selectedPackTotalQ = selectedPackObj
-    ? (selectedPackQuestions.length || selectedPackObj.questionCount || 0)
-    : 0;
-  const selectedPackQuestionIds = new Set(selectedPackQuestions.map((q) => q.id));
 
   const recapRows = selectedPackObj
     ? approved
         .map((s) => {
-          const qEntries = Object.entries(s.questionStats || {}).filter(
-            ([qId, st]) => st && (st.packId === selectedPackObj.id || selectedPackQuestionIds.has(qId))
-          );
-          const pStat = s.packStats && s.packStats[selectedPackObj.id] ? s.packStats[selectedPackObj.id] : null;
-          const correctCount = qEntries.length > 0
-            ? qEntries.filter(([, st]) => Boolean(st.solved)).length
-            : (pStat && pStat.solved ? selectedPackTotalQ : 0);
-          const attemptedEntries = qEntries.filter(([, st]) => (st.attempts || 0) > 0 || Boolean(st.solved));
-          const points = qEntries.length > 0
-            ? qEntries.reduce((sum, [, st]) => sum + (st.points || 0), 0)
-            : (pStat ? pStat.points || 0 : 0);
-          const accuracy = attemptedEntries.length > 0
-            ? Math.round(attemptedEntries.reduce((sum, [, st]) => sum + (st.accuracy || 0), 0) / attemptedEntries.length)
-            : (pStat ? pStat.accuracy || 0 : 0);
-
+          const sc = calculatePackScoring({
+            pack: selectedPackObj,
+            attempts: s.scoringAttempts || [],
+          });
           return {
             id: s.id,
             nis: s.nis,
@@ -94,10 +82,13 @@ export default function BerandaGuruClient() {
             avatarType: s.avatarType,
             avatarSrc: s.avatarSrc,
             avatarBg: s.avatarBg,
-            correctCount,
-            totalCount: selectedPackTotalQ,
-            accuracy,
-            points,
+            correctCount: sc.correctCount,
+            totalCount: sc.totalQuestions,
+            accuracy: sc.accuracy,
+            penalty: sc.penalty,
+            score: sc.isCompleted ? sc.score : null,
+            status: sc.status,
+            isCompleted: sc.isCompleted,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
@@ -109,7 +100,7 @@ export default function BerandaGuruClient() {
     const packLabel = selectedPackObj.title && selectedPackObj.title.trim()
       ? selectedPackObj.title.trim()
       : 'Paket tanpa nama';
-    const rows = [['Nama', 'Kelas', 'Paket', 'Soal Benar', 'Total Soal', 'Akurasi (%)', 'Poin']];
+    const rows = [['Nama', 'Kelas', 'Paket', 'Soal Benar', 'Total Soal', 'Akurasi (%)', 'Pinalti', 'Skor', 'Status']];
     recapRows.forEach((row) => {
       rows.push([
         row.name,
@@ -118,7 +109,9 @@ export default function BerandaGuruClient() {
         row.correctCount,
         row.totalCount,
         row.accuracy,
-        row.points,
+        row.penalty,
+        row.isCompleted ? row.score : '-',
+        row.status,
       ]);
     });
     const csv = rows.map((r) => r.map(csvEscape).join(',')).join('\n');
@@ -233,7 +226,7 @@ export default function BerandaGuruClient() {
               <span className="material-symbols-outlined text-[18px] text-ink" aria-hidden="true">target</span>
             </span>
           </div>
-          <p className="font-display text-headline-md text-ink tabular-nums">{avgAcc}%</p>
+          <p className="font-display text-headline-md text-ink tabular-nums">{avgAccDisplay}</p>
         </div>
       </section>
 
@@ -287,9 +280,7 @@ export default function BerandaGuruClient() {
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'bg-surface-container text-on-surface-variant';
               const solved = approved.filter(
-                (s) =>
-                  (s.packStats && s.packStats[p.id] && s.packStats[p.id].solved) ||
-                  (s.solvedProblemIds && s.solvedProblemIds.includes(p.id))
+                (s) => calculatePackScoring({ pack: p, attempts: s.scoringAttempts || [] }).isCompleted
               );
               const pct = approved.length ? Math.round((solved.length / approved.length) * 100) : 0;
 
@@ -453,34 +444,52 @@ export default function BerandaGuruClient() {
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface">Nama siswa</th>
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Soal benar</th>
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Akurasi</th>
-                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-right whitespace-nowrap">Poin</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Pinalti</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Skor</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-right whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink/15">
-                  {recapRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
-                      <td className="px-3.5 py-2.5">
-                        <Link
-                          href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
-                          className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
-                        >
-                          <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />
-                          <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                        </Link>
-                      </td>
-                      <td className="px-3.5 py-2.5 text-center font-label text-[14px] text-ink tabular-nums whitespace-nowrap">
-                        {row.correctCount}/{row.totalCount}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-surface tabular-nums whitespace-nowrap">
-                        {row.accuracy}%
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                        <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[13px] text-ink tabular-nums">
-                          {row.points}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {recapRows.map((row) => {
+                    const statusCls =
+                      row.status === 'Selesai'
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : row.status === 'Sedang mengerjakan'
+                          ? 'bg-tertiary-container text-on-tertiary-container'
+                          : 'bg-surface-container text-on-surface-variant';
+                    return (
+                      <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
+                        <td className="px-3.5 py-2.5">
+                          <Link
+                            href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
+                            className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
+                          >
+                            <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />
+                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
+                          </Link>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-label text-[14px] text-ink tabular-nums whitespace-nowrap">
+                          {row.correctCount}/{row.totalCount}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-surface tabular-nums whitespace-nowrap">
+                          {row.accuracy}%
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-error-container tabular-nums whitespace-nowrap">
+                          {row.penalty}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[13px] text-ink tabular-nums">
+                            {row.isCompleted ? row.score : '-'}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                          <span className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[13px] ${statusCls}`}>
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

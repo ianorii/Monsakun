@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS student_pack_stats (
   best_time_sec INTEGER NOT NULL DEFAULT 999,
   attempts INTEGER NOT NULL DEFAULT 0,
   solved INTEGER NOT NULL DEFAULT 0,
+  completed_at BIGINT,
   PRIMARY KEY (student_id, pack_id)
 );
 
@@ -134,6 +135,9 @@ CREATE TABLE IF NOT EXISTS attempt_history (
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   pack_id TEXT NOT NULL,
   question_id TEXT NOT NULL DEFAULT '',
+  attempt_no INTEGER,
+  answer_json TEXT,
+  is_correct INTEGER,
   pack_label TEXT NOT NULL,
   pattern TEXT NOT NULL,
   tries TEXT NOT NULL,
@@ -266,6 +270,10 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
+  await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS attempt_no INTEGER;");
+  await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS answer_json TEXT;");
+  await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS is_correct INTEGER;");
+  await pgWrapper.exec("ALTER TABLE student_pack_stats ADD COLUMN IF NOT EXISTS completed_at BIGINT;");
   await pgWrapper.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
     ON pack_questions(pack_id, order_no);

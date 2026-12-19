@@ -19,13 +19,12 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
         ? 'order-2 md:order-1 p-gutter-md sm:p-gutter-lg'
         : 'order-3 p-gutter-md sm:p-gutter-lg';
 
-  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.totalPoints || 0) : 0;
+  const scoreVal = student ? (typeof student._displayScore === 'number' ? student._displayScore : student.score || 0) : 0;
+  const penaltyVal = student ? (typeof student._displayPenalty === 'number' ? student._displayPenalty : student.penalty || 0) : 0;
   const acc = student ? (typeof student._displayAccuracy === 'number' ? student._displayAccuracy : student.accuracy || 0) : 0;
   const meta = !student
-    ? 'Belum ada siswa'
-    : isPackMode
-      ? `${student._packSolved ? 'Tuntas' : 'Belum'} · ${acc}%`
-      : `${student.doneCount || 0} soal · ${acc}%`;
+    ? 'Belum ada siswa selesai'
+    : `Akurasi ${acc}% · Pinalti ${penaltyVal}`;
   const detailUrl = student ? `/guru/detail-siswa?nis=${encodeURIComponent(student.nis)}` : null;
 
   return (
@@ -66,7 +65,7 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
             elevated ? 'px-4 py-1 font-label text-label-lg' : 'px-3 py-1 font-label text-[14px]'
           } text-ink tabular-nums`}
         >
-          {pts} poin
+          {scoreVal} skor
         </span>
         <span className={`material-symbols-outlined ${elevated ? 'text-[20px]' : 'text-[18px]'} text-ink`} aria-hidden="true">
           chevron_right
@@ -201,25 +200,25 @@ export default function PeringkatGuruClient() {
                 <tr>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Cerita tuntas</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Poin</th>
+                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Pinalti</th>
+                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Skor</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                      Belum ada siswa di kelas ini.
+                      Belum ada siswa yang menyelesaikan paket ini.
                     </td>
                   </tr>
                 ) : (
-                  rows.slice(3, 10).map((r, idx) => {
+                  rows.slice(3).map((r, idx) => {
                     const rankNum = idx + 4;
                     const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
+                    const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+                    const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
                     const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                    const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                     return (
                       <tr key={r.id} onClick={() => router.push(detailUrl)} className="hover:bg-surface-container-low/50 cursor-pointer">
                         <td className="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#{rankNum}</td>
@@ -233,11 +232,11 @@ export default function PeringkatGuruClient() {
                             <span>{r.name}</span>
                           </Link>
                         </td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant tabular-nums">{statusText}</td>
                         <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">{acc}%</td>
+                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-error-container tabular-nums">{penaltyVal}</td>
                         <td className="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">
                           <span className="inline-flex items-center gap-1">
-                            {pts} poin
+                            {scoreVal} skor
                             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                           </span>
                         </td>
@@ -252,15 +251,15 @@ export default function PeringkatGuruClient() {
           <ul className="md:hidden divide-y-2 divide-outline-variant">
             {rows.length === 0 ? (
               <li className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                Belum ada siswa di kelas ini.
+                Belum ada siswa yang menyelesaikan paket ini.
               </li>
             ) : (
-              rows.slice(3, 10).map((r, idx) => {
+              rows.slice(3).map((r, idx) => {
                 const rankNum = idx + 4;
                 const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
+                const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+                const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
                 const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                 return (
                   <li key={r.id}>
                     <Link href={detailUrl} className="px-gutter-md py-3 min-h-[56px] flex items-center justify-between gap-2 hover:bg-surface-container-low/50">
@@ -269,12 +268,12 @@ export default function PeringkatGuruClient() {
                         <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
                         <div className="min-w-0">
                           <p className="font-title text-title-md text-on-surface truncate underline underline-offset-2">{r.name}</p>
-                          <p className="font-body text-[14px] text-on-surface-variant tabular-nums">{statusText} · {acc}%</p>
+                          <p className="font-body text-[14px] text-on-surface-variant tabular-nums">Akurasi {acc}% · Pinalti {penaltyVal}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink tabular-nums">
-                          {pts} poin
+                          {scoreVal} skor
                         </span>
                         <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">chevron_right</span>
                       </div>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
+import { calculateOverallScoring } from '@/utils/scoring';
 
 function getRankBadgeClass(rank) {
   if (rank === 1) return 'bg-lemon text-ink';
@@ -121,6 +122,10 @@ export default function BerandaSiswaClient() {
         ? `Kelas ${stuClass}`
         : 'Belum ada kelas aktif';
 
+  const overallScoring = currentStudent
+    ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
+    : { totalScore: 0 };
+
   return (
     <div className="min-h-dvh flex flex-col bg-surface text-on-surface font-body antialiased">
       <header className="bg-lemon border-b-[3px] border-ink">
@@ -144,7 +149,7 @@ export default function BerandaSiswaClient() {
               >
                 star
               </span>
-              <span>{(currentStudent && currentStudent.totalPoints) || 0} poin</span>
+              <span>{overallScoring.totalScore} skor</span>
             </span>
 
             <Link
@@ -465,22 +470,20 @@ export default function BerandaSiswaClient() {
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between px-1">
                 <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
-                <span className="font-label text-[14px] text-on-surface-variant">Poin</span>
+                <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
               </div>
 
               <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
                 {leaderboardRows.length === 0 ? (
                   <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
-                    Belum ada peringkat untuk ditampilkan.
+                    Belum ada siswa yang menyelesaikan paket.
                   </li>
                 ) : (
                   leaderboardRows.map((row, idx) => {
                     const rank = idx + 1;
                     const isMe = currentStudent && row.id === currentStudent.id;
-                    const accLabel =
-                      activePackObj && !row._packSolved && row._displayPoints === 0
-                        ? 'Belum'
-                        : `${row._displayAccuracy}%`;
+                    const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
+                    const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
                     return (
                       <li
                         key={row.id}
@@ -498,7 +501,7 @@ export default function BerandaSiswaClient() {
                         <div className="flex items-center gap-2 shrink-0 tabular-nums">
                           <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
                           <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
-                            {row._displayPoints} poin
+                            {scoreVal} skor
                           </span>
                         </div>
                       </li>
