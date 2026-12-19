@@ -7,7 +7,7 @@ import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
 
-const SLOT_LABELS = [
+const LEGACY_SLOT_LABELS = [
   'Kartu 1 · Keadaan awal',
   'Kartu 2 · Perubahan',
   'Kartu 3 · Pertanyaan',
@@ -24,6 +24,46 @@ function renderEquation(eq) {
       {str.slice(idx + 1)}
     </>
   );
+}
+
+function createEmptySlots(slotCount) {
+  return Array.from({ length: Math.max(1, slotCount) }, () => null);
+}
+
+function mapPackToPuzzle(pk) {
+  const isNewFormat =
+    Array.isArray(pk.options) &&
+    pk.options.length > 0 &&
+    Array.isArray(pk.answerKeys) &&
+    pk.answerKeys.length > 0;
+
+  if (isNewFormat) {
+    return {
+      id: pk.id,
+      isNewFormat: true,
+      pack: pk.title,
+      eq: pk.eq,
+      pattern: pk.pattern || 'Susun 3 Kartu',
+      hint: pk.hint || pk.instruction || 'Susun 3 opsi cerita secara berurutan.',
+      minSlots: 3,
+      maxSlots: 3,
+      isFixedLength: true,
+      cards: pk.options.map((text, idx) => ({ id: idx + 1, text: String(text ?? '') })),
+    };
+  }
+
+  return {
+    id: pk.id,
+    isNewFormat: false,
+    pack: pk.title,
+    eq: pk.eq,
+    pattern: pk.pattern || 'Susun 3 Kartu',
+    hint: pk.hint || pk.instruction || 'Susun 3 kartu cerita secara berurutan.',
+    minSlots: 3,
+    maxSlots: 3,
+    isFixedLength: true,
+    cards: (pk.cards || []).concat(pk.decoys || []),
+  };
 }
 
 export default function StoryPuzzleClient() {
@@ -56,15 +96,7 @@ export default function StoryPuzzleClient() {
       activePacks = stuClass ? getPacksForClass(stuClass, false) : [];
     }
 
-    return activePacks.map((pk) => ({
-      id: pk.id,
-      pack: pk.title,
-      eq: pk.eq,
-      pattern: pk.pattern || 'Susun 3 Kartu',
-      hint: pk.hint || pk.instruction || 'Susun 3 kartu cerita secara berurutan.',
-      correctOrder: pk.correctOrder || ['c1', 'c2', 'c3'],
-      cards: (pk.cards || []).concat(pk.decoys || []),
-    }));
+    return activePacks.map(mapPackToPuzzle);
   }, [state.packs, state.session, currentStudent, isDemo, isPreview, requestedPackId, getPacksForClass]);
 
   const initialIdx = useMemo(() => {
@@ -81,20 +113,31 @@ export default function StoryPuzzleClient() {
   const [feedback, setFeedback] = useState(null);
   const startTimeRef = useRef(0);
 
+  const p = puzzles[currentIdx] || null;
+  const targetSlotCount = p ? p.maxSlots : 3;
+
+  const [prevPuzzleKey, setPrevPuzzleKey] = useState('');
+  const puzzleKey = p ? `${p.id}::${p.maxSlots}` : '';
+
   if (initialIdx !== prevInitialIdx) {
     setPrevInitialIdx(initialIdx);
     setCurrentIdx(initialIdx);
-    setSlots([null, null, null]);
+    const nextPuzzle = puzzles[initialIdx];
+    setSlots(createEmptySlots(nextPuzzle ? nextPuzzle.maxSlots : 3));
     setAttemptsForCurrent(0);
     setIsSolved(false);
     setFeedback(null);
+  } else if (puzzleKey && puzzleKey !== prevPuzzleKey) {
+    setPrevPuzzleKey(puzzleKey);
+    if (slots.length !== targetSlotCount) {
+      setSlots(createEmptySlots(targetSlotCount));
+    }
   }
 
   useEffect(() => {
     startTimeRef.current = Date.now();
   }, [currentIdx]);
 
-  const p = puzzles[currentIdx] || null;
   const score = currentStudent ? currentStudent.weeklyPoints || 0 : 0;
 
   let backTo = '/';
@@ -117,7 +160,7 @@ export default function StoryPuzzleClient() {
   }, [p, slots]);
 
   function handlePlaceCard(cardId) {
-    if (isSolved) return;
+    if (isSolved || slots.includes(cardId)) return;
     const emptyIdx = slots.indexOf(null);
     if (emptyIdx === -1) return;
     const next = slots.slice();
@@ -136,7 +179,7 @@ export default function StoryPuzzleClient() {
 
   function handleReset() {
     if (isSolved) return;
-    setSlots([null, null, null]);
+    setSlots(createEmptySlots(targetSlotCount));
     setFeedback(null);
   }
 
@@ -154,8 +197,10 @@ export default function StoryPuzzleClient() {
       router.push(isDemo ? '/masuk' : backTo);
       return;
     }
-    setCurrentIdx((idx) => (idx + 1) % puzzles.length);
-    setSlots([null, null, null]);
+    const nextIdx = (currentIdx + 1) % puzzles.length;
+    const nextPuzzle = puzzles[nextIdx];
+    setCurrentIdx(nextIdx);
+    setSlots(createEmptySlots(nextPuzzle ? nextPuzzle.maxSlots : 3));
     setAttemptsForCurrent(0);
     setIsSolved(false);
     setFeedback(null);
@@ -168,20 +213,33 @@ export default function StoryPuzzleClient() {
       return;
     }
     if (!p) return;
-    if (slots.includes(null)) {
+
+    const filledSlots = slots.filter((id) => id !== null && id !== undefined);
+    const requiresAllSlots = !p.isNewFormat || p.isFixedLength;
+
+    if (requiresAllSlots && filledSlots.length < targetSlotCount) {
       setFeedback({
         cls: 'bg-tertiary-container text-on-tertiary-container',
         icon: 'info',
-        text: 'Pasang 3 kartu cerita dulu sebelum diperiksa ya!',
+        text: `Pasang ${targetSlotCount} kartu cerita dulu sebelum diperiksa ya!`,
       });
       return;
     }
+    if (!requiresAllSlots && filledSlots.length === 0) {
+      setFeedback({
+        cls: 'bg-tertiary-container text-on-tertiary-container',
+        icon: 'info',
+        text: 'Pilih minimal 1 opsi sebelum diperiksa ya!',
+      });
+      return;
+    }
+
     const nextAttempts = attemptsForCurrent + 1;
     setAttemptsForCurrent(nextAttempts);
     const elapsedSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
     try {
       const res = await submitAttempt(p.id, {
-        slots: slots.slice(),
+        slots: p.isNewFormat ? filledSlots : slots.slice(),
         attemptsCount: nextAttempts,
         elapsedSec,
         isDemo,
@@ -209,6 +267,14 @@ export default function StoryPuzzleClient() {
       });
     }
   }
+
+  const slotHeadingText = p && p.isNewFormat && !p.isFixedLength
+    ? 'Susun urutan cerita untuk angka ini:'
+    : `Susun ${targetSlotCount} kartu untuk angka ini:`;
+
+  const cardBankHeadingText = p && p.isNewFormat && !p.isFixedLength
+    ? 'Pilih opsi yang tepat'
+    : `Pilih ${targetSlotCount} kartu`;
 
   return (
     <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-md sm:gap-gutter-lg">
@@ -284,7 +350,7 @@ export default function StoryPuzzleClient() {
         >
           <div className="flex flex-col gap-1 text-center md:text-left">
             <h1 className="font-headline text-headline-lg-mobile md:text-headline-md text-on-surface text-balance">
-              Susun 3 kartu untuk angka ini:
+              {slotHeadingText}
             </h1>
           </div>
           <div className="font-display text-display-lg text-ink bg-surface-container-low border-[3px] border-ink rounded-xl px-6 py-2 tabular-nums shrink-0">
@@ -316,9 +382,9 @@ export default function StoryPuzzleClient() {
                 Belum ada paket soal aktif untuk kelasmu.
               </p>
             ) : (
-              [0, 1, 2].map((i) => {
+              Array.from({ length: targetSlotCount }, (_, i) => {
                 const cardId = slots[i];
-                if (cardId) {
+                if (cardId !== null && cardId !== undefined) {
                   const cardObj = p.cards.find((c) => c.id === cardId);
                   return (
                     <button
@@ -349,6 +415,9 @@ export default function StoryPuzzleClient() {
                     </button>
                   );
                 }
+                const slotPlaceholder = p.isNewFormat
+                  ? `Urutan ${i + 1}`
+                  : (LEGACY_SLOT_LABELS[i] || `Kartu ${i + 1}`);
                 return (
                   <button
                     key={i}
@@ -358,7 +427,7 @@ export default function StoryPuzzleClient() {
                     <span className="w-7 h-7 rounded-full bg-surface-container-lowest border-2 border-ink flex items-center justify-center font-label text-[14px] text-ink shrink-0">
                       {i + 1}
                     </span>
-                    <span className="font-body text-body-lg text-on-surface-variant">{SLOT_LABELS[i]}</span>
+                    <span className="font-body text-body-lg text-on-surface-variant">{slotPlaceholder}</span>
                   </button>
                 );
               })
@@ -368,7 +437,7 @@ export default function StoryPuzzleClient() {
 
         <section aria-label="Pilihan kartu cerita" className="flex flex-col gap-gutter-sm">
           <div className="flex items-center justify-between gap-gutter-sm">
-            <h2 className="font-title text-title-lg text-ink">Pilih 3 kartu</h2>
+            <h2 className="font-title text-title-lg text-ink">{cardBankHeadingText}</h2>
           </div>
 
           <div id="card-bank" className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">

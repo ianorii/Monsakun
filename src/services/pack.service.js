@@ -2,6 +2,10 @@
 
 const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/errors');
 
+const MIN_OPTIONS = 5;
+const MAX_OPTIONS = 7;
+const ANSWER_KEY_LENGTH = 3;
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -14,6 +18,96 @@ function escapeHtml(str) {
 function buildEqHtml(eqVal) {
   const safe = escapeHtml(eqVal);
   return safe.replace('?', '<span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span>');
+}
+
+function normalizeOptions(rawOptions, isStrict) {
+  const arr = Array.isArray(rawOptions)
+    ? rawOptions.map((item) => String(item ?? '').trim())
+    : [];
+
+  if (arr.length > MAX_OPTIONS) {
+    throw new ValidationError(`Jumlah opsi maksimal ${MAX_OPTIONS}.`);
+  }
+
+  if (isStrict) {
+    if (arr.length < MIN_OPTIONS) {
+      throw new ValidationError(`Opsi belum lengkap (minimal ${MIN_OPTIONS} terisi).`);
+    }
+    const hasEmpty = arr.some((opt) => !opt);
+    if (hasEmpty) {
+      throw new ValidationError(`Opsi belum lengkap (minimal ${MIN_OPTIONS} terisi).`);
+    }
+  }
+
+  return arr;
+}
+
+function normalizeAnswerKeys(rawKeys, optionCount, isStrict) {
+  const list = Array.isArray(rawKeys) ? rawKeys : [];
+  const cleaned = [];
+  const seenSignatures = new Set();
+
+  for (let i = 0; i < list.length; i++) {
+    const rawKey = list[i];
+    if (!Array.isArray(rawKey)) {
+      if (isStrict) {
+        throw new ValidationError(`Kunci jawaban #${i + 1} tidak valid.`);
+      }
+      continue;
+    }
+
+    const key = [];
+    const seenInKey = new Set();
+    for (const rawNum of rawKey) {
+      const num = Number(rawNum);
+      const validInt = Number.isInteger(num) && num >= 1 && num <= optionCount;
+      if (!validInt) {
+        if (isStrict) {
+          throw new ValidationError(`Nomor opsi pada kunci jawaban #${i + 1} berada di luar rentang 1–${optionCount}.`);
+        }
+        continue;
+      }
+      if (seenInKey.has(num)) {
+        if (isStrict) {
+          throw new ValidationError(`Nomor ${num} tidak boleh muncul dua kali dalam kunci jawaban #${i + 1}.`);
+        }
+        continue;
+      }
+      seenInKey.add(num);
+      key.push(num);
+    }
+
+    if (key.length === 0) {
+      if (isStrict) {
+        throw new ValidationError('Kunci jawaban belum diisi.');
+      }
+      continue;
+    }
+
+    if (key.length !== ANSWER_KEY_LENGTH) {
+      if (isStrict) {
+        throw new ValidationError(`Kunci jawaban #${i + 1} harus berisi tepat ${ANSWER_KEY_LENGTH} nomor opsi.`);
+      }
+      cleaned.push(key.slice(0, ANSWER_KEY_LENGTH));
+      continue;
+    }
+
+    const signature = key.join(',');
+    if (seenSignatures.has(signature)) {
+      if (isStrict) {
+        throw new ValidationError(`Kunci jawaban duplikat (${key.join(' → ')}) tidak diperbolehkan.`);
+      }
+      continue;
+    }
+    seenSignatures.add(signature);
+    cleaned.push(key);
+  }
+
+  if (isStrict && cleaned.length === 0) {
+    throw new ValidationError('Kunci jawaban belum diisi.');
+  }
+
+  return cleaned;
 }
 
 /**
@@ -41,17 +135,23 @@ class PackService {
     return [];
   }
 
-  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, cards, decoys }) {
+  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, options, answerKeys }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat mengelola paket soal.');
     }
 
-    const eqVal = String(eq || '').trim() || '8 − 2 = ?';
+    const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
+    const isStrict = cleanStatus === 'Siap';
+    const eqTrim = String(eq || '').trim();
+    if (isStrict && !eqTrim) {
+      throw new ValidationError('Persamaan target belum diisi.');
+    }
+    const eqVal = eqTrim || '';
+
     const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '');
     if (!cls || cls.teacherId !== session.userId) {
       throw new ValidationError('Kelas paket soal tidak valid atau bukan milik Anda.');
     }
-    const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
     const existing = id ? await this.packRepo.findById(id) : null;
     if (existing) {
       const existingCls = await this.classRepo.findByCodeOrId(existing.classId);
@@ -60,33 +160,12 @@ class PackService {
       }
     }
 
-    const cleanCards = Array.isArray(cards) && cards.length >= 3
-      ? [
-          { id: 'c1', text: String(cards[0].text || '').trim() || 'Kartu awal' },
-          { id: 'c2', text: String(cards[1].text || '').trim() || 'Kartu perubahan' },
-          { id: 'c3', text: String(cards[2].text || '').trim() || 'Kartu pertanyaan' }
-        ]
-      : [
-          { id: 'c1', text: 'Kartu awal' },
-          { id: 'c2', text: 'Kartu perubahan' },
-          { id: 'c3', text: 'Kartu pertanyaan' }
-        ];
-
-    const cleanDecoys = Array.isArray(decoys)
-      ? decoys
-          .filter((d) => d && String(d.text || '').trim())
-          .map((d, i) => ({
-            id: d.id || `d${i + 1}`,
-            text: String(d.text).trim(),
-            feedback: String(d.feedback || '').trim() || (i === 0
-              ? 'Periksa kembali tanda operasi pada persamaan.'
-              : 'Periksa kembali tokoh atau benda dalam cerita.')
-          }))
-      : [];
+    const cleanOptions = normalizeOptions(options, isStrict);
+    const cleanAnswerKeys = normalizeAnswerKeys(answerKeys, cleanOptions.length, isStrict);
 
     const packData = {
       id: existing ? existing.id : ('p_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
-      title: String(title || '').trim() || (existing ? existing.title : `Paket Baru · ${eqVal}`),
+      title: String(title || '').trim() || (existing ? existing.title : `Paket Baru${eqVal ? ` · ${eqVal}` : ''}`),
       classId: cls.id,
       status: cleanStatus,
       eq: eqVal,
@@ -94,9 +173,8 @@ class PackService {
       pattern: String(pattern || '').trim() || 'Penjumlahan gabung (a + b = ?)',
       instruction: String(instruction || '').trim(),
       hint: String(hint || instruction || '').trim(),
-      correctOrder: ['c1', 'c2', 'c3'],
-      cards: cleanCards,
-      decoys: cleanDecoys
+      options: cleanOptions,
+      answerKeys: cleanAnswerKeys
     };
 
     return existing
