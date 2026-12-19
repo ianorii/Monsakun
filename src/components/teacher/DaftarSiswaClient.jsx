@@ -17,7 +17,6 @@ const FILTER_OPTIONS = [
   { key: 'semua', label: 'Semua' },
   { key: 'Tuntas', label: 'Tuntas' },
   { key: 'Berlatih', label: 'Berlatih' },
-  { key: 'Perlu Bantuan', label: 'Perlu Bantuan' },
 ];
 
 export default function DaftarSiswaClient() {
@@ -63,12 +62,10 @@ export default function DaftarSiswaClient() {
 
   let tuntasCount = 0;
   let berlatihCount = 0;
-  let helpCount = 0;
   approvedList.forEach((s) => {
     const st = computeLearningStatus(s);
     if (st === 'Tuntas') tuntasCount += 1;
     else if (st === 'Berlatih') berlatihCount += 1;
-    else if (st === 'Perlu Bantuan') helpCount += 1;
   });
 
   const q = search.trim().toLowerCase();
@@ -83,7 +80,6 @@ export default function DaftarSiswaClient() {
     semua: approvedList.length,
     Tuntas: tuntasCount,
     Berlatih: berlatihCount,
-    'Perlu Bantuan': helpCount,
   };
 
   function handleCopyCode() {

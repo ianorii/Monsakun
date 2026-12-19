@@ -5,7 +5,7 @@ import Link from 'next/link';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { computeLearningStatus, getMembershipStatus } from '@/utils/monsakunHelpers';
+import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 export default function BerandaGuruClient() {
   const { state, getPacksForClass, getLeaderboard } = useMonsakun();
@@ -39,7 +39,6 @@ export default function BerandaGuruClient() {
   const approved = (state.students || []).filter(
     (s) => getMembershipStatus(s, currentClass) === 'approved'
   );
-  const needHelp = approved.filter((s) => computeLearningStatus(s) === 'Perlu Bantuan');
   const avgAcc = approved.length
     ? Math.round(approved.reduce((sum, s) => sum + (s.accuracy || 0), 0) / approved.length)
     : 0;
@@ -104,16 +103,6 @@ export default function BerandaGuruClient() {
             </span>
           </div>
           <p className="font-display text-headline-md text-ink tabular-nums">{avgAcc}%</p>
-        </div>
-
-        <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-md flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-body text-[14px] text-on-surface-variant">Perlu Bantuan</span>
-            <span className="w-8 h-8 rounded-full bg-error-container border-2 border-ink flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[18px] text-error" aria-hidden="true">warning</span>
-            </span>
-          </div>
-          <p className="font-display text-headline-md text-error tabular-nums">{needHelp.length}</p>
         </div>
       </section>
 

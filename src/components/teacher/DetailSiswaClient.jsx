@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { computeLearningStatus } from '@/utils/monsakunHelpers';
 
 const SLOT_TITLES = ['1 · Awal', '2 · Perubahan', '3 · Pertanyaan'];
 
@@ -56,15 +55,6 @@ export default function DetailSiswaClient() {
     setPracticeSent(true);
     setTimeout(() => setPracticeSent(false), 2200);
   }
-
-  const lStatus = activeStudent ? computeLearningStatus(activeStudent) : 'Berlatih';
-  const pillCls =
-    lStatus === 'Tuntas'
-      ? 'bg-secondary-container text-on-secondary-container'
-      : lStatus === 'Berlatih'
-        ? 'bg-tertiary-container text-on-tertiary-container'
-        : 'bg-error-container text-on-error-container';
-  const pillIcon = lStatus === 'Tuntas' ? 'check_circle' : lStatus === 'Berlatih' ? 'schedule' : 'warning';
 
   const packStatValues =
     activeStudent && activeStudent.packStats
@@ -123,7 +113,7 @@ export default function DetailSiswaClient() {
             >
               {approvedStudents.map((s) => (
                 <option key={s.id} value={s.nis}>
-                  {s.name} ({s.classId})
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -138,12 +128,6 @@ export default function DetailSiswaClient() {
                 <h1 id="detail-name" className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
                   {activeStudent ? activeStudent.name : 'Belum ada siswa'}
                 </h1>
-                {activeStudent && (
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ${pillCls}`}>
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{pillIcon}</span>
-                    <span>{lStatus}</span>
-                  </span>
-                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span id="detail-meta" className="font-body text-[14px] sm:text-body-md text-on-surface-variant">

@@ -231,7 +231,7 @@ export default function BerandaSiswaClient() {
                   setJoinCode(e.target.value.toUpperCase());
                   if (joinStatus.text) setJoinStatus({ text: '', isError: false });
                 }}
-                placeholder="Kode kelas (mis. MONSA-2B)"
+                placeholder="Kode kelas"
                 aria-label="Masukkan kode kelas baru"
                 className="rounded-full bg-surface-container-low border-2 border-ink px-4 py-2 min-h-[44px] font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 focus:border-ink sm:w-56"
               />

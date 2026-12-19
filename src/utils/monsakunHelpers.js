@@ -23,7 +23,6 @@ export function normalizeImageSrc(src) {
 
 export function computeLearningStatus(student) {
   if (!student) return 'Berlatih';
-  if ((student.accuracy || 0) < 60 || (student.consecutiveFails || 0) >= 3) return 'Perlu Bantuan';
   if ((student.doneCount || 0) >= (student.totalCount || 15)) return 'Tuntas';
   return 'Berlatih';
 }
