@@ -108,6 +108,14 @@ class PackRepository {
       }
     }
 
+    // Geser order_no sementara ke nilai negatif agar penukaran urutan tidak melanggar UNIQUE(pack_id, order_no).
+    if (existingRows.length > 0) {
+      await this.db.run(
+        'UPDATE pack_questions SET order_no = -order_no - 1000 WHERE pack_id = ?',
+        [packId]
+      );
+    }
+
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       const prev = existingMap.get(q.id);

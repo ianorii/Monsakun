@@ -217,7 +217,7 @@ export default function GuruDashboardClient() {
             </span>
           </header>
           <div className="flex items-center gap-gutter-sm">
-            <p id="kpi-attention" className="font-display text-display-lg text-error tabular-nums">{attentionCount}</p>
+            <p id="kpi-attention" className="font-display text-display-lg text-error tabular-nums">{berlatihCount}</p>
             <span className="font-body text-[14px] text-on-surface-variant">siswa belum tuntas</span>
           </div>
           <p className="font-body text-[14px] text-on-surface-variant text-balance">

@@ -91,7 +91,7 @@ class PuzzleService {
           }
         }
         if (wrongSlotIdx === -1) wrongSlotIdx = 0;
-        diagMsg = `Urutan jawaban belum tepat di posisi ${wrongSlotIdx + 1}. Periksa kembali pilihanmu dan coba lagi!`;
+        diagMsg = 'Belum tepat, coba lagi';
       }
     } else {
       if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {

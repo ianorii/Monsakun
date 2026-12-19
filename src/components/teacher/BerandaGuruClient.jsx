@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 export default function BerandaGuruClient() {
-  const { state, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, createPack, deletePack, getPacksForClass, getLeaderboard } = useMonsakun();
+  const router = useRouter();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
   const initialClass =
@@ -18,6 +20,10 @@ export default function BerandaGuruClient() {
 
   const [selectedClass, setCurrentClass] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [creatingPack, setCreatingPack] = useState(false);
+  const [packActionError, setPackActionError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingPack, setDeletingPack] = useState(false);
 
   const currentClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
 
@@ -43,11 +49,51 @@ export default function BerandaGuruClient() {
     ? Math.round(approved.reduce((sum, s) => sum + (s.accuracy || 0), 0) / approved.length)
     : 0;
 
+  const activePacksCount = packs.filter((p) => p.status === 'Siap').length;
   const filteredPacks = packs.filter((p) => statusFilter === 'all' || p.status === statusFilter);
   const top3Rows = currentClass ? getLeaderboard(currentClass, selectedPackId || 'weekly').slice(0, 3) : [];
   const fullRankTo = selectedPackId
     ? `/guru/peringkat?packId=${encodeURIComponent(selectedPackId)}`
     : '/guru/peringkat';
+
+  async function handleCreatePack() {
+    if (!currentClass || creatingPack) return;
+    setCreatingPack(true);
+    setPackActionError('');
+    try {
+      const created = await createPack({
+        title: 'Paket baru',
+        classId: currentClass,
+        status: 'Draf',
+        questions: [
+          {
+            eq: '',
+            instruction: '',
+            options: ['', '', '', '', ''],
+            answerKeys: [],
+          },
+        ],
+      });
+      router.push(`/guru/susun-soal?packId=${encodeURIComponent(created.id)}`);
+    } catch (err) {
+      setPackActionError((err && err.message) || 'Gagal membuat paket baru.');
+      setCreatingPack(false);
+    }
+  }
+
+  async function handleConfirmDeletePack() {
+    if (!deleteTarget || deletingPack) return;
+    setDeletingPack(true);
+    setPackActionError('');
+    try {
+      await deletePack(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setPackActionError((err && err.message) || 'Gagal menghapus paket.');
+    } finally {
+      setDeletingPack(false);
+    }
+  }
 
   return (
     <TeacherLayout activeNav="home" activeClass={currentClass} onClassChange={setCurrentClass}>
@@ -64,17 +110,25 @@ export default function BerandaGuruClient() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-          <Link
-            href="/guru/susun-soal"
-            className="sticker-btn inline-flex items-center justify-center gap-1.5 rounded-full bg-lima text-ink px-5 py-2.5 min-h-[48px] font-label text-[15px] transition-transform duration-press"
+          <button
+            type="button"
+            disabled={!currentClass || creatingPack}
+            onClick={handleCreatePack}
+            className="sticker-btn inline-flex items-center justify-center gap-1.5 rounded-full bg-lima text-ink px-5 py-2.5 min-h-[48px] font-label text-[15px] transition-transform duration-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
-            <span>Paket baru</span>
-          </Link>
+            <span>{creatingPack ? 'Membuat...' : 'Paket baru'}</span>
+          </button>
         </div>
       </header>
 
-      <section aria-label="Ringkasan kelas" className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+      {packActionError && (
+        <p className="rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold" role="alert">
+          {packActionError}
+        </p>
+      )}
+
+      <section aria-label="Ringkasan kelas" className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
         <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-md flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
             <span className="font-body text-[14px] text-on-surface-variant">Paket aktif</span>
@@ -82,7 +136,7 @@ export default function BerandaGuruClient() {
               <span className="material-symbols-outlined text-[18px] text-ink" aria-hidden="true">style</span>
             </span>
           </div>
-          <p className="font-display text-headline-md text-ink tabular-nums">{packs.length}</p>
+          <p className="font-display text-headline-md text-ink tabular-nums">{activePacksCount}</p>
         </div>
 
         <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-md flex flex-col justify-between gap-2">
@@ -138,17 +192,20 @@ export default function BerandaGuruClient() {
           {filteredPacks.length === 0 ? (
             <div className="col-span-full sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg text-center flex flex-col items-center gap-3">
               <p className="font-body text-body-lg text-on-surface-variant">Belum ada paket soal di kelas ini.</p>
-              <Link
-                href="/guru/susun-soal"
-                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] font-label text-[14px]"
+              <button
+                type="button"
+                disabled={!currentClass || creatingPack}
+                onClick={handleCreatePack}
+                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
                 <span>Buat Paket Baru</span>
-              </Link>
+              </button>
             </div>
           ) : (
             filteredPacks.map((p) => {
               const isSiap = p.status === 'Siap';
+              const questionCount = (p.questions && p.questions.length) || p.questionCount || 0;
               const statusBadgeClass = isSiap
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'bg-surface-container text-on-surface-variant';
@@ -167,10 +224,12 @@ export default function BerandaGuruClient() {
                         <span className={`inline-flex items-center self-start rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[14px] shrink-0 ${statusBadgeClass}`}>
                           {p.status}
                         </span>
-                        <h3 className="font-title text-title-lg text-ink min-w-0">{p.title}</h3>
+                        <h3 className="font-title text-title-lg text-ink min-w-0">
+                          {p.title && p.title.trim() ? p.title : 'Paket tanpa nama'}
+                        </h3>
                       </div>
                       <span className="inline-flex items-center rounded-md bg-lemon border-[3px] border-ink px-3 py-1 font-display text-title-md text-ink tabular-nums shrink-0">
-                        {p.eq}
+                        {questionCount} soal
                       </span>
                     </div>
 
@@ -193,7 +252,7 @@ export default function BerandaGuruClient() {
                       className="sticker-btn-sm col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary-container text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                      <span>Edit Soal</span>
+                      <span>Edit Paket</span>
                     </Link>
                     <Link
                       href={`/susun-cerita?preview=1&packId=${encodeURIComponent(p.id)}`}
@@ -209,6 +268,14 @@ export default function BerandaGuruClient() {
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">leaderboard</span>
                       <span>Peringkat</span>
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ id: p.id, title: p.title || 'Paket tanpa nama', questionCount })}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      <span>Hapus</span>
+                    </button>
                   </div>
                 </article>
               );
@@ -216,6 +283,43 @@ export default function BerandaGuruClient() {
           )}
         </div>
       </section>
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-pack-title"
+        >
+          <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md">
+            <h2 id="delete-pack-title" className="font-headline text-headline-md text-on-surface">
+              Hapus paket?
+            </h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Paket <strong className="text-on-surface">{deleteTarget.title}</strong> beserta seluruh{' '}
+              <strong className="text-on-surface">{deleteTarget.questionCount} soal</strong> di dalamnya akan ikut terhapus permanen.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingPack}
+                onClick={() => setDeleteTarget(null)}
+                className="sticker-btn-sm rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingPack}
+                onClick={handleConfirmDeletePack}
+                className="rounded-full border-2 border-ink bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer disabled:opacity-50"
+              >
+                {deletingPack ? 'Menghapus...' : 'Ya, hapus paket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section aria-labelledby="widget-heading">
         <article className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md">

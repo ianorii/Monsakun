@@ -71,9 +71,9 @@ CREATE TABLE IF NOT EXISTS packs (
   title TEXT NOT NULL,
   class_id TEXT NOT NULL REFERENCES classes(id),
   status TEXT NOT NULL DEFAULT 'Draf',
-  eq TEXT NOT NULL,
-  eq_html TEXT NOT NULL,
-  pattern TEXT NOT NULL,
+  eq TEXT NOT NULL DEFAULT '',
+  eq_html TEXT NOT NULL DEFAULT '',
+  pattern TEXT NOT NULL DEFAULT '',
   instruction TEXT NOT NULL DEFAULT '',
   hint TEXT NOT NULL DEFAULT '',
   correct_order_json TEXT NOT NULL DEFAULT '[]',
@@ -266,6 +266,10 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
+  await pgWrapper.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
+    ON pack_questions(pack_id, order_no);
+  `);
   // Backfill existing single-question packs into pack_questions without duplicating
   await pgWrapper.exec(`
     INSERT INTO pack_questions (

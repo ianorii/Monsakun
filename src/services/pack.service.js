@@ -5,6 +5,8 @@ const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/err
 const MIN_OPTIONS = 5;
 const MAX_OPTIONS = 7;
 const ANSWER_KEY_LENGTH = 3;
+const MIN_QUESTIONS_PER_PACK = 5;
+const MAX_QUESTIONS_PER_PACK = 10;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -160,9 +162,21 @@ class PackService {
       ? questions
       : [{ id: `${packId}_q1`, eq, pattern, instruction, hint, options, answerKeys }];
 
+    if (rawQuestions.length > MAX_QUESTIONS_PER_PACK) {
+      throw new ValidationError(`Maksimal ${MAX_QUESTIONS_PER_PACK} soal per paket.`);
+    }
+
+    const rawTitle = String(title ?? '').trim();
+    if (isStrict && !rawTitle) {
+      throw new ValidationError('Nama paket belum diisi.');
+    }
+    if (isStrict && rawQuestions.length < MIN_QUESTIONS_PER_PACK) {
+      throw new ValidationError(`Paket minimal berisi ${MIN_QUESTIONS_PER_PACK} soal sebelum diterbitkan.`);
+    }
+
     const cleanQuestions = rawQuestions.map((rawQ, idx) => {
       const qNum = idx + 1;
-      const prefix = rawQuestions.length > 1 ? `Soal #${qNum}: ` : '';
+      const prefix = `Soal #${qNum}: `;
       const qEq = String((rawQ && rawQ.eq) || '').trim();
       if (isStrict && !qEq) {
         throw new ValidationError(`${prefix}Persamaan target belum diisi.`);
@@ -173,7 +187,7 @@ class PackService {
         cleanOptions = normalizeOptions(rawQ && rawQ.options, isStrict);
         cleanAnswerKeys = normalizeAnswerKeys(rawQ && rawQ.answerKeys, cleanOptions.length, isStrict);
       } catch (err) {
-        if (prefix && err instanceof ValidationError) {
+        if (err instanceof ValidationError) {
           throw new ValidationError(`${prefix}${err.message}`);
         }
         throw err;
@@ -196,7 +210,7 @@ class PackService {
     });
 
     const primary = cleanQuestions[0];
-    const cleanTitle = String(title || '').trim() || (existing ? existing.title : `Paket Baru${primary.eq ? ` · ${primary.eq}` : ''}`);
+    const cleanTitle = rawTitle || (existing ? existing.title : 'Paket tanpa nama') || 'Paket tanpa nama';
 
     const packData = {
       id: packId,

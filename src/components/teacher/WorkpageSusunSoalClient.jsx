@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 
 const MIN_OPTIONS = 5;
 const MAX_OPTIONS = 7;
 const ANSWER_KEY_LENGTH = 3;
+const MIN_QUESTIONS = 5;
+const MAX_QUESTIONS = 10;
 
 function createEmptyOptions() {
   return Array.from({ length: MIN_OPTIONS }, () => '');
@@ -118,149 +120,169 @@ function mapPackToQuestions(p) {
 }
 
 function getQuestionValidationMsg(q) {
-  const qEq = String((q && q.eq) || '').trim();
-  const qOptions = (q && q.options) || [];
-  const qKeys = (q && q.answerKeys) || [];
-  const qOptionsOk =
-    qOptions.length >= MIN_OPTIONS &&
-    qOptions.length <= MAX_OPTIONS &&
-    qOptions.every((opt) => opt.trim().length > 0);
-  const { firstError } = validateAnswerKeys(qKeys, qOptions.length);
-  const qHasKeys = qKeys.length > 0 && qKeys.every((k) => k.length > 0);
-  if (!qEq) return 'Persamaan target belum diisi';
-  if (!qOptionsOk) return 'Opsi belum lengkap (minimal 5 terisi)';
-  if (!qHasKeys) return 'Kunci jawaban belum diisi';
-  return firstError || '';
+  if (!q) return 'Belum ada soal';
+  const eqTrim = String(q.eq || '').trim();
+  const options = Array.isArray(q.options) ? q.options : [];
+  const optionsOk =
+    options.length >= MIN_OPTIONS &&
+    options.length <= MAX_OPTIONS &&
+    options.every((opt) => String(opt || '').trim().length > 0);
+  const answerKeys = Array.isArray(q.answerKeys) ? q.answerKeys : [];
+  const { firstError: answerKeyError } = validateAnswerKeys(answerKeys, options.length);
+  const hasAnswerKeys = answerKeys.length > 0 && answerKeys.every((k) => Array.isArray(k) && k.length > 0);
+
+  if (!eqTrim) return 'Persamaan target belum diisi';
+  if (!optionsOk) return 'Opsi belum lengkap (minimal 5 terisi)';
+  if (!hasAnswerKeys) return 'Kunci jawaban belum diisi';
+  return answerKeyError;
 }
 
 export default function WorkpageSusunSoalClient() {
-  const { state, createPack, updatePack, deletePack, getPacksForClass } = useMonsakun();
+  const { state, ready, updatePack } = useMonsakun();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const reqPackId = searchParams.get('packId') || '';
 
-  const classes = state.classes || {};
-  const classIds = Object.keys(classes);
-  const initialClass =
-    state.session && state.session.classId && classes[state.session.classId]
-      ? state.session.classId
-      : classIds[0] || '';
+  const allPacks = state.packs || [];
+  const targetPack = reqPackId ? allPacks.find((p) => p.id === reqPackId) : null;
+  const activeClass = targetPack
+    ? targetPack.classId
+    : (state.session && state.session.classId) || Object.keys(state.classes || {})[0] || '';
 
-  const [selectedClass, setActiveClass] = useState('');
-  const activeClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
-  const packs = activeClass ? getPacksForClass(activeClass, true) : [];
-
-  const [activePackId, setActivePackId] = useState(null);
-  const [loadedKey, setLoadedKey] = useState('');
+  const [loadedPackId, setLoadedPackId] = useState('');
   const [packTitle, setPackTitle] = useState('');
   const [questions, setQuestions] = useState(() => [createEmptyQuestion(1)]);
-  const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
+  const [activeQIdx, setActiveQIdx] = useState(0);
   const [saveStatus, setSaveStatus] = useState('');
   const [saveError, setSaveError] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  const safeQIdx = Math.min(activeQuestionIdx, Math.max(0, questions.length - 1));
-  const activeQ = questions[safeQIdx] || createEmptyQuestion(1);
-  const eq = activeQ.eq;
-  const instruction = activeQ.instruction;
-  const options = activeQ.options;
-  const answerKeys = activeQ.answerKeys;
-  const isLegacyPack = Boolean(activeQ.isLegacy);
-  const editorTitle = packTitle.trim() || (activePackId ? 'Editor Paket Soal' : 'Editor Paket Baru');
+  // Jika dibuka tanpa packId, arahkan ke dasbor untuk memilih/membuat paket.
+  useEffect(() => {
+    if (!reqPackId) {
+      router.replace('/guru');
+    }
+  }, [reqPackId, router]);
 
-  function updateActiveQuestion(updater) {
-    setQuestions((prev) =>
-      prev.map((q, idx) => (idx === safeQIdx ? (typeof updater === 'function' ? updater(q) : { ...q, ...updater }) : q))
-    );
-  }
-
-  function loadPackIntoForm(p, idx) {
-    if (!p) return;
-    setActivePackId(p.id);
-    setPackTitle(p.title || `Paket #${(idx || 0) + 1}`);
-    setQuestions(mapPackToQuestions(p));
-    setActiveQuestionIdx(0);
+  if (targetPack && targetPack.id !== loadedPackId) {
+    setLoadedPackId(targetPack.id);
+    setPackTitle(targetPack.title || '');
+    setQuestions(mapPackToQuestions(targetPack));
+    setActiveQIdx(0);
     setSaveError('');
+    setSaveStatus('');
     setSubmitAttempted(false);
   }
 
-  const targetKey = `${activeClass}::${reqPackId}::${packs.length}`;
-  if (packs.length && targetKey !== loadedKey) {
-    setLoadedKey(targetKey);
-    if (reqPackId) {
-      const idx = packs.findIndex((p) => p.id === reqPackId);
-      if (idx !== -1) {
-        loadPackIntoForm(packs[idx], idx);
-      }
-    } else if (!activePackId) {
-      loadPackIntoForm(packs[0], 0);
-    }
-  }
-
-  const classLabel =
-    (activeClass && classes[activeClass] && classes[activeClass].label) ||
-    (activeClass ? `Kelas ${activeClass}` : '—');
+  const safeQIdx = Math.min(Math.max(0, activeQIdx), Math.max(0, questions.length - 1));
+  const currentQ = questions[safeQIdx] || questions[0];
+  const eq = currentQ ? currentQ.eq : '';
+  const instruction = currentQ ? currentQ.instruction : '';
+  const options = currentQ ? currentQ.options : createEmptyOptions();
+  const answerKeys = currentQ ? currentQ.answerKeys : [];
+  const isLegacyPack = Boolean(currentQ && currentQ.isLegacy);
 
   const eqTrim = eq.trim();
   const { keyErrors } = validateAnswerKeys(answerKeys, options.length);
-  const currentQValidationMsg = getQuestionValidationMsg(activeQ);
-  const firstInvalidIdx = questions.findIndex((q) => Boolean(getQuestionValidationMsg(q)));
-  const validationMsg = currentQValidationMsg
-    || (firstInvalidIdx !== -1 ? `Soal #${firstInvalidIdx + 1}: ${getQuestionValidationMsg(questions[firstInvalidIdx])}` : '');
+  const questionValidationMsgs = questions.map((q) => getQuestionValidationMsg(q));
+  const selectedQError = questionValidationMsgs[safeQIdx] || '';
+  const firstInvalidIdx = questionValidationMsgs.findIndex((msg) => Boolean(msg));
+  const packTitleTrim = packTitle.trim();
+  const displayPackTitle = packTitleTrim || 'Paket tanpa nama';
+
+  // Prioritas validasi: tingkat paket dulu -> tingkat soal terpilih -> soal lain yang belum valid.
+  const validationMsg = !packTitleTrim
+    ? 'Nama paket belum diisi'
+    : questions.length < MIN_QUESTIONS
+      ? `Jumlah soal minimal ${MIN_QUESTIONS} (saat ini ${questions.length})`
+      : selectedQError
+        ? `Soal ${safeQIdx + 1}: ${selectedQError}`
+        : firstInvalidIdx !== -1
+          ? `Soal ${firstInvalidIdx + 1}: ${questionValidationMsgs[firstInvalidIdx]}`
+          : '';
 
   const isFormValid = !validationMsg;
 
-  function resetToNewForm() {
-    setActivePackId(null);
-    setPackTitle('');
-    setQuestions([createEmptyQuestion(1)]);
-    setActiveQuestionIdx(0);
-    setSaveError('');
-    setSubmitAttempted(false);
+  function updateCurrentQuestion(updater) {
+    setQuestions((prev) => prev.map((q, i) => (i === safeQIdx ? updater(q) : q)));
+    if (saveError) setSaveError('');
   }
 
-  function handleNewProblem() {
-    resetToNewForm();
-    setSaveStatus('Editor paket soal baru siap diisi.');
-  }
-
-  function handleAddQuestionToPack() {
+  function handleAddQuestion() {
+    if (questions.length >= MAX_QUESTIONS) return;
+    const nextQ = createEmptyQuestion(questions.length + 1);
     const nextIdx = questions.length;
-    setQuestions((prev) => [...prev, createEmptyQuestion(nextIdx + 1)]);
-    setActiveQuestionIdx(nextIdx);
+    setQuestions((prev) => [...prev, nextQ]);
+    setActiveQIdx(nextIdx);
     setSaveError('');
-    setSubmitAttempted(false);
+    setSaveStatus(`Soal ${nextIdx + 1} ditambahkan.`);
   }
 
-  function handleRemoveQuestionFromPack(removeIdx) {
-    if (questions.length <= 1) return;
-    setQuestions((prev) => prev.filter((_, i) => i !== removeIdx));
-    setActiveQuestionIdx((prevIdx) => {
-      if (removeIdx < prevIdx) return prevIdx - 1;
-      if (removeIdx === prevIdx) return Math.max(0, prevIdx - 1);
-      return prevIdx;
-    });
+  function handleDuplicateQuestion(targetIdx = safeQIdx) {
+    if (questions.length >= MAX_QUESTIONS) {
+      setSaveError(`Maksimal ${MAX_QUESTIONS} soal per paket.`);
+      return;
+    }
+    const src = questions[targetIdx];
+    if (!src) return;
+    const copy = {
+      id: `q_tmp_${Date.now()}_${questions.length + 1}_${Math.floor(Math.random() * 1000)}`,
+      eq: src.eq,
+      instruction: src.instruction,
+      options: src.options.slice(),
+      answerKeys: src.answerKeys.map((k) => k.slice()),
+      isLegacy: false,
+    };
+    const nextList = questions.slice();
+    nextList.splice(targetIdx + 1, 0, copy);
+    setQuestions(nextList);
+    setActiveQIdx(targetIdx + 1);
+    setSaveError('');
+    setSaveStatus(`Soal ${targetIdx + 1} diduplikat menjadi Soal ${targetIdx + 2}.`);
+  }
+
+  function handleDeleteQuestion(targetIdx = safeQIdx) {
+    if (questions.length <= 1) {
+      setSaveStatus('');
+      setSaveError('Paket harus memiliki minimal 1 soal. Hapus paket dari dasbor jika ingin menghapus seluruhnya.');
+      return;
+    }
+    const nextList = questions.filter((_, i) => i !== targetIdx);
+    setQuestions(nextList);
+    setActiveQIdx((prev) => Math.min(prev, nextList.length - 1));
+    setSaveError('');
+    setSaveStatus(`Soal ${targetIdx + 1} dihapus dari paket.`);
+  }
+
+  function handleMoveQuestion(idx, direction) {
+    const nextIdx = idx + direction;
+    if (nextIdx < 0 || nextIdx >= questions.length) return;
+    const nextList = questions.slice();
+    [nextList[idx], nextList[nextIdx]] = [nextList[nextIdx], nextList[idx]];
+    setQuestions(nextList);
+    if (safeQIdx === idx) {
+      setActiveQIdx(nextIdx);
+    } else if (safeQIdx === nextIdx) {
+      setActiveQIdx(idx);
+    }
     setSaveError('');
   }
 
   function handleOptionChange(idx, value) {
-    updateActiveQuestion((q) => ({
+    updateCurrentQuestion((q) => ({
       ...q,
       options: q.options.map((item, i) => (i === idx ? value : item)),
     }));
-    if (saveError) setSaveError('');
   }
 
   function handleAddOption() {
-    updateActiveQuestion((q) => ({
-      ...q,
-      options: q.options.length >= MAX_OPTIONS ? q.options : [...q.options, ''],
-    }));
+    updateCurrentQuestion((q) => (q.options.length >= MAX_OPTIONS ? q : { ...q, options: [...q.options, ''] }));
   }
 
   function handleRemoveOption(removeIdx) {
     if (options.length <= MIN_OPTIONS) return;
     const removedNum = removeIdx + 1;
-    updateActiveQuestion((q) => ({
+    updateCurrentQuestion((q) => ({
       ...q,
       options: q.options.filter((_, i) => i !== removeIdx),
       answerKeys: q.answerKeys
@@ -274,21 +296,20 @@ export default function WorkpageSusunSoalClient() {
   }
 
   function handleAddAnswerKey() {
-    updateActiveQuestion((q) => ({
-      ...q,
-      answerKeys: [...q.answerKeys, []],
-    }));
+    updateCurrentQuestion((q) => ({ ...q, answerKeys: [...q.answerKeys, []] }));
+    if (saveError) setSaveError('');
   }
 
   function handleRemoveAnswerKey(removeIdx) {
-    updateActiveQuestion((q) => ({
+    updateCurrentQuestion((q) => ({
       ...q,
       answerKeys: q.answerKeys.filter((_, i) => i !== removeIdx),
     }));
+    if (saveError) setSaveError('');
   }
 
   function handleToggleKeyOption(keyIdx, optionNum) {
-    updateActiveQuestion((q) => ({
+    updateCurrentQuestion((q) => ({
       ...q,
       answerKeys: q.answerKeys.map((key, i) => {
         if (i !== keyIdx) return key;
@@ -299,23 +320,27 @@ export default function WorkpageSusunSoalClient() {
         return [...key, optionNum];
       }),
     }));
-    if (saveError) setSaveError('');
   }
 
-  async function saveCurrentPack(targetStatus, forceCreate = false, allowIncomplete = false) {
+  async function saveCurrentPack(targetStatus, allowIncomplete = false, redirectAfterPublish = false) {
+    if (!targetPack) return;
     if (!allowIncomplete && !isFormValid) {
       setSubmitAttempted(true);
       setSaveStatus('');
-      setSaveError(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
-      if (!currentQValidationMsg && firstInvalidIdx !== -1) {
-        setActiveQuestionIdx(firstInvalidIdx);
-      } else if (!eqTrim) {
-        document.getElementById('eq-input')?.focus();
-      } else {
-        const firstEmptyOptIdx = options.findIndex((opt) => !opt.trim());
-        if (firstEmptyOptIdx !== -1) {
-          document.getElementById(`option-${firstEmptyOptIdx + 1}-input`)?.focus();
+      setSaveError(validationMsg || 'Lengkapi data paket sebelum menyimpan.');
+      if (!packTitleTrim) {
+        document.getElementById('pack-title-input')?.focus();
+      } else if (selectedQError) {
+        if (!eqTrim) {
+          document.getElementById('eq-input')?.focus();
+        } else {
+          const firstEmptyOptIdx = options.findIndex((opt) => !opt.trim());
+          if (firstEmptyOptIdx !== -1) {
+            document.getElementById(`option-${firstEmptyOptIdx + 1}-input`)?.focus();
+          }
         }
+      } else if (firstInvalidIdx !== -1) {
+        setActiveQIdx(firstInvalidIdx);
       }
       return;
     }
@@ -323,9 +348,8 @@ export default function WorkpageSusunSoalClient() {
     setSaveError('');
     if (!allowIncomplete) setSubmitAttempted(false);
 
-    const existingPack = !forceCreate ? packs.find((p) => p.id === activePackId) : null;
     const normalizedQuestions = questions.map((q, idx) => ({
-      id: forceCreate || String(q.id || '').startsWith('q_tmp_') ? '' : q.id,
+      id: q.id && !q.id.startsWith('q_tmp_') ? q.id : undefined,
       orderNo: idx + 1,
       eq: String(q.eq || '').trim(),
       instruction: String(q.instruction || '').trim(),
@@ -333,69 +357,73 @@ export default function WorkpageSusunSoalClient() {
       options: (q.options || []).map((opt) => String(opt || '').trim()),
       answerKeys: q.answerKeys || [],
     }));
-    const firstEq = normalizedQuestions[0] ? normalizedQuestions[0].eq : '';
 
     const payload = {
-      title: packTitle.trim() || (existingPack ? existingPack.title : `Paket Baru${firstEq ? ` · ${firstEq}` : ''}`),
-      classId: activeClass,
-      status: targetStatus || (existingPack && existingPack.status) || 'Draf',
+      title: allowIncomplete ? packTitleTrim : packTitleTrim,
+      classId: targetPack.classId,
+      status: targetStatus || targetPack.status || 'Draf',
       questions: normalizedQuestions,
     };
 
     try {
-      const saved = existingPack
-        ? await updatePack(existingPack.id, payload)
-        : await createPack(payload);
-      setActivePackId(saved.id);
-      setPackTitle(saved.title);
+      const saved = await updatePack(targetPack.id, payload);
+      setPackTitle(saved.title || '');
       setQuestions(mapPackToQuestions(saved));
-      if (forceCreate) {
-        setSaveStatus('Paket soal diduplikat sebagai draf baru.');
-      } else {
-        const totalQ = (saved.questions && saved.questions.length) || 1;
-        setSaveStatus(
-          saved.status === 'Siap'
-            ? `Diterbitkan! "${saved.title}" (${totalQ} soal) sekarang tampil untuk siswa ${classLabel}.`
-            : `Draf "${saved.title}" (${totalQ} soal) berhasil disimpan ke database.`
-        );
+      if (redirectAfterPublish && saved.status === 'Siap') {
+        router.push('/guru');
+        return;
       }
+      const totalQ = (saved.questions && saved.questions.length) || 0;
+      setSaveStatus(
+        saved.status === 'Siap'
+          ? `Paket "${saved.title}" (${totalQ} soal) tersimpan.`
+          : `Draf "${saved.title || 'Paket tanpa nama'}" (${totalQ} soal) berhasil disimpan ke database.`
+      );
     } catch (err) {
-      setSaveStatus((err && err.message) || 'Gagal menyimpan paket soal.');
+      setSaveStatus('');
+      setSaveError((err && err.message) || 'Gagal menyimpan paket soal.');
     }
   }
 
-  async function handleDelete() {
-    if (!activePackId) return;
-    try {
-      await deletePack(activePackId);
-      const remaining = packs.filter((p) => p.id !== activePackId);
-      if (remaining.length) {
-        loadPackIntoForm(remaining[0], 0);
-      } else {
-        resetToNewForm();
-      }
-      setSaveStatus('Soal dihapus dari database.');
-    } catch (err) {
-      setSaveStatus((err && err.message) || 'Gagal menghapus soal.');
-    }
-  }
+  const previewUrl = targetPack
+    ? `/susun-cerita?preview=1&packId=${encodeURIComponent(targetPack.id)}`
+    : '/guru';
 
-  function handleSwitchClass(nextClass) {
-    setActiveClass(nextClass);
-    setActivePackId(null);
-    setSaveStatus('');
+  if (!reqPackId || (ready && !targetPack)) {
+    return (
+      <TeacherLayout activeNav="authoring" activeClass={activeClass}>
+        <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg max-w-lg mx-auto text-center flex flex-col items-center gap-gutter-md">
+          <h1 className="font-headline text-headline-md text-on-surface">
+            {!reqPackId ? 'Mengalihkan ke Dasbor Guru...' : 'Paket tidak ditemukan'}
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Pilih paket yang ingin diedit atau klik &ldquo;Paket baru&rdquo; dari Dasbor Guru.
+          </p>
+          <Link
+            href="/guru"
+            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink font-label px-5 py-2.5 min-h-[44px]"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Kembali ke Dasbor</span>
+          </Link>
+        </div>
+      </TeacherLayout>
+    );
   }
-
-  const previewUrl = activePackId
-    ? `/susun-cerita?preview=1&packId=${encodeURIComponent(activePackId)}`
-    : '/susun-cerita?preview=1';
 
   return (
-    <TeacherLayout activeNav="authoring" activeClass={activeClass} onClassChange={handleSwitchClass}>
+    <TeacherLayout activeNav="authoring" activeClass={activeClass}>
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
+        <div className="flex flex-col gap-gutter-xs min-w-0">
+          <Link
+            href="/guru"
+            className="inline-flex items-center gap-1 self-start font-label text-[14px] text-on-surface-variant hover:text-on-surface"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Kembali ke Dasbor</span>
+          </Link>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Susun Soal · <span id="header-class-name">{classLabel}</span>
+            Susun Paket · <span id="header-pack-name">{displayPackTitle}</span>
           </h1>
         </div>
 
@@ -411,8 +439,9 @@ export default function WorkpageSusunSoalClient() {
           <button
             id="top-publish-btn"
             type="button"
-            onClick={() => saveCurrentPack('Siap')}
-            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer"
+            disabled={!isFormValid}
+            onClick={() => saveCurrentPack('Siap', false, true)}
+            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">publish</span>
             <span>Terbitkan</span>
@@ -423,89 +452,133 @@ export default function WorkpageSusunSoalClient() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         <aside className="lg:col-span-4 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-headline text-headline-md text-on-surface">Daftar paket</h2>
+            <div className="min-w-0">
+              <h2 className="font-headline text-headline-md text-on-surface">Daftar soal</h2>
               <p className="font-body text-[14px] text-on-surface-variant">
-                {classLabel} · {packs.length} paket
+                {displayPackTitle} · {questions.length} soal (min. {MIN_QUESTIONS}, maks. {MAX_QUESTIONS})
               </p>
             </div>
             <button
-              id="new-problem-btn"
+              id="add-question-btn"
               type="button"
-              onClick={handleNewProblem}
-              className="sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary-container font-label text-[14px] font-semibold px-3.5 py-2 min-h-[44px] cursor-pointer"
+              disabled={questions.length >= MAX_QUESTIONS}
+              onClick={handleAddQuestion}
+              className="sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary-container font-label text-[14px] font-semibold px-3.5 py-2 min-h-[44px] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-              <span>Baru</span>
+              <span>Soal</span>
             </button>
           </div>
 
-          <div id="problem-list" className="flex flex-col gap-gutter-sm">
-            {packs.length === 0 ? (
-              <p className="font-body text-body-md text-on-surface-variant py-2">
-                Belum ada paket soal di kelas ini. Klik &ldquo;+ Baru&rdquo; untuk membuatnya.
-              </p>
-            ) : (
-              packs.map((p, idx) => {
-                const isSelected = p.id === activePackId;
-                const isReady = p.status === 'Siap';
-                return (
+          <div id="question-list" className="flex flex-col gap-gutter-sm">
+            {questions.map((q, idx) => {
+              const isSelected = idx === safeQIdx;
+              const isValid = !questionValidationMsgs[idx];
+              return (
+                <div
+                  key={q.id}
+                  className={
+                    isSelected
+                      ? 'rounded-xl border-[3px] border-ink bg-primary-container/50 p-3 flex flex-col gap-2'
+                      : 'rounded-xl border-2 border-ink bg-surface-container-low hover:bg-surface-container p-3 flex flex-col gap-2'
+                  }
+                >
                   <button
-                    key={p.id}
                     type="button"
-                    onClick={() => loadPackIntoForm(p, idx)}
-                    className={
-                      isSelected
-                        ? 'problem-item w-full text-left rounded-xl border-[3px] border-ink bg-primary-container/50 p-gutter-md flex flex-col gap-1.5 cursor-pointer'
-                        : 'problem-item w-full text-left rounded-xl border-2 border-ink bg-surface-container-low hover:bg-surface-container p-gutter-md flex flex-col gap-1.5 cursor-pointer'
-                    }
+                    onClick={() => {
+                      setActiveQIdx(idx);
+                      setSaveError('');
+                    }}
+                    className="w-full text-left flex flex-col gap-1.5 cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 font-display text-title-md text-ink tabular-nums">
+                      <span className="inline-flex items-center gap-2 font-display text-title-md text-ink tabular-nums min-w-0">
                         <span className="w-6 h-6 rounded-full bg-surface-container-lowest border-2 border-ink flex items-center justify-center font-label text-[12px] shrink-0">
                           {idx + 1}
                         </span>
-                        <span>{p.eq || 'Tanpa persamaan'}</span>
+                        <span className="truncate">{q.eq.trim() || 'Belum ada persamaan'}</span>
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[13px] shrink-0 ${
-                          isReady
+                        className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 font-label text-[12px] shrink-0 ${
+                          isValid
                             ? 'bg-secondary-container text-on-secondary-container'
                             : 'bg-tertiary-container text-on-tertiary-container'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                          {isReady ? 'check_circle' : 'edit'}
+                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                          {isValid ? 'check_circle' : 'edit'}
                         </span>
-                        <span>{p.status}</span>
+                        <span>{isValid ? 'Siap' : 'Draf'}</span>
                       </span>
                     </div>
-                    <p className="font-body text-[14px] text-on-surface-variant">
-                      {p.title} · {(p.questions && p.questions.length) || p.questionCount || 1} soal
-                    </p>
                   </button>
-                );
-              })
-            )}
+
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveQuestion(idx, -1)}
+                      aria-label={`Naikkan urutan soal ${idx + 1}`}
+                      title="Naikkan urutan"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-surface-container-lowest text-ink cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === questions.length - 1}
+                      onClick={() => handleMoveQuestion(idx, 1)}
+                      aria-label={`Turunkan urutan soal ${idx + 1}`}
+                      title="Turunkan urutan"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-surface-container-lowest text-ink cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </aside>
 
         <article className="lg:col-span-8 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-lg">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b-2 border-ink/15">
-            <div>
-              <h2 id="editor-title" className="font-headline text-headline-md text-on-surface">{editorTitle}</h2>
+          <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b-2 border-ink/15">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pack-title-input" className="font-label text-[14px] font-semibold text-on-surface">
+                Nama paket
+              </label>
+              <input
+                id="pack-title-input"
+                type="text"
+                value={packTitle}
+                onChange={(e) => {
+                  setPackTitle(e.target.value);
+                  if (saveError) setSaveError('');
+                }}
+                placeholder="Contoh: Paket Latihan Pengurangan Kelas 2A"
+                aria-invalid={(submitAttempted && !packTitleTrim) || undefined}
+                className={`w-full rounded-md bg-surface-container-low border-2 px-3 py-2 min-h-[44px] font-title text-title-md text-ink focus:ring-0 ${
+                  submitAttempted && !packTitleTrim ? 'border-ceri focus:border-ceri' : 'border-ink focus:border-ink'
+                }`}
+              />
             </div>
-            {validationMsg && (
-              <span
-                id="validation-badge"
-                className="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
-                <span>{validationMsg}</span>
-              </span>
-            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-2">
+              <h2 id="editor-title" className="font-headline text-headline-md text-on-surface">
+                Soal {safeQIdx + 1} · {eqTrim || 'Baru'}
+              </h2>
+              {validationMsg && (
+                <span
+                  id="validation-badge"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+                  <span>{validationMsg}</span>
+                </span>
+              )}
+            </div>
           </div>
 
           {isLegacyPack && (
@@ -516,85 +589,14 @@ export default function WorkpageSusunSoalClient() {
 
           <div className="grid grid-cols-1 gap-gutter-md">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="pack-title-input" className="font-label text-[14px] font-semibold text-on-surface">
-                Judul Paket
-              </label>
-              <input
-                id="pack-title-input"
-                type="text"
-                value={packTitle}
-                onChange={(e) => setPackTitle(e.target.value)}
-                placeholder="Contoh: Paket #1 · Penjumlahan Dasar"
-                className="w-full rounded-md bg-surface-container-low border-2 border-ink px-3 py-2 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-ink bg-surface-container-low p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-label text-[14px] font-semibold text-on-surface">
-                  Daftar Soal dalam Paket ({questions.length} soal)
-                </span>
-                <button
-                  id="add-question-btn"
-                  type="button"
-                  onClick={handleAddQuestionToPack}
-                  className="sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-lima text-ink font-label text-[13px] font-semibold px-3 py-1.5 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-                  <span>Tambah Soal</span>
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {questions.map((qItem, qIdx) => {
-                  const isCurrent = qIdx === safeQIdx;
-                  const qHasErr = Boolean(getQuestionValidationMsg(qItem));
-                  return (
-                    <div key={qItem.id || qIdx} className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setActiveQuestionIdx(qIdx)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1.5 font-label text-[13px] font-semibold cursor-pointer transition-colors ${
-                          isCurrent
-                            ? 'bg-primary-container text-on-primary-container'
-                            : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                        }`}
-                      >
-                        <span>Soal #{qIdx + 1}</span>
-                        {qItem.eq && (
-                          <span className="text-[12px] opacity-80 tabular-nums">({qItem.eq})</span>
-                        )}
-                        {qHasErr && (
-                          <span className="w-2 h-2 rounded-full bg-ceri" aria-hidden="true" />
-                        )}
-                      </button>
-                      {questions.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveQuestionFromPack(qIdx)}
-                          aria-label={`Hapus Soal #${qIdx + 1}`}
-                          title={`Hapus Soal #${qIdx + 1}`}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="eq-input" className="font-label text-[14px] font-semibold text-on-surface">
-                Persamaan · Soal #{safeQIdx + 1}
-              </label>
+              <label htmlFor="eq-input" className="font-label text-[14px] font-semibold text-on-surface">Persamaan</label>
               <input
                 id="eq-input"
                 type="text"
                 value={eq}
                 onChange={(e) => {
-                  updateActiveQuestion({ eq: e.target.value });
-                  if (saveError) setSaveError('');
+                  const val = e.target.value;
+                  updateCurrentQuestion((q) => ({ ...q, eq: val }));
                 }}
                 placeholder="Contoh: 10 − 3 = ?"
                 aria-invalid={(submitAttempted && !eqTrim) || undefined}
@@ -606,13 +608,16 @@ export default function WorkpageSusunSoalClient() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="instruction-input" className="font-label text-[14px] font-semibold text-on-surface">
-                Instruksi untuk siswa · Soal #{safeQIdx + 1}
+                Instruksi untuk siswa
               </label>
               <textarea
                 id="instruction-input"
                 rows={2}
                 value={instruction}
-                onChange={(e) => updateActiveQuestion({ instruction: e.target.value })}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  updateCurrentQuestion((q) => ({ ...q, instruction: val }));
+                }}
                 placeholder="Instruksi singkat untuk siswa..."
                 className="w-full rounded-md bg-surface-container-low border-2 border-ink px-3 py-2 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
               />
@@ -690,7 +695,7 @@ export default function WorkpageSusunSoalClient() {
 
             {answerKeys.length === 0 ? (
               <p className="font-body text-body-md text-on-surface-variant bg-surface-container-low border-2 border-dashed border-ink/40 rounded-xl px-gutter-md py-3">
-                Belum ada kunci jawaban. Klik &ldquo;+ Tambah kunci jawaban&rdquo; lalu pilih nomor opsi sesuai urutannya.
+                Belum ada kunci jawaban. Klik &ldquo;Tambah kunci jawaban&rdquo; lalu pilih nomor opsi sesuai urutannya.
               </p>
             ) : (
               <div className="flex flex-col gap-3">
@@ -779,20 +784,20 @@ export default function WorkpageSusunSoalClient() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
               <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <button
-                  id="duplicate-btn"
+                  id="duplicate-question-btn"
                   type="button"
-                  onClick={() => saveCurrentPack('Draf', true, true)}
-                  className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-transform duration-press"
+                  disabled={questions.length >= MAX_QUESTIONS}
+                  onClick={() => handleDuplicateQuestion(safeQIdx)}
+                  className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-transform duration-press disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
-                  <span>Duplikat</span>
+                  <span>Duplikat soal</span>
                 </button>
                 <button
-                  id="delete-btn"
+                  id="delete-question-btn"
                   type="button"
-                  disabled={!activePackId}
-                  onClick={handleDelete}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleDeleteQuestion(safeQIdx)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                   <span>Hapus soal</span>
@@ -803,7 +808,7 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="save-problem-btn"
                   type="button"
-                  onClick={() => saveCurrentPack('Draf', false, true)}
+                  onClick={() => saveCurrentPack('Draf', true)}
                   className="sticker-btn-sm inline-flex items-center justify-center gap-2 rounded-full bg-primary-container text-on-primary-container font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
@@ -812,10 +817,7 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="publish-problem-btn"
                   type="button"
-                  onClick={() => {
-                    const existing = packs.find((p) => p.id === activePackId);
-                    saveCurrentPack(existing ? existing.status : 'Draf');
-                  }}
+                  onClick={() => saveCurrentPack(targetPack ? targetPack.status : 'Draf', false)}
                   className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>

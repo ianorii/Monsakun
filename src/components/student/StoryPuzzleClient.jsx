@@ -322,12 +322,10 @@ export default function StoryPuzzleClient() {
           text: `Hebat! Ceritamu pas dengan ${DEMO_PACK.eq}. (Mode Demo: daftar untuk menyimpan poin!)`,
         });
       } else {
-        const firstKey = DEMO_PACK.answerKeys[0];
-        const wrongIdx = firstKey.findIndex((num, idx) => filledSlots[idx] !== num);
         setFeedback({
           cls: 'bg-error-container text-on-error-container',
           icon: 'error',
-          text: `Urutan jawaban belum tepat di posisi ${wrongIdx === -1 ? 1 : wrongIdx + 1}. Periksa kembali pilihanmu dan coba lagi!`,
+          text: 'Belum tepat, coba lagi',
         });
       }
       return;
