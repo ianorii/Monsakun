@@ -4,11 +4,6 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { Pool } = require('pg');
 
 const PG_SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS app_meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS classes (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
@@ -106,17 +101,6 @@ CREATE TABLE IF NOT EXISTS pack_questions (
 CREATE INDEX IF NOT EXISTS idx_pack_questions_pack_order
   ON pack_questions(pack_id, order_no);
 
-CREATE TABLE IF NOT EXISTS student_pack_stats (
-  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  pack_id TEXT NOT NULL,
-  points INTEGER NOT NULL DEFAULT 0,
-  accuracy INTEGER NOT NULL DEFAULT 0,
-  best_time_sec INTEGER NOT NULL DEFAULT 999,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  solved INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (student_id, pack_id)
-);
-
 CREATE TABLE IF NOT EXISTS student_question_stats (
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   question_id TEXT NOT NULL,
@@ -127,19 +111,6 @@ CREATE TABLE IF NOT EXISTS student_question_stats (
   attempts INTEGER NOT NULL DEFAULT 0,
   solved INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (student_id, question_id)
-);
-
-CREATE TABLE IF NOT EXISTS attempt_history (
-  id BIGSERIAL PRIMARY KEY,
-  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  pack_id TEXT NOT NULL,
-  question_id TEXT NOT NULL DEFAULT '',
-  pack_label TEXT NOT NULL,
-  pattern TEXT NOT NULL,
-  tries TEXT NOT NULL,
-  result TEXT NOT NULL,
-  time_label TEXT NOT NULL,
-  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -265,7 +236,6 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec("ALTER TABLE classes ADD COLUMN IF NOT EXISTS teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
-  await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
   await pgWrapper.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
     ON pack_questions(pack_id, order_no);

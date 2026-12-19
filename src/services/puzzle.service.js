@@ -217,24 +217,6 @@ class PuzzleService {
             }
           });
 
-          await this.studentRepo.upsertPackStat(student.id, pack.id, {
-            points: (prevPackStat.points || 0) + earned,
-            accuracy: Math.max(prevPackStat.accuracy || 0, qAcc),
-            bestTimeSec: Math.min(prevPackStat.bestTimeSec || 999, durationSec),
-            attempts: (prevPackStat.attempts || 0) + 1,
-            solved: Boolean(prevPackStat.solved || allQuestionsSolved)
-          });
-
-          await this.studentRepo.addHistory(student.id, {
-            packId: pack.id,
-            questionId: targetQId,
-            time: 'Baru saja',
-            pack: questionLabel,
-            pattern: targetQuestion.pattern || pack.pattern,
-            tries: `${attempts} kali`,
-            result: 'Tepat'
-          });
-
           updatedStudent = await this.studentRepo.findById(student.id, false);
         });
       }
@@ -295,31 +277,6 @@ class PuzzleService {
           bestTimeSec: prevQStat.bestTimeSec || 999,
           attempts: (prevQStat.attempts || 0) + 1,
           solved: Boolean(prevQStat.solved)
-        });
-
-        const prevStat = (student.packStats && student.packStats[pack.id]) || {
-          points: 0,
-          accuracy: 0,
-          bestTimeSec: 999,
-          attempts: 0,
-          solved: false
-        };
-        await this.studentRepo.upsertPackStat(student.id, pack.id, {
-          points: prevStat.points || 0,
-          accuracy: prevStat.accuracy || 0,
-          bestTimeSec: prevStat.bestTimeSec || 999,
-          attempts: (prevStat.attempts || 0) + 1,
-          solved: Boolean(prevStat.solved)
-        });
-
-        await this.studentRepo.addHistory(student.id, {
-          packId: pack.id,
-          questionId: targetQId,
-          time: 'Baru saja',
-          pack: questionLabel,
-          pattern: targetQuestion.pattern || pack.pattern,
-          tries: `${attempts} kali`,
-          result: 'Perlu Ulasan'
         });
 
         updatedStudent = await this.studentRepo.findById(student.id, false);
