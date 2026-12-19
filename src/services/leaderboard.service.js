@@ -1,7 +1,14 @@
 'use strict';
 
+const {
+  calculatePackScoring,
+  calculateOverallScoring,
+  compareRankingRows,
+} = require('../utils/scoring');
+
 /**
- * Layer 2 (Business Logic): Computes class-scoped weekly and pack-specific leaderboards.
+ * Layer 2 (Business Logic): Computes class-scoped overall and pack-specific leaderboards
+ * using the shared CP penalty scoring engine. Only students who completed (`Selesai`) appear.
  */
 class LeaderboardService {
   constructor({ studentRepo, packRepo, classRepo }) {
@@ -39,40 +46,51 @@ class LeaderboardService {
     }
 
     const approved = await this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
+    const allPacks = await this.packRepo.findAll();
+    const classPacks = allPacks.filter((p) => p.classId === targetClass);
     const isPack = Boolean(packId && packId !== 'all' && packId !== 'weekly');
 
     if (!isPack) {
       return approved
-        .map((s) => Object.assign({}, s, {
-          teacherNote: '',
-          _displayPoints: s.weeklyPoints || 0,
-          _displayAccuracy: s.accuracy || 0,
-          _packSolved: (s.doneCount || 0) > 0
-        }))
-        .sort((a, b) => {
-          if (b._displayPoints !== a._displayPoints) return b._displayPoints - a._displayPoints;
-          if (b._displayAccuracy !== a._displayAccuracy) return b._displayAccuracy - a._displayAccuracy;
-          return (a.avgTimeSec || 999) - (b.avgTimeSec || 999);
-        });
+        .map((s) => {
+          const ov = calculateOverallScoring({ packs: classPacks, attempts: s.scoringAttempts || [] });
+          if (ov.completedPacksCount === 0) return null;
+          return Object.assign({}, s, {
+            teacherNote: '',
+            score: ov.totalScore,
+            penalty: ov.totalPenalty,
+            accuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
+            completedAt: ov.lastCompletedAt,
+            completedPacksCount: ov.completedPacksCount,
+            _displayScore: ov.totalScore,
+            _displayPenalty: ov.totalPenalty,
+            _displayAccuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
+          });
+        })
+        .filter(Boolean)
+        .sort(compareRankingRows);
     }
+
+    const targetPack = classPacks.find((p) => p.id === packId) || allPacks.find((p) => p.id === packId);
+    if (!targetPack) return [];
 
     return approved
       .map((s) => {
-        const stat = (s.packStats && s.packStats[packId]) ? s.packStats[packId] : null;
+        const sc = calculatePackScoring({ pack: targetPack, attempts: s.scoringAttempts || [] });
+        if (!sc.isCompleted) return null;
         return Object.assign({}, s, {
           teacherNote: '',
-          _displayPoints: stat ? (stat.points || 0) : 0,
-          _displayAccuracy: stat ? (stat.accuracy || 0) : 0,
-          _packTimeSec: stat ? (stat.bestTimeSec || 999) : 999,
-          _packSolved: Boolean(stat && stat.solved)
+          score: sc.score,
+          penalty: sc.penalty,
+          accuracy: sc.accuracy,
+          completedAt: sc.completedAt,
+          _displayScore: sc.score,
+          _displayPenalty: sc.penalty,
+          _displayAccuracy: sc.accuracy,
         });
       })
-      .sort((a, b) => {
-        if (b._displayPoints !== a._displayPoints) return b._displayPoints - a._displayPoints;
-        if (b._displayAccuracy !== a._displayAccuracy) return b._displayAccuracy - a._displayAccuracy;
-        if (a._packSolved !== b._packSolved) return a._packSolved ? -1 : 1;
-        return a._packTimeSec - b._packTimeSec;
-      });
+      .filter(Boolean)
+      .sort(compareRankingRows);
   }
 }
 

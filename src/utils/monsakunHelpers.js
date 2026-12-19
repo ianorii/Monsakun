@@ -1,3 +1,9 @@
+import {
+  calculatePackScoring,
+  calculateOverallScoring,
+  compareRankingRows,
+} from './scoring';
+
 export function getInitials(name) {
   const parts = String(name || 'S').trim().split(/\s+/);
   if (parts.length >= 2) {
@@ -81,36 +87,48 @@ export function getLeaderboardFromState(state, classId, packId) {
     (s) => getMembershipStatus(s, targetClass) === 'approved'
   );
 
+  const allPacks = state.packs || [];
+  const classPacks = allPacks.filter((p) => p.classId === targetClass);
+
   if (!packId || packId === 'all' || packId === 'weekly') {
     return approved
-      .map((s) => ({
-        ...s,
-        _displayPoints: s.weeklyPoints || 0,
-        _displayAccuracy: s.accuracy || 0,
-        _packSolved: (s.doneCount || 0) > 0,
-      }))
-      .sort((a, b) => {
-        if (b._displayPoints !== a._displayPoints) return b._displayPoints - a._displayPoints;
-        if (b._displayAccuracy !== a._displayAccuracy) return b._displayAccuracy - a._displayAccuracy;
-        return (a.avgTimeSec || 999) - (b.avgTimeSec || 999);
-      });
+      .map((s) => {
+        const ov = calculateOverallScoring({ packs: classPacks, attempts: s.scoringAttempts || [] });
+        if (ov.completedPacksCount === 0) return null;
+        return {
+          ...s,
+          score: ov.totalScore,
+          penalty: ov.totalPenalty,
+          accuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
+          completedAt: ov.lastCompletedAt,
+          completedPacksCount: ov.completedPacksCount,
+          _displayScore: ov.totalScore,
+          _displayPenalty: ov.totalPenalty,
+          _displayAccuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
+        };
+      })
+      .filter(Boolean)
+      .sort(compareRankingRows);
   }
+
+  const targetPack = classPacks.find((p) => p.id === packId) || allPacks.find((p) => p.id === packId);
+  if (!targetPack) return [];
 
   return approved
     .map((s) => {
-      const stat = s.packStats && s.packStats[packId] ? s.packStats[packId] : null;
+      const sc = calculatePackScoring({ pack: targetPack, attempts: s.scoringAttempts || [] });
+      if (!sc.isCompleted) return null;
       return {
         ...s,
-        _displayPoints: stat ? stat.points || 0 : 0,
-        _displayAccuracy: stat ? stat.accuracy || 0 : 0,
-        _packTimeSec: stat ? stat.bestTimeSec || 999 : 999,
-        _packSolved: Boolean(stat && stat.solved),
+        score: sc.score,
+        penalty: sc.penalty,
+        accuracy: sc.accuracy,
+        completedAt: sc.completedAt,
+        _displayScore: sc.score,
+        _displayPenalty: sc.penalty,
+        _displayAccuracy: sc.accuracy,
       };
     })
-    .sort((a, b) => {
-      if (b._displayPoints !== a._displayPoints) return b._displayPoints - a._displayPoints;
-      if (b._displayAccuracy !== a._displayAccuracy) return b._displayAccuracy - a._displayAccuracy;
-      if (a._packSolved !== b._packSolved) return a._packSolved ? -1 : 1;
-      return a._packTimeSec - b._packTimeSec;
-    });
+    .filter(Boolean)
+    .sort(compareRankingRows);
 }

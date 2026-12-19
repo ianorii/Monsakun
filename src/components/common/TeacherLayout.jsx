@@ -8,7 +8,6 @@ import { getInitials, getMembershipStatus } from '@/utils/monsakunHelpers';
 const NAV_ITEMS = [
   { key: 'home', to: '/guru', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
   { key: 'students', to: '/guru/siswa', icon: 'groups', mobileLabel: 'Siswa', label: 'Daftar Siswa', showPending: true },
-  { key: 'authoring', to: '/guru', icon: 'style', mobileLabel: 'Paket', label: 'Susun Paket Soal' },
   { key: 'leaderboard', to: '/guru/peringkat', icon: 'emoji_events', mobileLabel: 'Peringkat', label: 'Peringkat Kelas' },
 ];
 
@@ -49,13 +48,7 @@ export default function TeacherLayout({ activeNav, activeClass, onClassChange, c
         <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
           <div className="flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-2">
-              <Link
-                href="/"
-                className="sticker-btn-sm inline-flex items-center rounded-full bg-surface-container-lowest px-3.5 py-1.5 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
-              >
-                <span className="font-display text-title-lg text-ink tracking-tight">Monsakun</span>
-              </Link>
-              <span className="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-2.5 py-0.5 font-label text-[14px]">
+              <span className="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-3.5 py-1 font-label text-[14px] font-semibold">
                 Guru
               </span>
             </div>

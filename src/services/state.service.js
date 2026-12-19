@@ -1,9 +1,9 @@
 'use strict';
 
-const { getMondayKey } = require('../lib/seed');
+const { sanitizePackForClient } = require('../utils/scoring');
 
 /**
- * Layer 2 (Business Logic): Coordinates weekly reset policy and role-scoped bootstrap state.
+ * Layer 2 (Business Logic): Coordinates role-scoped bootstrap state.
  */
 class StateService {
   constructor({ db, classRepo, studentRepo, packRepo }) {
@@ -17,7 +17,6 @@ class StateService {
    * Returns role-appropriate application state for bootstrapping the frontend presentation layer.
    */
   async getBootstrapState(session) {
-    const weekKey = getMondayKey(new Date());
     const role = (session && session.role) || 'guest';
     const allClasses = await this.classRepo.findAllAsMap();
     const allPacks = await this.packRepo.findAll();
@@ -108,8 +107,10 @@ class StateService {
         }));
     }
 
+    const sanitizedPacks = visiblePacks.map((p) => sanitizePackForClient(p, role));
+
     return {
-      weekKey,
+      weekKey: '',
       session: {
         role: session ? session.role : 'guest',
         userId: session ? session.userId : null,
@@ -119,7 +120,7 @@ class StateService {
       },
       classes: visibleClasses,
       students: visibleStudents,
-      packs: visiblePacks,
+      packs: sanitizedPacks,
       attemptLogs: []
     };
   }

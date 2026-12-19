@@ -1,17 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getRequestSession, handleApiError } from '@/lib/container';
+import { sanitizePackForClient } from '@/utils/scoring';
 
 export async function GET(request) {
   try {
     const { session, services } = await getRequestSession();
     const { searchParams } = new URL(request.url);
-    const isTeacher = session && session.role === 'teacher';
+    const role = (session && session.role) || 'guest';
+    const isTeacher = role === 'teacher';
     const includeDrafts = isTeacher && searchParams.get('includeDrafts') !== 'false';
     const packs = await services.packService.getPacksForClass({
       classId: searchParams.get('classId') || undefined,
       includeDrafts,
     });
-    return NextResponse.json({ packs });
+    return NextResponse.json({
+      packs: packs.map((p) => sanitizePackForClient(p, role)),
+    });
   } catch (err) {
     return handleApiError(err);
   }

@@ -1,21 +1,25 @@
 'use strict';
 
 const { ValidationError, NotFoundError } = require('../utils/errors');
+const {
+  PENALTY_PER_WRONG_ATTEMPT,
+  calculatePackScoring,
+} = require('../utils/scoring');
 
-function isNewFormatPack(pack) {
+function isNewFormatQuestion(q) {
   return Boolean(
-    pack &&
-    Array.isArray(pack.options) &&
-    pack.options.length > 0 &&
-    Array.isArray(pack.answerKeys) &&
-    pack.answerKeys.length > 0
+    q &&
+    Array.isArray(q.options) &&
+    q.options.length > 0 &&
+    Array.isArray(q.answerKeys) &&
+    q.answerKeys.length > 0
   );
 }
 
 /**
- * Layer 2 (Business Logic): Evaluates story arrangements (supporting both new
- * `options` + multi `answerKeys` format and legacy 3-card format), diagnoses
- * misconceptions, awards points, and persists student mastery progress atomically.
+ * Layer 2 (Business Logic): Server-side CP penalty grading.
+ * Every wrong attempt adds +PENALTY_PER_WRONG_ATTEMPT (10).
+ * Correct questions are locked and reject further attempts.
  */
 class PuzzleService {
   constructor({ db, packRepo, studentRepo }) {
@@ -24,7 +28,7 @@ class PuzzleService {
     this.studentRepo = studentRepo;
   }
 
-  async evaluateAttempt({ session, packId, questionId, slotCardIds, attemptsCount, elapsedSec, isDemo, isPreview }) {
+  async evaluateAttempt({ session, packId, questionId, slotCardIds, elapsedSec, isDemo, isPreview }) {
     const pack = await this.packRepo.findById(packId);
     if (!pack) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
@@ -34,22 +38,39 @@ class PuzzleService {
       ? pack.questions
       : [Object.assign({ id: `${pack.id}_q1`, orderNo: 1 }, pack)];
     const targetQuestion = questionId
-      ? (packQuestions.find((q) => q.id === questionId) || packQuestions[0])
+      ? (packQuestions.find((q) => q.id === questionId) || null)
       : packQuestions[0];
+    if (!targetQuestion) {
+      throw new NotFoundError('Soal tidak ditemukan di paket ini.');
+    }
+
     const targetQId = targetQuestion.id;
     const questionLabel = packQuestions.length > 1
       ? `${pack.title} (Soal ${targetQuestion.orderNo || 1}/${packQuestions.length}) · ${targetQuestion.eq}`
       : `${pack.title} · ${targetQuestion.eq}`;
-
-    const attempts = Math.max(1, Number(attemptsCount) || 1);
     const durationSec = Math.max(5, Number(elapsedSec) || 60);
-    const useNewFormat = isNewFormatPack(targetQuestion);
+    const useNewFormat = isNewFormatQuestion(targetQuestion);
+
+    const role = (session && session.role) || 'guest';
+    const persistStudent = role === 'student' && session.userId && !isDemo && !isPreview;
+
+    // Cek penguncian soal & paket sebelum menilai (hanya untuk siswa yang tersimpan).
+    let existingAttempts = [];
+    if (persistStudent) {
+      existingAttempts = await this.studentRepo.getScoringAttempts(session.userId, pack.id);
+      const currentScoring = calculatePackScoring({ pack, attempts: existingAttempts });
+      if (currentScoring.isCompleted) {
+        throw new ValidationError('Paket ini sudah selesai dan tidak dapat dijawab ulang.');
+      }
+      const qState = currentScoring.questionStates[targetQId];
+      if (qState && qState.isSolved) {
+        throw new ValidationError('Soal ini sudah benar dan terkunci.');
+      }
+    }
 
     let isCorrect = false;
+    let submittedAnswer = [];
     let slotTexts = [];
-    let decoyHit = null;
-    let wrongSlotIdx = -1;
-    let diagMsg = '';
 
     if (useNewFormat) {
       const submitted = Array.isArray(slotCardIds)
@@ -60,7 +81,6 @@ class PuzzleService {
       }
 
       const optionCount = targetQuestion.options.length;
-      const submittedNums = [];
       const seen = new Set();
       for (const raw of submitted) {
         const num = Number(raw);
@@ -71,223 +91,148 @@ class PuzzleService {
           throw new ValidationError(`Opsi ${num} tidak boleh dipilih dua kali.`);
         }
         seen.add(num);
-        submittedNums.push(num);
+        submittedAnswer.push(num);
       }
 
-      slotTexts = submittedNums.map((num) => String(targetQuestion.options[num - 1] || ''));
+      slotTexts = submittedAnswer.map((num) => String(targetQuestion.options[num - 1] || ''));
       isCorrect = targetQuestion.answerKeys.some(
         (key) =>
           Array.isArray(key) &&
-          key.length === submittedNums.length &&
-          key.every((num, idx) => Number(num) === submittedNums[idx])
+          key.length === submittedAnswer.length &&
+          key.every((num, idx) => Number(num) === submittedAnswer[idx])
       );
-
-      if (!isCorrect) {
-        const firstKey = targetQuestion.answerKeys.find((k) => Array.isArray(k) && k.length > 0) || [];
-        for (let si = 0; si < Math.max(submittedNums.length, firstKey.length); si++) {
-          if (submittedNums[si] !== Number(firstKey[si])) {
-            wrongSlotIdx = si;
-            break;
-          }
-        }
-        if (wrongSlotIdx === -1) wrongSlotIdx = 0;
-        diagMsg = 'Belum tepat, coba lagi';
-      }
     } else {
       if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {
         throw new ValidationError('Pasang 3 kartu cerita dulu sebelum diperiksa ya!');
       }
+      submittedAnswer = slotCardIds.slice();
       const allCards = (targetQuestion.cards || []).concat(targetQuestion.decoys || []);
       slotTexts = slotCardIds.map((cid) => {
         const found = allCards.find((c) => c.id === cid);
         return found ? found.text : '';
       });
-
       isCorrect =
         slotCardIds[0] === targetQuestion.correctOrder[0] &&
         slotCardIds[1] === targetQuestion.correctOrder[1] &&
         slotCardIds[2] === targetQuestion.correctOrder[2];
-
-      if (!isCorrect) {
-        for (let si = 0; si < 3; si++) {
-          const sid = slotCardIds[si];
-          const foundDecoy = (targetQuestion.decoys || []).find((d) => d.id === sid);
-          if (foundDecoy) {
-            decoyHit = foundDecoy;
-            wrongSlotIdx = si;
-            break;
-          }
-          if (sid !== targetQuestion.correctOrder[si] && wrongSlotIdx === -1) {
-            wrongSlotIdx = si;
-          }
-        }
-        diagMsg = decoyHit && decoyHit.feedback
-          ? decoyHit.feedback
-          : `Urutan kartu di posisi ${wrongSlotIdx + 1} belum tepat. Periksa alur awal → perubahan → hasil.`;
-      }
     }
 
-    const role = (session && session.role) || 'guest';
-    const persistStudent = role === 'student' && session.userId && !isDemo && !isPreview;
+    const penaltyAdded = isCorrect ? 0 : PENALTY_PER_WRONG_ATTEMPT;
+    const prevQAttempts = existingAttempts.filter((a) => a.questionId === targetQId);
+    const attemptNo = prevQAttempts.length + 1;
 
-    if (isCorrect) {
-      let earned = 0;
-      let feedbackMessage = '';
-      let updatedStudent = null;
-
-      if (isDemo || role === 'guest') {
-        feedbackMessage = `Hebat! Ceritamu pas dengan ${targetQuestion.eq}. (Mode Demo: daftar untuk menyimpan poin!)`;
-      } else if (isPreview || role === 'teacher') {
-        feedbackMessage = `Pratinjau Benar! Cerita cocok dengan ${targetQuestion.eq} (tidak memengaruhi peringkat).`;
-      } else if (persistStudent) {
-        await this.db.transaction(async () => {
-          const student = await this.studentRepo.findById(session.userId, false);
-          if (!student) return;
-
-          const prevPackStat = (student.packStats && student.packStats[pack.id]) || {
-            points: 0,
-            accuracy: 0,
-            bestTimeSec: 999,
-            attempts: 0,
-            solved: false
-          };
-          const prevQStat = (student.questionStats && student.questionStats[targetQId]) || {
-            points: 0,
-            accuracy: 0,
-            bestTimeSec: 999,
-            attempts: 0,
-            solved: false
-          };
-          const alreadySolved = Boolean(
-            prevQStat.solved ||
-            (packQuestions.length === 1 && prevPackStat.solved)
-          );
-
-          if (alreadySolved) {
-            earned = 0;
-            feedbackMessage = 'Hebat! Kamu sudah pernah menuntaskan soal ini.';
-          } else {
-            earned = attempts === 1 ? 100 : (attempts === 2 ? 70 : 40);
-            feedbackMessage = `Hebat! Ceritamu pas dengan ${targetQuestion.eq} (+${earned} poin)!`;
-          }
-
-          const qAcc = attempts === 1 ? 100 : (attempts === 2 ? 85 : 70);
-          const qPts = earned > 0 ? earned : (attempts === 1 ? 100 : 80);
-
-          await this.studentRepo.upsertQuestionStat(student.id, targetQId, pack.id, {
-            points: Math.max(prevQStat.points || 0, qPts),
-            accuracy: Math.max(prevQStat.accuracy || 0, qAcc),
-            bestTimeSec: Math.min(prevQStat.bestTimeSec || 999, durationSec),
-            attempts: (prevQStat.attempts || 0) + 1,
-            solved: true
-          });
-
-          const qStatsMap = Object.assign({}, student.questionStats || {}, {
-            [targetQId]: { solved: true }
-          });
-          const allQuestionsSolved = packQuestions.every(
-            (q) => Boolean(qStatsMap[q.id] && qStatsMap[q.id].solved)
-          );
-          const newlySolvedPack = !prevPackStat.solved && allQuestionsSolved;
-
-          const nextDone = newlySolvedPack
-            ? Math.min(student.totalCount || 15, (student.doneCount || 0) + 1)
-            : (student.doneCount || 0);
-          const nextAcc = alreadySolved
-            ? student.accuracy
-            : Math.min(100, Math.round(((student.accuracy || 80) * 0.85) + (attempts === 1 ? 15 : 10)));
-          const nextAvgTime = alreadySolved
-            ? student.avgTimeSec
-            : Math.round(((student.avgTimeSec || 80) + durationSec) / 2);
-
-          await this.studentRepo.updateProgress(student.id, {
-            doneCount: nextDone,
-            accuracy: nextAcc,
-            weeklyPoints: (student.weeklyPoints || 0) + earned,
-            totalPoints: (student.totalPoints || 0) + earned,
-            avgTimeSec: nextAvgTime,
-            consecutiveFails: 0,
-            misconceptions: student.misconceptions || { direction: 0, order: 0, character: 0 },
-            lastAttempt: {
-              packTitle: questionLabel,
-              eq: targetQuestion.eq,
-              statusLabel: 'Tepat',
-              wrongSlotIndex: -1,
-              slots: slotTexts
-            }
-          });
-
-          updatedStudent = await this.studentRepo.findById(student.id, false);
-        });
-      }
-
+    if (!persistStudent) {
+      const feedback = isCorrect
+        ? (isPreview || role === 'teacher'
+            ? 'Pratinjau Benar! Jawaban cocok (tidak disimpan).'
+            : 'Hebat! Jawabanmu benar.')
+        : 'Belum tepat, coba lagi';
       return {
-        isCorrect: true,
-        earned,
-        wrongSlotIndex: -1,
-        feedback: feedbackMessage,
-        student: updatedStudent
+        isCorrect,
+        locked: isCorrect,
+        penaltyAdded,
+        questionId: targetQId,
+        submittedAnswer,
+        feedback,
+        student: null
       };
     }
 
+    let nextScoring = null;
     let updatedStudent = null;
-    if (persistStudent) {
-      await this.db.transaction(async () => {
-        const student = await this.studentRepo.findById(session.userId, false);
-        if (!student) return;
+    const now = Date.now();
 
-        const misc = Object.assign({ direction: 0, order: 0, character: 0 }, student.misconceptions || {});
-        if (decoyHit && decoyHit.id === 'd1') {
-          misc.direction += 1;
-        } else if (decoyHit) {
-          misc.character += 1;
-        } else {
-          misc.order += 1;
-        }
+    await this.db.transaction(async () => {
+      const student = await this.studentRepo.findById(session.userId, false);
+      if (!student) return;
 
-        await this.studentRepo.updateProgress(student.id, {
-          doneCount: student.doneCount || 0,
-          accuracy: Math.max(20, (student.accuracy || 75) - 4),
-          weeklyPoints: student.weeklyPoints || 0,
-          totalPoints: student.totalPoints || 0,
-          avgTimeSec: student.avgTimeSec || 0,
-          consecutiveFails: (student.consecutiveFails || 0) + 1,
-          misconceptions: misc,
-          lastAttempt: {
-            packTitle: questionLabel,
-            eq: targetQuestion.eq,
-            statusLabel: useNewFormat
-              ? 'Salah: urutan opsi'
-              : `Salah: ${decoyHit ? 'kartu pengecoh' : 'urutan kartu'}`,
-            wrongSlotIndex: wrongSlotIdx,
-            slots: slotTexts
-          }
-        });
-
-        const prevQStat = (student.questionStats && student.questionStats[targetQId]) || {
-          points: 0,
-          accuracy: 0,
-          bestTimeSec: 999,
-          attempts: 0,
-          solved: false
-        };
-        await this.studentRepo.upsertQuestionStat(student.id, targetQId, pack.id, {
-          points: prevQStat.points || 0,
-          accuracy: prevQStat.accuracy || 0,
-          bestTimeSec: prevQStat.bestTimeSec || 999,
-          attempts: (prevQStat.attempts || 0) + 1,
-          solved: Boolean(prevQStat.solved)
-        });
-
-        updatedStudent = await this.studentRepo.findById(student.id, false);
+      await this.studentRepo.addHistory(student.id, {
+        packId: pack.id,
+        questionId: targetQId,
+        attemptNo,
+        answer: submittedAnswer,
+        isCorrect,
+        time: 'Baru saja',
+        pack: questionLabel,
+        pattern: targetQuestion.pattern || pack.pattern || '',
+        tries: `Ke-${attemptNo}`,
+        result: isCorrect ? 'Tepat' : 'Salah',
+        createdAt: now
       });
-    }
+
+      const allAttempts = existingAttempts.concat([{
+        id: now,
+        packId: pack.id,
+        questionId: targetQId,
+        attemptNo,
+        answer: submittedAnswer,
+        isCorrect,
+        createdAt: now
+      }]);
+      nextScoring = calculatePackScoring({ pack, attempts: allAttempts });
+      const qState = nextScoring.questionStates[targetQId] || {};
+
+      await this.studentRepo.upsertQuestionStat(student.id, targetQId, pack.id, {
+        points: isCorrect ? nextScoring.score : 0,
+        accuracy: qState.firstTryCorrect ? 100 : 0,
+        bestTimeSec: durationSec,
+        attempts: qState.attemptsCount || attemptNo,
+        solved: isCorrect
+      });
+
+      await this.studentRepo.upsertPackStat(student.id, pack.id, {
+        points: nextScoring.isCompleted ? nextScoring.score : 0,
+        accuracy: nextScoring.accuracy,
+        bestTimeSec: durationSec,
+        attempts: allAttempts.length,
+        solved: nextScoring.isCompleted,
+        completedAt: nextScoring.completedAt
+      });
+
+      const misc = Object.assign({ direction: 0, order: 0, character: 0 }, student.misconceptions || {});
+      if (!isCorrect) misc.order += 1;
+
+      await this.studentRepo.updateProgress(student.id, {
+        doneCount: nextScoring.correctCount,
+        accuracy: nextScoring.accuracy,
+        weeklyPoints: nextScoring.isCompleted ? nextScoring.score : (student.weeklyPoints || 0),
+        totalPoints: nextScoring.isCompleted ? nextScoring.score : (student.totalPoints || 0),
+        avgTimeSec: Math.round(((student.avgTimeSec || durationSec) + durationSec) / 2),
+        consecutiveFails: isCorrect ? 0 : (student.consecutiveFails || 0) + 1,
+        misconceptions: misc,
+        lastAttempt: {
+          packTitle: questionLabel,
+          eq: targetQuestion.eq,
+          statusLabel: isCorrect ? 'Tepat' : 'Salah',
+          wrongSlotIndex: -1,
+          slots: slotTexts
+        }
+      });
+
+      updatedStudent = await this.studentRepo.findById(student.id, false);
+    });
+
+    const feedback = isCorrect
+      ? (nextScoring && nextScoring.isCompleted
+          ? 'Hebat! Semua soal dalam paket sudah selesai!'
+          : 'Hebat! Jawabanmu benar.')
+      : 'Belum tepat, coba lagi';
 
     return {
-      isCorrect: false,
-      earned: 0,
-      wrongSlotIndex: wrongSlotIdx,
-      feedback: diagMsg,
+      isCorrect,
+      locked: isCorrect,
+      penaltyAdded,
+      penalty: nextScoring ? nextScoring.penalty : 0,
+      accuracy: nextScoring ? nextScoring.accuracy : 0,
+      score: nextScoring ? nextScoring.score : 0,
+      status: nextScoring ? nextScoring.status : 'Sedang mengerjakan',
+      isCompleted: Boolean(nextScoring && nextScoring.isCompleted),
+      correctCount: nextScoring ? nextScoring.correctCount : 0,
+      totalQuestions: nextScoring ? nextScoring.totalQuestions : packQuestions.length,
+      questionId: targetQId,
+      submittedAnswer,
+      scoring: nextScoring,
+      feedback,
       student: updatedStudent
     };
   }

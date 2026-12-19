@@ -20,13 +20,12 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
         : 'order-3 p-gutter-md sm:p-gutter-lg';
   const bgCls = isMe ? 'bg-secondary-container' : 'bg-surface-container-lowest';
 
-  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.weeklyPoints || 0) : 0;
+  const scoreVal = student ? (typeof student._displayScore === 'number' ? student._displayScore : student.score || 0) : 0;
+  const penaltyVal = student ? (typeof student._displayPenalty === 'number' ? student._displayPenalty : student.penalty || 0) : 0;
   const acc = student ? (typeof student._displayAccuracy === 'number' ? student._displayAccuracy : student.accuracy || 0) : 0;
   const meta = !student
-    ? 'Belum ada siswa'
-    : isPackMode
-      ? `${student._packSolved ? 'Tuntas' : 'Belum'} · ${acc}%`
-      : `${student.doneCount || 0} soal · ${acc}%`;
+    ? 'Belum ada siswa selesai'
+    : `Akurasi ${acc}% · Pinalti ${penaltyVal}`;
 
   return (
     <article
@@ -58,7 +57,7 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
           elevated ? 'px-4 py-1 font-label text-label-lg' : 'px-3 py-1 font-label text-[14px]'
         } text-ink tabular-nums`}
       >
-        {pts} poin
+        {scoreVal} skor
       </span>
     </article>
   );
@@ -80,13 +79,13 @@ export default function PeringkatSiswaClient() {
         : 'Belum ada kelas';
 
   const packs = studentClass ? getPacksForClass(studentClass, false) : [];
-  const reqPackId = searchParams.get('packId') || 'weekly';
+  const reqPackId = searchParams.get('packId') || 'all';
 
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
   const selectedPackId =
-    rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
-      ? rawSelectedPackId
-      : 'weekly';
+    rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
+      ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
+      : 'all';
 
   async function handleLogout(e) {
     e.preventDefault();
@@ -96,7 +95,7 @@ export default function PeringkatSiswaClient() {
     router.push('/masuk');
   }
 
-  const isPackMode = selectedPackId !== 'weekly';
+  const isPackMode = selectedPackId !== 'all';
   const packObj = packs.find((p) => p.id === selectedPackId);
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
   const myId = currentStudent ? currentStudent.id : null;
@@ -157,7 +156,7 @@ export default function PeringkatSiswaClient() {
               onChange={(e) => setSelectedPackId(e.target.value)}
               className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] sm:text-label-md cursor-pointer focus:outline-none"
             >
-              <option value="weekly">Pekan ini</option>
+              <option value="all">Keseluruhan</option>
               {packs.map((pk) => (
                 <option key={pk.id} value={pk.id}>
                   {pk.title} ({pk.eq})
@@ -167,7 +166,7 @@ export default function PeringkatSiswaClient() {
           </div>
         </section>
 
-        <section aria-label="Tiga besar minggu ini" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
+        <section aria-label="Tiga besar" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
           <PodiumCard rank={2} student={rows[1]} isMe={Boolean(rows[1] && rows[1].id === myId)} isPackMode={isPackMode} />
           <PodiumCard rank={1} student={rows[0]} isMe={Boolean(rows[0] && rows[0].id === myId)} isPackMode={isPackMode} elevated />
           <PodiumCard rank={3} student={rows[2]} isMe={Boolean(rows[2] && rows[2].id === myId)} isPackMode={isPackMode} />
@@ -180,25 +179,25 @@ export default function PeringkatSiswaClient() {
                 <tr>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Cerita tuntas</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Poin</th>
+                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Pinalti</th>
+                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Skor</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                      {studentClass ? 'Belum ada peringkat di kelas ini.' : 'Gabung ke kelas terlebih dahulu untuk melihat peringkat.'}
+                      {studentClass ? 'Belum ada siswa yang menyelesaikan paket ini.' : 'Gabung ke kelas terlebih dahulu untuk melihat peringkat.'}
                     </td>
                   </tr>
                 ) : (
-                  rows.slice(3, 10).map((r, idx) => {
+                  rows.slice(3).map((r, idx) => {
                     const rankNum = idx + 4;
                     const isMe = r.id === myId;
-                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                    const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+                    const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
                     const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                    const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                     return (
                       <tr key={r.id} className={isMe ? 'bg-secondary-container/70' : 'hover:bg-surface-container-low/50'}>
                         <td className="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#{rankNum}</td>
@@ -208,9 +207,9 @@ export default function PeringkatSiswaClient() {
                             <span className="font-title text-title-md text-on-surface">{r.name}</span>
                           </div>
                         </td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant tabular-nums">{statusText}</td>
                         <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">{acc}%</td>
-                        <td className="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">{pts} poin</td>
+                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-error-container tabular-nums">{penaltyVal}</td>
+                        <td className="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">{scoreVal} skor</td>
                       </tr>
                     );
                   })
@@ -222,15 +221,15 @@ export default function PeringkatSiswaClient() {
           <ul className="md:hidden divide-y-2 divide-outline-variant">
             {rows.length === 0 ? (
               <li className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                {studentClass ? 'Belum ada peringkat di kelas ini.' : 'Gabung ke kelas terlebih dahulu untuk melihat peringkat.'}
+                {studentClass ? 'Belum ada siswa yang menyelesaikan paket ini.' : 'Gabung ke kelas terlebih dahulu untuk melihat peringkat.'}
               </li>
             ) : (
-              rows.slice(3, 10).map((r, idx) => {
+              rows.slice(3).map((r, idx) => {
                 const rankNum = idx + 4;
                 const isMe = r.id === myId;
-                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+                const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
                 const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                 return (
                   <li key={r.id} className={`px-gutter-md py-3 flex items-center justify-between gap-2 ${isMe ? 'bg-secondary-container/70' : ''}`}>
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -238,11 +237,11 @@ export default function PeringkatSiswaClient() {
                       <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
                       <div className="min-w-0">
                         <p className="font-title text-title-md text-on-surface truncate">{r.name}</p>
-                        <p className="font-body text-[14px] text-on-surface-variant tabular-nums">{statusText} · {acc}%</p>
+                        <p className="font-body text-[14px] text-on-surface-variant tabular-nums">Akurasi {acc}% · Pinalti {penaltyVal}</p>
                       </div>
                     </div>
                     <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink tabular-nums shrink-0">
-                      {pts} poin
+                      {scoreVal} skor
                     </span>
                   </li>
                 );
@@ -258,7 +257,7 @@ export default function PeringkatSiswaClient() {
               <span className="font-title text-title-md text-ink truncate">Peringkat kamu · {currentStudent.name}</span>
             </div>
             <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-3 py-0.5 font-label text-[14px] text-ink tabular-nums shrink-0">
-              {rows[myRankIdx]._displayPoints || 0} poin
+              {rows[myRankIdx]._displayScore || 0} skor
             </span>
           </div>
         )}
