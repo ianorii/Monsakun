@@ -20,7 +20,9 @@ export default function StudentLayout({ activeNav, rankHref, children }) {
     ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
     : { totalScore: 0 };
 
-  const studentName = currentStudent ? currentStudent.name : 'Siswa';
+  const studentDisplay = currentStudent
+    ? currentStudent.username || currentStudent.name || 'Siswa'
+    : 'Siswa';
   const resolvedRankHref = rankHref || '/peringkat-siswa';
 
   const navItems = [
@@ -113,18 +115,12 @@ export default function StudentLayout({ activeNav, rankHref, children }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <StudentAvatar student={currentStudent} sizeClass="w-10 h-10 text-label-md" />
             <p
-              title={studentName}
+              title={studentDisplay}
               className="font-display text-[16px] leading-tight font-extrabold text-on-surface truncate"
             >
-              {studentName}
+              {studentDisplay}
             </p>
           </div>
-          <span
-            className="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 transition-transform duration-press group-hover:scale-110"
-            aria-hidden="true"
-          >
-            photo_camera
-          </span>
         </Link>
 
         <button
