@@ -81,6 +81,7 @@ class StudentService {
       throw new NotFoundError('Akun siswa tidak ditemukan.');
     }
 
+    // Cegah pengajuan duplikat jika siswa sudah tergabung atau masih menunggu persetujuan.
     const existing = (student.memberships || []).find((m) => m.classId === cls.id);
     if (existing) {
       if (existing.status === 'approved') {
@@ -154,6 +155,7 @@ class StudentService {
     if (!session || (session.role !== 'student' && session.role !== 'teacher')) {
       throw new ForbiddenError('Masuk terlebih dahulu untuk mengubah foto profil.');
     }
+    // Siswa hanya diizinkan mengubah foto profil miliknya sendiri.
     const targetId = studentId || session.userId;
     if (session.role === 'student' && targetId !== session.userId) {
       throw new ForbiddenError('Siswa hanya boleh mengubah foto profil miliknya sendiri.');
@@ -173,6 +175,7 @@ class StudentService {
       if (!src.startsWith('../images/') && !src.startsWith('images/')) {
         throw new ValidationError('Sumber avatar preset tidak valid.');
       }
+    // Batasi ukuran base64 sekitar 1.5 MB agar payload tidak membebani penyimpanan DB.
     } else if (type === 'upload') {
       if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
         throw new ValidationError('Format unggahan harus berupa gambar PNG, JPG, WEBP, atau GIF.');

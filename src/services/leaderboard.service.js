@@ -23,6 +23,7 @@ class LeaderboardService {
   }
 
   async getLeaderboard({ session, classId, packId }) {
+    // Batasi targetClass sesuai keanggotaan approved (siswa) atau kelas milik sendiri (guru).
     let targetClass = classId || '';
     if (session && session.role === 'student' && session.userId) {
       const currentStu = await this.studentRepo.findById(session.userId, false);
@@ -61,6 +62,7 @@ class LeaderboardService {
     const totalPublishedPacks = classPacks.length;
     const isPack = Boolean(packId && packId !== 'all' && packId !== 'weekly');
 
+    // Mode keseluruhan: hanya sertakan siswa dengan minimal satu paket tuntas.
     if (!isPack) {
       return approved
         .map((s) => {
@@ -83,6 +85,7 @@ class LeaderboardService {
         .sort(compareRankingRows);
     }
 
+    // Mode per paket: hanya sertakan siswa yang sudah menyelesaikan paket target.
     const targetPack = classPacks.find((p) => p.id === packId);
     if (!targetPack) return [];
 

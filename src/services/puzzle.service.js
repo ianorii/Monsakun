@@ -14,6 +14,7 @@ const {
   calculatePackScoring,
 } = require('../utils/scoring');
 
+// Format baru memakai daftar opsi dan kunci jawaban bernomor (1-based) alih-alih kartu legacy.
 function isNewFormatQuestion(q) {
   return Boolean(
     q &&
@@ -56,6 +57,7 @@ class PuzzleService {
     const useNewFormat = isNewFormatQuestion(targetQuestion);
 
     const role = (session && session.role) || 'guest';
+    // Pratinjau guru dan mode demo tetap dinilai tetapi tidak dicatat ke basis data.
     const persistStudent = role === 'student' && session.userId && !isDemo && !isPreview;
 
     // Cek penguncian soal & paket sebelum menilai (hanya untuk siswa yang tersimpan).
@@ -146,6 +148,7 @@ class PuzzleService {
     let updatedStudent = null;
     const now = Date.now();
 
+    // Simpan riwayat percobaan dan hitung ulang statistik dalam satu transaksi atomik.
     await this.db.transaction(async () => {
       const student = await this.studentRepo.findById(session.userId, false);
       if (!student) return;

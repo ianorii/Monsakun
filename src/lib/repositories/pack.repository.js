@@ -247,6 +247,14 @@ class PackRepository {
   async remove(id) {
     await this.db.run('DELETE FROM packs WHERE id = ?', [id]);
   }
+
+  // Reset seluruh progres dan riwayat percobaan siswa untuk satu paket tanpa menghapus soal.
+  async resetProgress(id) {
+    await this.db.transaction(async () => {
+      await this.db.run('DELETE FROM student_question_stats WHERE pack_id = ?', [id]);
+      await this.db.run('DELETE FROM attempt_history WHERE pack_id = ?', [id]);
+    });
+  }
 }
 
 module.exports = PackRepository;

@@ -22,6 +22,7 @@ export default function ProtectedRoute({ allowedRoles, allowDemo = false, childr
     searchParams.get('demo') === '1' || Boolean(state.session && state.session.demoMode);
   const isAllowed = (allowDemo && isDemoQuery) || allowedRoles.includes(role);
 
+  // Arahkan pengguna ke beranda perannya sendiri jika mencoba membuka halaman peran lain.
   useEffect(() => {
     if (!ready || isAllowed) return;
     if (role === 'student' && allowedRoles.includes('teacher') && !allowedRoles.includes('student')) {

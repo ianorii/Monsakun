@@ -29,6 +29,7 @@ class StateService {
     let visibleStudents = allStudents;
     let sessionClassId = session ? session.classId : '2A';
 
+    // Ruang lingkup guru: batasi kelas, paket, dan keanggotaan siswa hanya pada kelas miliknya.
     if (role === 'teacher' && session && session.userId) {
       visibleClasses = await this.classRepo.findAllAsMap(session.userId);
       const teacherClassIds = new Set(Object.keys(visibleClasses));
@@ -50,6 +51,7 @@ class StateService {
             memberships: scopedMemberships
           });
         });
+    // Ruang lingkup siswa: sembunyikan catatan guru dan tampilkan teman satu kelas yang approved.
     } else if (role === 'student') {
       const currentStu = allStudents.find((s) => s.id === session.userId);
       const approvedClassIds = currentStu
@@ -78,6 +80,7 @@ class StateService {
           return (s.memberships || []).some((m) => m.status === 'approved' && approvedSet.has(m.classId));
         })
         .map((s) => Object.assign({}, s, { teacherNote: '' }));
+    // Ruang lingkup tamu/demo: kirim hanya field publik yang aman dari kelas default.
     } else {
       visiblePacks = allPacks.filter((p) => {
         const cls = allClasses[p.classId];
@@ -109,6 +112,7 @@ class StateService {
         }));
     }
 
+    // Buang kunci jawaban dari payload sebelum dikirim ke non-guru.
     const sanitizedPacks = visiblePacks.map((p) => sanitizePackForClient(p, role));
 
     return {

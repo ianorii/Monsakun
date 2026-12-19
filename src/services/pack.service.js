@@ -25,11 +25,13 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Escape karakter HTML sebelum tanda `?` diganti menjadi span badge.
 function buildEqHtml(eqVal) {
   const safe = escapeHtml(eqVal);
   return safe.replace('?', '<span class="inline-block bg-primary-container border-[3px] border-ink rounded-md px-3">?</span>');
 }
 
+// Validasi ketat hanya berlaku saat paket diterbitkan (status "Siap"); draf boleh belum lengkap.
 function normalizeOptions(rawOptions, isStrict) {
   const arr = Array.isArray(rawOptions)
     ? rawOptions.map((item) => String(item ?? '').trim())
@@ -52,6 +54,7 @@ function normalizeOptions(rawOptions, isStrict) {
   return arr;
 }
 
+// Pastikan tiap kunci jawaban berisi 3 nomor opsi unik dalam rentang valid dan tanpa duplikat.
 function normalizeAnswerKeys(rawKeys, optionCount, isStrict) {
   const list = Array.isArray(rawKeys) ? rawKeys : [];
   const cleaned = [];
@@ -135,6 +138,7 @@ class PackService {
     });
     if (filtered.length || !classId) return filtered;
     const cls = await this.classRepo.findByCodeOrId(classId);
+    // Fallback ke paket milik guru seed jika kelas default belum punya paket sendiri.
     if (cls && cls.teacherId === 'teacher_ratna') {
       const ownedMap = await this.classRepo.findAllAsMap('teacher_ratna');
       return raw.filter((p) => Boolean(ownedMap[p.classId]) && (Boolean(includeDrafts) || p.status === 'Siap'));
@@ -150,6 +154,7 @@ class PackService {
     const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
     const isStrict = cleanStatus === 'Siap';
 
+    // Verifikasi kepemilikan kelas agar guru tidak dapat mengubah paket milik guru lain.
     const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '');
     if (!cls || cls.teacherId !== session.userId) {
       throw new ValidationError('Kelas paket soal tidak valid atau bukan milik Anda.');
@@ -251,6 +256,23 @@ class PackService {
     }
     await this.packRepo.remove(packId);
     return { deletedId: packId };
+  }
+
+  // Reset seluruh progres siswa pada paket agar bisa dikerjakan ulang dari awal.
+  async resetPackProgress({ session, packId }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat mereset progres paket soal.');
+    }
+    const existing = await this.packRepo.findById(packId);
+    if (!existing) {
+      throw new NotFoundError('Paket soal tidak ditemukan.');
+    }
+    const existingCls = await this.classRepo.findByCodeOrId(existing.classId);
+    if (existingCls && existingCls.teacherId !== session.userId) {
+      throw new ForbiddenError('Anda tidak memiliki akses untuk mereset paket soal ini.');
+    }
+    await this.packRepo.resetProgress(packId);
+    return { resetId: packId };
   }
 }
 

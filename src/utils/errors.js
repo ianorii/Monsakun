@@ -1,5 +1,6 @@
 'use strict';
 
+// Error dasar aplikasi yang membawa statusCode HTTP dan kode error terstruktur.
 class AppError extends Error {
   constructor(message, statusCode = 400, code = 'BAD_REQUEST') {
     super(message);

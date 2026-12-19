@@ -120,6 +120,7 @@ export default function GantiFotoProfilClient() {
 
   const usingPhoto = avatarType !== 'initial' && Boolean(avatarSrc);
 
+  // Baca gambar lokal sebagai data URL base64 untuk pratinjau sebelum disimpan.
   function handleFileChange(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -148,6 +149,7 @@ export default function GantiFotoProfilClient() {
     setFeedback({ text: 'Foto dihapus. Klik Simpan foto profil untuk menerapkan.', tone: 'info' });
   }
 
+  // Simpan perubahan avatar (preset, unggahan base64, atau kembali ke inisial).
   async function handleSave() {
     if (!targetStudent || !hasAvatarChanges || avatarSaving) return;
     setAvatarSaving(true);
@@ -174,6 +176,7 @@ export default function GantiFotoProfilClient() {
     }
   }
 
+  // Validasi dan simpan perubahan nama tampilan siswa.
   async function handleSaveProfile(e) {
     e.preventDefault();
     const cleanName = (nameDraft !== null ? nameDraft : studentName).trim();
@@ -202,6 +205,7 @@ export default function GantiFotoProfilClient() {
     }
   }
 
+  // Validasi dan kirim penggantian kata sandi siswa; sesi perangkat lain akan diputus.
   async function handleChangePassword(e) {
     e.preventDefault();
     setPwSubmitted(true);

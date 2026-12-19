@@ -25,6 +25,7 @@ export default function LandingClient() {
   const hasApprovedClass = role === 'student'
     ? Boolean(getActiveStudentClassId(currentStudent, state.session))
     : true;
+  // Hormati preferensi reduced-motion pengguna untuk efek paralaks dan animasi gelombang.
   const reduceMotion =
     typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -41,6 +42,7 @@ export default function LandingClient() {
     mainTo = '/guru';
   }
 
+  // Normalisasi posisi pointer ke rentang -1..1 agar offset paralaks seimbang.
   function handlePointerMove(e) {
     if (reduceMotion || e.pointerType !== 'mouse') return;
     const b = e.currentTarget.getBoundingClientRect();
@@ -55,6 +57,7 @@ export default function LandingClient() {
     setParallax({ px: 0, py: 0 });
   }
 
+  // Naikkan waveKey pada frame berikutnya supaya animasi CSS dapat diputar ulang.
   function handleWordmarkClick() {
     if (reduceMotion) return;
     setWaving(false);

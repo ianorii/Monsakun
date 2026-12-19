@@ -48,6 +48,7 @@ export default function DaftarSiswaClient() {
     (s) => !q || s.name.toLowerCase().includes(q)
   );
 
+  // Salin kode gabung kelas ke papan klip dan tampilkan umpan balik singkat.
   function handleCopyCode() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(classCode).catch(() => {});
@@ -56,12 +57,14 @@ export default function DaftarSiswaClient() {
     setTimeout(() => setCopiedMsg(''), 2000);
   }
 
+  // Perbarui status persetujuan siswa (approved/rejected) untuk kelas aktif.
   async function handleApproval(studentId, status) {
     try {
       await updateStudentStatus(studentId, status, activeClass);
     } catch {}
   }
 
+  // Keluarkan siswa dari kelas aktif tanpa menghapus akunnya.
   async function handleConfirmRemove() {
     if (!removeTarget || removing) return;
     setRemoving(true);

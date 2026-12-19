@@ -286,9 +286,10 @@ class StudentRepository {
   }
 
   async findByUsername(username) {
-    const clean = String(username || '').trim().toLowerCase();
+    const clean = String(username || '').trim();
     if (!clean) return null;
-    const row = await this.db.get('SELECT * FROM students WHERE LOWER(username) = ? LIMIT 1', [clean]);
+    // Username bersifat case-sensitive sehingga dicocokkan persis tanpa LOWER().
+    const row = await this.db.get('SELECT * FROM students WHERE username = ? LIMIT 1', [clean]);
     if (!row) return null;
     const [questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
       this._loadQuestionStatsMap(row.id),
@@ -301,13 +302,13 @@ class StudentRepository {
   }
 
   async findByIdentifier(identifier) {
-    const clean = String(identifier || '').trim().toLowerCase();
+    const clean = String(identifier || '').trim();
     if (!clean) return null;
     const row = await this.db.get(
       `SELECT * FROM students
-       WHERE LOWER(username) = ? OR LOWER(name) = ?
+       WHERE username = ? OR LOWER(name) = ?
        LIMIT 1`,
-      [clean, clean]
+      [clean, clean.toLowerCase()]
     );
     if (!row) return null;
     const [questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
@@ -353,7 +354,7 @@ class StudentRepository {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         student.id,
-        String(student.username || '').trim().toLowerCase(),
+        String(student.username || '').trim(),
         student.passwordHash || '',
         student.name,
         student.classId || '',

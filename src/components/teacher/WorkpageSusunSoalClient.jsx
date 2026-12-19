@@ -42,6 +42,7 @@ function normalizeLoadedAnswerKeys(rawKeys) {
     .map((k) => k.map((n) => Number(n)).filter((n) => Number.isInteger(n)));
 }
 
+// Pastikan setiap kunci jawaban berisi 3 nomor opsi unik dalam rentang valid tanpa duplikat.
 function validateAnswerKeys(answerKeys, optionCount) {
   const keyErrors = answerKeys.map(() => '');
   const seenSignatures = new Map();
@@ -263,6 +264,7 @@ export default function WorkpageSusunSoalClient() {
     setSaveStatus(`Soal ${targetIdx + 1} dihapus dari paket.`);
   }
 
+  // Pindahkan urutan soal ke atas/bawah dan sesuaikan indeks soal aktif.
   function handleMoveQuestion(idx, direction) {
     const nextIdx = idx + direction;
     if (nextIdx < 0 || nextIdx >= questions.length) return;
@@ -288,6 +290,7 @@ export default function WorkpageSusunSoalClient() {
     updateCurrentQuestion((q) => (q.options.length >= MAX_OPTIONS ? q : { ...q, options: [...q.options, ''] }));
   }
 
+  // Saat opsi dihapus, sesuaikan nomor opsi pada semua kunci jawaban yang terpengaruh.
   function handleRemoveOption(removeIdx) {
     if (options.length <= MIN_OPTIONS) return;
     const removedNum = removeIdx + 1;
@@ -331,6 +334,7 @@ export default function WorkpageSusunSoalClient() {
     }));
   }
 
+  // Simpan paket sebagai draf (boleh belum lengkap) atau terbitkan dengan validasi ketat.
   async function saveCurrentPack(targetStatus, allowIncomplete = false, redirectAfterPublish = false) {
     if (!targetPack) return;
     const isPublishing = targetStatus === 'Siap';

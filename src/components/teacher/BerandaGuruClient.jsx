@@ -26,7 +26,7 @@ function slugifyFilename(str, fallback = 'data') {
 }
 
 export default function BerandaGuruClient() {
-  const { state, createPack, deletePack, getPacksForClass } = useMonsakun();
+  const { state, createPack, deletePack, resetPackProgress, getPacksForClass } = useMonsakun();
   const router = useRouter();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
@@ -41,6 +41,8 @@ export default function BerandaGuruClient() {
   const [packActionError, setPackActionError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingPack, setDeletingPack] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resettingPack, setResettingPack] = useState(false);
 
   const currentClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
 
@@ -102,6 +104,7 @@ export default function BerandaGuruClient() {
         .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
     : [];
 
+  // Ekspor rekap nilai kelas aktif ke file CSV dengan karakter aman untuk Excel.
   function handleDownloadRecapCsv() {
     if (!selectedPackObj || recapRows.length === 0) return;
     const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
@@ -134,6 +137,7 @@ export default function BerandaGuruClient() {
     URL.revokeObjectURL(url);
   }
 
+  // Buat draf paket soal baru di kelas aktif lalu arahkan ke editor soal.
   async function handleCreatePack() {
     if (!currentClass || creatingPack) return;
     setCreatingPack(true);
@@ -159,6 +163,7 @@ export default function BerandaGuruClient() {
     }
   }
 
+  // Hapus paket soal setelah dikonfirmasi melalui dialog.
   async function handleConfirmDeletePack() {
     if (!deleteTarget || deletingPack) return;
     setDeletingPack(true);
@@ -170,6 +175,21 @@ export default function BerandaGuruClient() {
       setPackActionError((err && err.message) || 'Gagal menghapus paket.');
     } finally {
       setDeletingPack(false);
+    }
+  }
+
+  // Reset seluruh progres siswa pada paket setelah dikonfirmasi melalui dialog.
+  async function handleConfirmResetPack() {
+    if (!resetTarget || resettingPack) return;
+    setResettingPack(true);
+    setPackActionError('');
+    try {
+      await resetPackProgress(resetTarget.id);
+      setResetTarget(null);
+    } catch (err) {
+      setPackActionError((err && err.message) || 'Gagal mereset progres paket.');
+    } finally {
+      setResettingPack(false);
     }
   }
 
@@ -328,29 +348,34 @@ export default function BerandaGuruClient() {
                       className="sticker-btn-sm col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary-container text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                      <span>Edit Paket</span>
                     </Link>
                     <Link
                       href={`/susun-cerita?preview=1&packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
-                      <span>Pratinjau</span>
                     </Link>
                     <Link
                       href={`/guru/peringkat?packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">leaderboard</span>
-                      <span>Peringkat</span>
                     </Link>
                     <button
                       type="button"
+                      onClick={() => setResetTarget({ id: p.id, title: p.title || 'Paket tanpa nama', solvedCount: solved.length })}
+                      className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-tertiary-container hover:bg-lemon text-ink px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">restart_alt</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setDeleteTarget({ id: p.id, title: p.title || 'Paket tanpa nama', questionCount })}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-colors"
+                      aria-label="Hapus paket"
+                      className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-ceri hover:bg-error text-on-error px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                      <span>Hapus</span>
+                      {/* <span>Hapus</span> */}
                     </button>
                   </div>
                 </article>
@@ -359,6 +384,44 @@ export default function BerandaGuruClient() {
           )}
         </div>
       </section>
+
+      {resetTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-pack-title"
+        >
+          <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md">
+            <h2 id="reset-pack-title" className="font-headline text-headline-md text-on-surface">
+              Restart paket?
+            </h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Seluruh progres, skor, dan riwayat percobaan siswa pada paket{' '}
+              <strong className="text-on-surface">{resetTarget.title}</strong> akan direset. Semua siswa akan ditandai{' '}
+              <strong className="text-on-surface">belum mengerjakan</strong> dan dapat mengerjakan ulang dari awal.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={resettingPack}
+                onClick={() => setResetTarget(null)}
+                className="sticker-btn-sm rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={resettingPack}
+                onClick={handleConfirmResetPack}
+                className="sticker-btn-sm rounded-full bg-tertiary-container hover:bg-lemon text-ink font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer disabled:opacity-50"
+              >
+                {resettingPack ? 'Mereset...' : 'Ya, restart paket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deleteTarget && (
         <div

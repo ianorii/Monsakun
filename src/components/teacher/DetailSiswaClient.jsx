@@ -27,6 +27,7 @@ export default function DetailSiswaClient() {
 
   const [selectedClass, setActiveClass] = useState('');
 
+  // Ambil siswa berdasarkan parameter ?nis; jika tidak cocok, fallback ke siswa approved pertama.
   const activeStudent =
     (reqNis && (state.students || []).find((s) => s.nis === reqNis)) ||
     approvedStudents[0] ||

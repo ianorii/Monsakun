@@ -27,10 +27,12 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
       ? state.session.name
       : 'Guru';
 
+  // Hitung siswa berstatus pending pada kelas aktif untuk lencana notifikasi di menu.
   const pendingCount = activeClass
     ? students.filter((s) => getMembershipStatus(s, activeClass) === 'pending').length
     : 0;
 
+  // Gunakan reload penuh agar seluruh state memori dan cookie sesi bersih.
   async function handleLogout(e) {
     e.preventDefault();
     try {

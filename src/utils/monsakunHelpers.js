@@ -12,6 +12,7 @@ export function getInitials(name) {
   return String(name || 'S').slice(0, 2).toUpperCase();
 }
 
+// Konversi path relatif gambar lama (`images/`, `../images/`) agar valid di public Next.js.
 export function normalizeImageSrc(src) {
   const s = String(src || '').trim();
   if (!s) return '';
@@ -42,6 +43,7 @@ export function getMembershipStatus(student, classId) {
   return student.classId === classId ? (student.status || 'approved') : null;
 }
 
+// Prioritaskan classId pada sesi, lalu kelas utama siswa, lalu kelas approved pertama.
 export function getActiveStudentClassId(student, session) {
   if (!student) return (session && session.classId) || '';
   const approved = (student.memberships || []).filter((m) => m.status === 'approved');
@@ -58,6 +60,7 @@ export function getActiveStudentClassId(student, session) {
   return '';
 }
 
+// Cek dari ringkasan packStats/solvedProblemIds lebih dulu sebelum menghitung ulang dari attempts.
 export function isStudentPackCompleted(student, pack) {
   if (!student || !pack) return false;
   const st = student.packStats && student.packStats[pack.id];
@@ -77,6 +80,7 @@ export function getPacksForClassFromState(state, classId, includeDrafts) {
   });
 }
 
+// Hitung papan peringkat di sisi klien mengikuti aturan yang sama dengan LeaderboardService.
 export function getLeaderboardFromState(state, classId, packId) {
   if (!state) return [];
   let targetClass = classId || '';

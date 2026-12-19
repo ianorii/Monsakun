@@ -21,6 +21,7 @@ class AuthService {
     this.teacherRepo = teacherRepo;
   }
 
+  // Ulangi pembuatan ID dan kode kelas jika terjadi benturan dengan data yang sudah ada.
   async _createPersonalClassForTeacher(teacherId, teacherName) {
     const firstWord = String(teacherName || 'Baru').trim().split(/\s+/)[0].slice(0, 20) || 'Baru';
     let classId = 'c_' + crypto.randomBytes(4).toString('hex');
@@ -73,10 +74,10 @@ class AuthService {
       }
       const student = await this.studentRepo.findByClassAndName(cls.id, cleanIdentifier);
       if (!student) {
-        throw new UnauthorizedError('Akun siswa tidak ditemukan.');
+        throw new UnauthorizedError('Username atau kata sandi tidak valid');
       }
       if (cleanPassword && !verifyPassword(cleanPassword, student.passwordHash)) {
-        throw new UnauthorizedError('Kata sandi salah.');
+        throw new UnauthorizedError('Username atau kata sandi tidak valid');
       }
       if (student.status === 'rejected') {
         throw new ForbiddenError('Pendaftaran siswa ini ditolak oleh guru kelas.');
@@ -99,15 +100,16 @@ class AuthService {
 
     const student = await this.studentRepo.findByIdentifier(cleanIdentifier);
     if (!student) {
-      throw new UnauthorizedError('Akun siswa tidak ditemukan. Periksa username/nama atau daftar akun baru.');
+      throw new UnauthorizedError('Username atau kata sandi tidak valid');
     }
 
     const passwordOk = verifyPassword(cleanPassword, student.passwordHash);
 
     if (!passwordOk) {
-      throw new UnauthorizedError('Kata sandi salah. Coba periksa kembali ya.');
+      throw new UnauthorizedError('Username atau kata sandi tidak valid');
     }
 
+    // Jika kelas utama siswa belum disetujui, pakai kelas approved pertama agar sesi tetap valid.
     const approvedClasses = (student.memberships || []).filter((m) => m.status === 'approved');
     let activeClassId = '';
     if (approvedClasses.some((m) => m.classId === student.classId)) {
@@ -132,11 +134,14 @@ class AuthService {
 
   async registerStudent({ sid, name, username, password }) {
     const cleanName = String(name || '').trim();
-    const cleanUsername = String(username || '').trim().toLowerCase();
+    const cleanUsername = String(username || '').trim();
     const cleanPassword = String(password || '');
 
     if (!cleanName) {
       throw new ValidationError('Nama lengkap wajib diisi.');
+    }
+    if (/[A-Z]/.test(cleanUsername)) {
+      throw new ValidationError('Username harus memakai huruf kecil semua, tidak boleh ada huruf besar.');
     }
     if (!cleanUsername || cleanUsername.length < 3 || !/^[a-z0-9._-]+$/.test(cleanUsername)) {
       throw new ValidationError('Username minimal 3 karakter (huruf kecil, angka, titik, atau garis bawah).');
@@ -183,7 +188,7 @@ class AuthService {
     }
     const teacher = await this.teacherRepo.findByEmail(cleanEmail);
     if (!teacher || !verifyPassword(cleanPassword, teacher.password_hash)) {
-      throw new UnauthorizedError('Email atau kata sandi guru tidak valid.');
+      throw new UnauthorizedError('Email atau kata sandi tidak valid');
     }
 
     const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
@@ -235,6 +240,7 @@ class AuthService {
     }
 
     const id = 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    // Bungkus pembuatan kelas dan akun guru dalam satu transaksi agar tidak meninggalkan data yatim.
     const runCreate = async () => {
       const personalClass = await this._createPersonalClassForTeacher(id, cleanName);
       const teacher = await this.teacherRepo.create({
@@ -299,6 +305,7 @@ class AuthService {
     if (!cls) {
       throw new ValidationError('Kelas tidak ditemukan.');
     }
+    // Pastikan guru hanya bisa memilih kelas miliknya dan siswa hanya kelas yang sudah disetujui.
     if (session.role === 'teacher' && cls.teacherId && cls.teacherId !== session.userId) {
       throw new ForbiddenError('Anda tidak memiliki akses ke kelas ini.');
     }
@@ -447,6 +454,7 @@ class AuthService {
       throw new ValidationError('Password baru tidak boleh sama dengan password saat ini.');
     }
 
+    // Putus semua sesi guru di perangkat lain kecuali sesi aktif saat password diganti.
     await this.teacherRepo.updatePassword(teacher.id, hashPassword(nextPw));
     const keepSid = sid || session.sid || null;
     if (this.sessionRepo && typeof this.sessionRepo.deleteOtherByUser === 'function') {
@@ -532,6 +540,7 @@ class AuthService {
       throw new ValidationError('Password baru tidak boleh sama dengan password saat ini.');
     }
 
+    // Putus semua sesi siswa di perangkat lain kecuali sesi aktif saat password diganti.
     await this.studentRepo.updatePassword(student.id, hashPassword(nextPw));
     const keepSid = sid || session.sid || null;
     if (this.sessionRepo && typeof this.sessionRepo.deleteOtherByUser === 'function') {

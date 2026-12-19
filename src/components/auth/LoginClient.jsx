@@ -59,6 +59,7 @@ export default function LoginClient() {
       isInvalid ? 'border-ceri focus:border-ceri' : 'border-ink focus:border-ink'
     } ${extraPadRight ? 'pl-3.5 pr-12' : 'px-3.5'} py-2.5 min-h-[44px] font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0`;
 
+  // Validasi form masuk siswa dan sorot kedua input bila kredensial tidak cocok.
   async function handleStudentLogin(e) {
     e.preventDefault();
     const u = stuUsername.trim();
@@ -80,15 +81,20 @@ export default function LoginClient() {
       router.push('/siswa');
     } catch (err) {
       const msg = (err && err.message) || 'Gagal masuk sebagai siswa.';
-      setLoginInvalid({ username: !/kata sandi/i.test(msg), password: /kata sandi/i.test(msg) });
+      const isBothInvalid = /username atau kata sandi tidak valid/i.test(msg);
+      setLoginInvalid({
+        username: isBothInvalid || !/kata sandi/i.test(msg),
+        password: isBothInvalid || /kata sandi/i.test(msg),
+      });
       setLoginError(msg);
     }
   }
 
+  // Validasi pendaftaran siswa; username wajib huruf kecil tanpa spasi.
   async function handleStudentRegister(e) {
     e.preventDefault();
     const fullName = regName.trim();
-    const username = regUsername.trim().toLowerCase();
+    const username = regUsername.trim();
     setRegInvalid({ name: false, username: false, password: false, confirm: false });
     setRegisterError('');
 
@@ -97,9 +103,14 @@ export default function LoginClient() {
       setRegisterError('Isi nama lengkapmu dulu ya!');
       return;
     }
+    if (/[A-Z]/.test(username)) {
+      setRegInvalid((p) => ({ ...p, username: true }));
+      setRegisterError('Username harus memakai huruf kecil semua, tidak boleh ada huruf besar.');
+      return;
+    }
     if (!username || username.length < 3 || !/^[a-z0-9._-]+$/.test(username)) {
       setRegInvalid((p) => ({ ...p, username: true }));
-      setRegisterError('Username minimal 3 huruf/angka tanpa spasi ya.');
+      setRegisterError('Username minimal 3 huruf kecil/angka tanpa spasi ya.');
       return;
     }
     if (!regPassword || regPassword.length < 8) {
@@ -129,6 +140,7 @@ export default function LoginClient() {
     router.push('/susun-cerita?demo=1');
   }
 
+  // Validasi form masuk guru dan sorot kedua input bila kredensial tidak cocok.
   async function handleTeacherLogin(e) {
     e.preventDefault();
     const email = teacherEmail.trim();
@@ -149,11 +161,12 @@ export default function LoginClient() {
       await loginTeacher({ email, password: teacherPassword });
       router.push('/guru');
     } catch (err) {
-      setTeacherLoginInvalid({ email: false, password: true });
-      setTeacherLoginError((err && err.message) || 'Email atau kata sandi guru tidak valid.');
+      setTeacherLoginInvalid({ email: true, password: true });
+      setTeacherLoginError((err && err.message) || 'Email atau kata sandi tidak valid');
     }
   }
 
+  // Validasi pendaftaran akun guru baru sebelum dikirim ke API.
   async function handleTeacherRegister(e) {
     e.preventDefault();
     const fullName = teacherRegName.trim();
@@ -357,8 +370,14 @@ export default function LoginClient() {
                       }}
                       placeholder="Contoh: rina_2a"
                       autoComplete="username"
-                      className={inputClass(regInvalid.username)}
+                      aria-invalid={regInvalid.username || /[A-Z]/.test(regUsername) || undefined}
+                      className={inputClass(regInvalid.username || /[A-Z]/.test(regUsername))}
                     />
+                    {/[A-Z]/.test(regUsername) && (
+                      <p className="font-body text-[13px] text-ceri font-semibold" role="alert">
+                        Username harus memakai huruf kecil semua, tidak boleh ada huruf besar.
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">

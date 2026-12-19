@@ -14,7 +14,7 @@ import StudentAvatar from '@/components/common/StudentAvatar';
 import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
-import { calculatePackScoring } from '@/utils/scoring';
+import { calculateOverallScoring, calculatePackScoring } from '@/utils/scoring';
 
 function getRankBadgeClass(rank) {
   if (rank === 1) return 'bg-lemon text-ink';
@@ -64,7 +64,14 @@ export default function BerandaSiswaClient() {
   const solvedPacks = packs.filter(isPackSolved);
   const solvedCount = solvedPacks.length;
   const hasSolvedAnyPack = Boolean(stuClass && solvedCount > 0);
+  // Hitung akurasi dari paket kelas aktif saja agar nilai tidak terbawa dari kelas lain.
+  const classOverallScoring = calculateOverallScoring({
+    packs,
+    attempts: (currentStudent && currentStudent.scoringAttempts) || [],
+  });
+  const classAccuracy = classOverallScoring.avgAccuracy !== null ? classOverallScoring.avgAccuracy : 0;
 
+  // Pertahankan pilihan filter paket selama paket tersebut masih tuntas di kelas aktif.
   const selectedPackKey =
     rawSelectedPackKey === 'all' ||
     rawSelectedPackKey === 'weekly' ||
@@ -81,6 +88,7 @@ export default function BerandaSiswaClient() {
     } catch {}
   }
 
+  // Kirim permintaan gabung kelas baru dengan kode kelas; status awal menunggu persetujuan guru.
   async function handleJoinSubmit(e) {
     e.preventDefault();
     const code = joinCode.trim();
@@ -155,7 +163,7 @@ export default function BerandaSiswaClient() {
             <div className="sticker-card-sm bg-primary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
               <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-primary-container">Akurasi</span>
               <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
-                {(currentStudent && currentStudent.accuracy) || 0}%
+                {classAccuracy}%
               </span>
             </div>
             {hasSolvedAnyPack && (

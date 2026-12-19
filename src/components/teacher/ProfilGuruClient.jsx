@@ -81,6 +81,7 @@ export default function ProfilGuruClient() {
 
   useEffect(() => {
     let cancelled = false;
+    // Ambil data profil guru dan label kelas aktif saat halaman pertama kali dibuka.
     async function loadProfile() {
       try {
         const res = await fetch('/api/teacher/profile', { credentials: 'same-origin' });
@@ -131,6 +132,7 @@ export default function ProfilGuruClient() {
     (hasClassInfo && classLabelTrim !== initialClassLabel.trim());
   const isProfileValid = !nameFieldError && !classLabelFieldError;
 
+  // Validasi dan simpan perubahan nama guru serta label kelas aktif.
   async function handleSaveProfile(e) {
     e.preventDefault();
     if (!hasProfileChanges || !isProfileValid || profileSaving) return;
@@ -181,6 +183,7 @@ export default function ProfilGuruClient() {
     ? 'Konfirmasi password baru tidak sama.'
     : '';
 
+  // Validasi dan kirim penggantian password guru; sesi perangkat lain akan diputus.
   async function handleChangePassword(e) {
     e.preventDefault();
     setPwSubmitted(true);

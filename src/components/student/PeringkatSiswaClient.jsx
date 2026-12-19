@@ -238,6 +238,7 @@ export default function PeringkatSiswaClient() {
   const rows = serverRows !== null ? serverRows : localRows;
   const tableRows = rows.slice(3);
 
+  // Sinkronkan filter kelas dan paket ke query URL agar tautan dapat dibagikan.
   function updateUrl(nextClassId, nextPackId) {
     const params = new URLSearchParams();
     if (nextClassId) params.set('classId', nextClassId);
@@ -245,6 +246,7 @@ export default function PeringkatSiswaClient() {
     router.replace(`/peringkat-siswa?${params.toString()}`, { scroll: false });
   }
 
+  // Saat pindah kelas, reset pilihan paket ke agregat keseluruhan.
   function handleClassChange(e) {
     const nextClass = e.target.value;
     setServerRows(null);
@@ -257,6 +259,7 @@ export default function PeringkatSiswaClient() {
     updateUrl(selectedClassId, nextPack);
   }
 
+  // Gunakan reload penuh agar seluruh state memori dan cookie sesi bersih.
   async function handleLogout(e) {
     e.preventDefault();
     try {

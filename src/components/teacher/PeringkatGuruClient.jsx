@@ -100,6 +100,7 @@ export default function PeringkatGuruClient() {
   const reqPackId = searchParams.get('packId') || 'all';
   const packs = activeClass ? getPacksForClass(activeClass, false) : [];
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
+  // Normalkan nilai `weekly` lama ke mode agregat keseluruhan (`all`).
   const selectedPackId =
     rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
       ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)

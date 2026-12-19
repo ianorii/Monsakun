@@ -18,6 +18,7 @@ export {
 
 const MonsakunContext = createContext(null);
 
+// Wrapper fetch JSON dengan pengiriman cookie same-origin dan error berstatus HTTP.
 async function requestJson(url, options = {}) {
   const opts = {
     method: 'GET',
@@ -64,6 +65,7 @@ export function MonsakunProvider({ children }) {
     return next;
   }, []);
 
+  // Muat state awal dari server; abaikan pembaruan jika provider sudah unmount.
   useEffect(() => {
     let cancelled = false;
     async function init() {
@@ -83,6 +85,7 @@ export function MonsakunProvider({ children }) {
     };
   }, []);
 
+  // Perbarui satu entri siswa di state lokal tanpa refetch penuh.
   const mergeStudent = useCallback((student) => {
     if (!student) return;
     setState((prev) => {
@@ -94,6 +97,7 @@ export function MonsakunProvider({ children }) {
     });
   }, []);
 
+  // Perbarui satu paket soal di state lokal tanpa refetch penuh.
   const mergePack = useCallback((pack) => {
     if (!pack) return;
     setState((prev) => {
@@ -249,6 +253,18 @@ export function MonsakunProvider({ children }) {
     return data;
   }, []);
 
+  // Muat ulang state setelah reset agar seluruh statistik siswa ikut diperbarui.
+  const resetPackProgress = useCallback(
+    async (packId) => {
+      const data = await requestJson(`/api/packs/${encodeURIComponent(packId)}/reset`, {
+        method: 'POST',
+      });
+      await refreshState();
+      return data;
+    },
+    [refreshState]
+  );
+
   const submitAttempt = useCallback(
     async (packId, payload) => {
       const data = await requestJson(`/api/packs/${encodeURIComponent(packId)}/attempt`, {
@@ -286,6 +302,7 @@ export function MonsakunProvider({ children }) {
     createPack,
     updatePack,
     deletePack,
+    resetPackProgress,
     submitAttempt,
     getPacksForClass: (classId, includeDrafts) =>
       getPacksForClassFromState(state, classId, includeDrafts),
