@@ -48,9 +48,9 @@ function TeacherPodiumCard({ rank, student, elevated }) {
         {student && <StudentAvatar student={student} sizeClass={sizeClass} />}
       </div>
       <div className="min-w-0 w-full">
-        <h2 className={`${elevated ? 'font-headline text-headline-md' : 'font-title text-title-md sm:text-title-lg'} text-on-surface truncate underline underline-offset-2`}>
+        <h2 className={`${elevated ? 'font-headline text-headline-md' : 'font-title text-title-md sm:text-title-lg'} text-on-surface truncate`}>
           {student ? (
-            <Link href={detailUrl} onClick={(e) => e.stopPropagation()} className="underline underline-offset-2">
+            <Link href={detailUrl} onClick={(e) => e.stopPropagation()}>
               {student.name}
             </Link>
           ) : (

@@ -5,20 +5,10 @@ import Link from 'next/link';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
 
-const STAGES = [
-  { id: 'lemon', color: '#FFEC35', label: 'Panggung Lemon' },
-  { id: 'ceri', color: '#E02F4B', label: 'Panggung Ceri' },
-  { id: 'beri', color: '#FF86AE', label: 'Panggung Beri' },
-  { id: 'lima', color: '#8ED12F', label: 'Panggung Lima' },
-  { id: 'jeruk', color: '#FF8A1F', label: 'Panggung Jeruk' },
-  { id: 'kola', color: '#C98B5E', label: 'Panggung Kola' },
-];
-
 const WORDMARK_CHARS = 'Monsakun'.split('');
 
 export default function LandingClient() {
   const { state, currentStudent } = useMonsakun();
-  const [stage, setStage] = useState('lemon');
   const [parallax, setParallax] = useState({ px: 0, py: 0 });
   const [waveKey, setWaveKey] = useState(0);
   const [waving, setWaving] = useState(false);
@@ -32,24 +22,15 @@ export default function LandingClient() {
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let mainLabel = 'Main sekarang';
+  let mainLabel = 'Masuk';
   let mainTo = '/masuk';
-  let navLabel = 'Masuk';
-  let navTo = '/masuk';
-  let peekTo = '/masuk';
 
   if (role === 'student') {
     mainLabel = 'Buka Beranda Siswa';
     mainTo = '/siswa';
-    navLabel = state.session.name || 'Beranda Siswa';
-    navTo = '/siswa';
-    peekTo = '/susun-cerita';
   } else if (role === 'teacher') {
     mainLabel = 'Buka Beranda Guru';
     mainTo = '/guru';
-    navLabel = 'Beranda Guru';
-    navTo = '/guru';
-    peekTo = '/susun-cerita';
   }
 
   function handlePointerMove(e) {
@@ -76,18 +57,14 @@ export default function LandingClient() {
   }
 
   return (
-    <main className="hero-root" data-stage={stage}>
+    <main className="hero-root" data-stage="lemon">
       <section
         className="hero-stage"
         id="atas"
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       >
-        <header className="hero-nav">
-          <Link className="hero-pill" href={navTo}>
-            {navLabel}
-          </Link>
-        </header>
+        <header className="hero-nav" aria-hidden="true" />
 
         <div className="hero-center">
           <div className="cast" aria-hidden="true">
@@ -139,26 +116,13 @@ export default function LandingClient() {
         </div>
 
         <footer className="hero-foot">
-          <div className="stages" role="group" aria-label="Pilih warna panggung">
-            {STAGES.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                style={{ '--c': st.color }}
-                aria-label={st.label}
-                aria-pressed={stage === st.id ? 'true' : 'false'}
-                onClick={() => setStage(st.id)}
-              />
-            ))}
-          </div>
-
           {hasApprovedClass && (
-            <Link className="peek" href={peekTo} aria-label="Lihat soal hari ini">
+            <div className="peek">
               <p className="peek__label">Soal hari ini</p>
               <p className="peek__eq">
                 5 + 3 = <b>?</b>
               </p>
-            </Link>
+            </div>
           )}
         </footer>
       </section>

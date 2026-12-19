@@ -42,12 +42,9 @@ export default function LoginClient() {
   const [teacherRegInvalid, setTeacherRegInvalid] = useState({ name: false, email: false, password: false, confirm: false });
 
   const isSiswa = roleTab === 'siswa';
-  const mascotBubble = isSiswa
-    ? (stuMode === 'register' ? 'Yuk buat akun barumu!' : 'Siapa namamu, jagoan?')
-    : (teacherMode === 'register' ? 'Yuk buat akun gurumu!' : 'Halo, Bu/Pak Guru!');
   const headingText = isSiswa
-    ? (stuMode === 'register' ? 'Buat akunmu' : 'Yuk, masuk ke Monsakun!')
-    : (teacherMode === 'register' ? 'Buat akun guru' : 'Yuk, masuk ke Monsakun!');
+    ? (stuMode === 'register' ? 'Buat akunmu' : 'Login Siswa')
+    : (teacherMode === 'register' ? 'Buat akun guru' : 'Login Guru');
 
   const inputClass = (isInvalid, extraPadRight = false) =>
     `w-full rounded-md bg-surface-container-lowest border-2 ${
@@ -203,20 +200,8 @@ export default function LoginClient() {
           aria-labelledby="login-heading"
           className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg"
         >
-          <div className="flex flex-col items-center text-center gap-gutter-sm">
-            <div className="flex items-center justify-center gap-gutter-md w-full">
-              <img
-                src="/images/teman_monsa_pintar.png"
-                alt=""
-                className="w-[76px] h-[76px] sm:w-20 sm:h-20 rounded-xl border-[3px] border-ink object-cover bg-surface-container-low shrink-0"
-              />
-              <div className="bg-primary-container border-[3px] border-ink rounded-xl px-3.5 py-2.5 text-left max-w-[220px]">
-                <p id="mascot-bubble" className="font-title text-title-md text-ink leading-snug">
-                  {mascotBubble}
-                </p>
-              </div>
-            </div>
-            <h1 id="login-heading" className="font-headline text-headline-lg-mobile text-on-surface text-balance mt-1">
+          <div className="flex flex-col items-center text-center">
+            <h1 id="login-heading" className="font-headline text-headline-lg-mobile text-on-surface text-balance">
               {headingText}
             </h1>
           </div>

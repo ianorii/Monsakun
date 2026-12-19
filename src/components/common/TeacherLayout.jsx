@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getInitials, getMembershipStatus } from '@/utils/monsakunHelpers';
+import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 const NAV_ITEMS = [
   { key: 'home', to: '/guru', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
@@ -20,7 +20,6 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
     state.session && state.session.name && state.session.name !== 'Tamu'
       ? state.session.name
       : 'Guru';
-  const teacherInitials = getInitials(teacherName);
 
   const pendingCount = activeClass
     ? students.filter((s) => getMembershipStatus(s, activeClass) === 'pending').length
@@ -82,20 +81,36 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
         <div className="hidden lg:flex flex-col gap-gutter-sm">
           <Link
             href="/guru/profil"
+            aria-label="Buka profil guru"
             aria-current={activeNav === 'profile' ? 'page' : undefined}
-            className={`flex items-center gap-gutter-sm rounded-xl border-[3px] border-ink p-3 transition-colors ${
+            className={`group flex items-center justify-between gap-gutter-sm rounded-xl border-[3px] border-ink p-3.5 shadow-[0_4px_0_#2E170D] transition-[transform,box-shadow,background-color] duration-press hover:-translate-y-0.5 hover:shadow-[0_6px_0_#2E170D] active:translate-y-[3px] active:shadow-[0_1px_0_#2E170D] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${
               activeNav === 'profile'
                 ? 'bg-primary-container'
                 : 'bg-surface-container-lowest hover:bg-surface-container-low'
             }`}
           >
-            <div className="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">
-              {teacherInitials}
+            <div className="min-w-0 flex flex-col items-start gap-1.5">
+              <p
+                data-teacher-name
+                title={teacherName}
+                className="w-full font-display text-[17px] leading-tight font-extrabold text-on-surface truncate"
+              >
+                {teacherName}
+              </p>
+              <span
+                className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[11px] leading-none font-bold text-ink ${
+                  activeNav === 'profile' ? 'bg-surface-container-lowest' : 'bg-primary-container'
+                }`}
+              >
+                Guru
+              </span>
             </div>
-            <div className="min-w-0">
-              <p data-teacher-name className="font-title text-title-md text-on-surface truncate">{teacherName}</p>
-              <p className="font-body text-body-md text-on-surface-variant truncate">Guru</p>
-            </div>
+            <span
+              className="material-symbols-outlined text-[20px] text-ink shrink-0 transition-transform duration-press group-hover:translate-x-0.5"
+              aria-hidden="true"
+            >
+              chevron_right
+            </span>
           </Link>
           <button
             type="button"
