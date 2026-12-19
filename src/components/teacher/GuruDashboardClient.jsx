@@ -17,7 +17,6 @@ const FILTER_OPTIONS = [
   { key: 'semua', label: 'Semua' },
   { key: 'Tuntas', label: 'Tuntas' },
   { key: 'Berlatih', label: 'Berlatih' },
-  { key: 'Perlu Bantuan', label: 'Perlu Bantuan' },
 ];
 
 export default function GuruDashboardClient() {
@@ -52,7 +51,6 @@ export default function GuruDashboardClient() {
 
   let tuntasCount = 0;
   let berlatihCount = 0;
-  let attentionCount = 0;
   let accSum = 0;
   let timeSum = 0;
   let timeCount = 0;
@@ -62,7 +60,6 @@ export default function GuruDashboardClient() {
     const st = computeLearningStatus(s);
     if (st === 'Tuntas') tuntasCount += 1;
     else if (st === 'Berlatih') berlatihCount += 1;
-    else if (st === 'Perlu Bantuan') attentionCount += 1;
     accSum += s.accuracy || 0;
     if ((s.avgTimeSec || 0) > 0) {
       timeSum += s.avgTimeSec;
@@ -105,7 +102,6 @@ export default function GuruDashboardClient() {
     semua: list.length,
     Tuntas: tuntasCount,
     Berlatih: berlatihCount,
-    'Perlu Bantuan': attentionCount,
   };
 
   function handleDownloadCsv() {
