@@ -76,9 +76,11 @@ CREATE TABLE IF NOT EXISTS packs (
   pattern TEXT NOT NULL,
   instruction TEXT NOT NULL DEFAULT '',
   hint TEXT NOT NULL DEFAULT '',
-  correct_order_json TEXT NOT NULL,
-  cards_json TEXT NOT NULL,
-  decoys_json TEXT NOT NULL,
+  correct_order_json TEXT NOT NULL DEFAULT '[]',
+  cards_json TEXT NOT NULL DEFAULT '[]',
+  decoys_json TEXT NOT NULL DEFAULT '[]',
+  options_json TEXT NOT NULL DEFAULT '[]',
+  answer_keys_json TEXT NOT NULL DEFAULT '[]',
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL
 );
@@ -227,6 +229,8 @@ async function createConnection(optionsOrDatabaseUrl) {
   const pgWrapper = new MonsakunPgDatabase(pool);
   await pgWrapper.exec(PG_SCHEMA_SQL);
   await pgWrapper.exec("ALTER TABLE classes ADD COLUMN IF NOT EXISTS teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna';");
+  await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
+  await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
   return pgWrapper;
 }
 

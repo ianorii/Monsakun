@@ -2,9 +2,20 @@
 
 const { ValidationError, NotFoundError } = require('../utils/errors');
 
+function isNewFormatPack(pack) {
+  return Boolean(
+    pack &&
+    Array.isArray(pack.options) &&
+    pack.options.length > 0 &&
+    Array.isArray(pack.answerKeys) &&
+    pack.answerKeys.length > 0
+  );
+}
+
 /**
- * Layer 2 (Business Logic): Evaluates 3-card story arrangements, diagnoses misconceptions,
- * awards points, and persists student mastery progress atomically.
+ * Layer 2 (Business Logic): Evaluates story arrangements (supporting both new
+ * `options` + multi `answerKeys` format and legacy 3-card format), diagnoses
+ * misconceptions, awards points, and persists student mastery progress atomically.
  */
 class PuzzleService {
   constructor({ db, packRepo, studentRepo }) {
@@ -14,9 +25,6 @@ class PuzzleService {
   }
 
   async evaluateAttempt({ session, packId, slotCardIds, attemptsCount, elapsedSec, isDemo, isPreview }) {
-    if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {
-      throw new ValidationError('Pasang 3 kartu cerita dulu sebelum diperiksa ya!');
-    }
     const pack = await this.packRepo.findById(packId);
     if (!pack) {
       throw new NotFoundError('Paket soal tidak ditemukan.');
@@ -24,16 +32,89 @@ class PuzzleService {
 
     const attempts = Math.max(1, Number(attemptsCount) || 1);
     const durationSec = Math.max(5, Number(elapsedSec) || 60);
-    const allCards = (pack.cards || []).concat(pack.decoys || []);
-    const slotTexts = slotCardIds.map((cid) => {
-      const found = allCards.find((c) => c.id === cid);
-      return found ? found.text : '';
-    });
+    const useNewFormat = isNewFormatPack(pack);
 
-    const isCorrect =
-      slotCardIds[0] === pack.correctOrder[0] &&
-      slotCardIds[1] === pack.correctOrder[1] &&
-      slotCardIds[2] === pack.correctOrder[2];
+    let isCorrect = false;
+    let slotTexts = [];
+    let decoyHit = null;
+    let wrongSlotIdx = -1;
+    let diagMsg = '';
+
+    if (useNewFormat) {
+      const submitted = Array.isArray(slotCardIds)
+        ? slotCardIds.filter((v) => v !== null && v !== undefined && v !== '')
+        : [];
+      if (submitted.length !== 3) {
+        throw new ValidationError('Pasang tepat 3 opsi sebelum diperiksa ya!');
+      }
+
+      const optionCount = pack.options.length;
+      const submittedNums = [];
+      const seen = new Set();
+      for (const raw of submitted) {
+        const num = Number(raw);
+        if (!Number.isInteger(num) || num < 1 || num > optionCount) {
+          throw new ValidationError(`Pilihan opsi berada di luar rentang 1–${optionCount}.`);
+        }
+        if (seen.has(num)) {
+          throw new ValidationError(`Opsi ${num} tidak boleh dipilih dua kali.`);
+        }
+        seen.add(num);
+        submittedNums.push(num);
+      }
+
+      slotTexts = submittedNums.map((num) => String(pack.options[num - 1] || ''));
+      isCorrect = pack.answerKeys.some(
+        (key) =>
+          Array.isArray(key) &&
+          key.length === submittedNums.length &&
+          key.every((num, idx) => Number(num) === submittedNums[idx])
+      );
+
+      if (!isCorrect) {
+        const firstKey = pack.answerKeys.find((k) => Array.isArray(k) && k.length > 0) || [];
+        for (let si = 0; si < Math.max(submittedNums.length, firstKey.length); si++) {
+          if (submittedNums[si] !== Number(firstKey[si])) {
+            wrongSlotIdx = si;
+            break;
+          }
+        }
+        if (wrongSlotIdx === -1) wrongSlotIdx = 0;
+        diagMsg = `Urutan jawaban belum tepat di posisi ${wrongSlotIdx + 1}. Periksa kembali pilihanmu dan coba lagi!`;
+      }
+    } else {
+      if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {
+        throw new ValidationError('Pasang 3 kartu cerita dulu sebelum diperiksa ya!');
+      }
+      const allCards = (pack.cards || []).concat(pack.decoys || []);
+      slotTexts = slotCardIds.map((cid) => {
+        const found = allCards.find((c) => c.id === cid);
+        return found ? found.text : '';
+      });
+
+      isCorrect =
+        slotCardIds[0] === pack.correctOrder[0] &&
+        slotCardIds[1] === pack.correctOrder[1] &&
+        slotCardIds[2] === pack.correctOrder[2];
+
+      if (!isCorrect) {
+        for (let si = 0; si < 3; si++) {
+          const sid = slotCardIds[si];
+          const foundDecoy = (pack.decoys || []).find((d) => d.id === sid);
+          if (foundDecoy) {
+            decoyHit = foundDecoy;
+            wrongSlotIdx = si;
+            break;
+          }
+          if (sid !== pack.correctOrder[si] && wrongSlotIdx === -1) {
+            wrongSlotIdx = si;
+          }
+        }
+        diagMsg = decoyHit && decoyHit.feedback
+          ? decoyHit.feedback
+          : `Urutan kartu di posisi ${wrongSlotIdx + 1} belum tepat. Periksa alur awal → perubahan → hasil.`;
+      }
+    }
 
     const role = (session && session.role) || 'guest';
     const persistStudent = role === 'student' && session.userId && !isDemo && !isPreview;
@@ -130,26 +211,6 @@ class PuzzleService {
       };
     }
 
-    // Incorrect arrangement: run decoy & ordering diagnostic
-    let decoyHit = null;
-    let wrongSlotIdx = -1;
-    for (let si = 0; si < 3; si++) {
-      const sid = slotCardIds[si];
-      const foundDecoy = (pack.decoys || []).find((d) => d.id === sid);
-      if (foundDecoy) {
-        decoyHit = foundDecoy;
-        wrongSlotIdx = si;
-        break;
-      }
-      if (sid !== pack.correctOrder[si] && wrongSlotIdx === -1) {
-        wrongSlotIdx = si;
-      }
-    }
-
-    const diagMsg = decoyHit && decoyHit.feedback
-      ? decoyHit.feedback
-      : `Urutan kartu di posisi ${wrongSlotIdx + 1} belum tepat. Periksa alur awal → perubahan → hasil.`;
-
     let updatedStudent = null;
     if (persistStudent) {
       await this.db.transaction(async () => {
@@ -176,7 +237,9 @@ class PuzzleService {
           lastAttempt: {
             packTitle: `${pack.title} · ${pack.eq}`,
             eq: pack.eq,
-            statusLabel: `Salah: ${decoyHit ? 'kartu pengecoh' : 'urutan kartu'}`,
+            statusLabel: useNewFormat
+              ? 'Salah: urutan opsi'
+              : `Salah: ${decoyHit ? 'kartu pengecoh' : 'urutan kartu'}`,
             wrongSlotIndex: wrongSlotIdx,
             slots: slotTexts
           }

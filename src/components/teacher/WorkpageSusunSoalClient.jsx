@@ -1,17 +1,91 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
 
-const PATTERNS = [
-  { value: 'Pengurangan diambil (a - b = ?)', label: 'Pengurangan diambil' },
-  { value: 'Penjumlahan gabung (a + b = ?)', label: 'Penjumlahan gabung' },
-  { value: 'Perbandingan selisih (? - b = c)', label: 'Perbandingan selisih' },
-  { value: 'Penjumlahan bertambah (a + ? = c)', label: 'Penjumlahan bertambah' },
-];
+const MIN_OPTIONS = 5;
+const MAX_OPTIONS = 7;
+const ANSWER_KEY_LENGTH = 3;
+
+function createEmptyOptions() {
+  return Array.from({ length: MIN_OPTIONS }, () => '');
+}
+
+function normalizeLoadedOptions(rawOptions) {
+  if (!Array.isArray(rawOptions) || rawOptions.length === 0) {
+    return createEmptyOptions();
+  }
+  const sliced = rawOptions.slice(0, MAX_OPTIONS).map((item) => String(item ?? ''));
+  while (sliced.length < MIN_OPTIONS) {
+    sliced.push('');
+  }
+  return sliced;
+}
+
+function normalizeLoadedAnswerKeys(rawKeys) {
+  if (!Array.isArray(rawKeys)) return [];
+  return rawKeys
+    .filter((k) => Array.isArray(k))
+    .map((k) => k.map((n) => Number(n)).filter((n) => Number.isInteger(n)));
+}
+
+function validateAnswerKeys(answerKeys, optionCount) {
+  const keyErrors = answerKeys.map(() => '');
+  const seenSignatures = new Map();
+  let firstError = '';
+
+  for (let i = 0; i < answerKeys.length; i++) {
+    const key = answerKeys[i];
+    if (!Array.isArray(key) || key.length === 0) {
+      const msg = `Kunci ini harus berisi tepat ${ANSWER_KEY_LENGTH} nomor opsi.`;
+      keyErrors[i] = msg;
+      if (!firstError) firstError = 'Kunci jawaban belum diisi';
+      continue;
+    }
+
+    if (key.length !== ANSWER_KEY_LENGTH) {
+      const msg = `Kunci ini harus berisi tepat ${ANSWER_KEY_LENGTH} nomor opsi (saat ini ${key.length}).`;
+      keyErrors[i] = msg;
+      if (!firstError) firstError = `Kunci jawaban harus tepat ${ANSWER_KEY_LENGTH} langkah`;
+      continue;
+    }
+
+    const seenInKey = new Set();
+    let invalidMsg = '';
+    for (const num of key) {
+      if (!Number.isInteger(num) || num < 1 || num > optionCount) {
+        invalidMsg = `Nomor ${num} di luar rentang opsi 1–${optionCount}.`;
+        break;
+      }
+      if (seenInKey.has(num)) {
+        invalidMsg = `Nomor ${num} tidak boleh muncul dua kali dalam satu kunci.`;
+        break;
+      }
+      seenInKey.add(num);
+    }
+
+    if (invalidMsg) {
+      keyErrors[i] = invalidMsg;
+      if (!firstError) firstError = invalidMsg;
+      continue;
+    }
+
+    const signature = key.join(',');
+    if (seenSignatures.has(signature)) {
+      const prevIdx = seenSignatures.get(signature);
+      const msg = `Urutan duplikat dengan Kunci #${prevIdx + 1} (${key.join(' → ')}).`;
+      keyErrors[i] = msg;
+      if (!firstError) firstError = 'Kunci jawaban tidak boleh duplikat';
+    } else {
+      seenSignatures.set(signature, i);
+    }
+  }
+
+  return { keyErrors, firstError };
+}
 
 export default function WorkpageSusunSoalClient() {
   const { state, createPack, updatePack, deletePack, getPacksForClass } = useMonsakun();
@@ -33,31 +107,25 @@ export default function WorkpageSusunSoalClient() {
   const [loadedKey, setLoadedKey] = useState('');
   const [editorTitle, setEditorTitle] = useState('Editor Soal Baru');
   const [eq, setEq] = useState('');
-  const [pattern, setPattern] = useState(PATTERNS[0].value);
   const [instruction, setInstruction] = useState('');
-  const [card1, setCard1] = useState('');
-  const [card2, setCard2] = useState('');
-  const [card3, setCard3] = useState('');
-  const [decoy1, setDecoy1] = useState('');
-  const [diag1, setDiag1] = useState('');
-  const [decoy2, setDecoy2] = useState('');
-  const [diag2, setDiag2] = useState('');
+  const [options, setOptions] = useState(() => createEmptyOptions());
+  const [answerKeys, setAnswerKeys] = useState([]);
   const [saveStatus, setSaveStatus] = useState('');
+  const [isLegacyPack, setIsLegacyPack] = useState(false);
 
   function loadPackIntoForm(p, idx) {
     if (!p) return;
     setActivePackId(p.id);
     setEditorTitle(p.title || `Editor Soal #${(idx || 0) + 1}`);
     setEq(p.eq || '');
-    if (p.pattern) setPattern(p.pattern);
     setInstruction(p.instruction || '');
-    setCard1(p.cards && p.cards[0] ? p.cards[0].text : '');
-    setCard2(p.cards && p.cards[1] ? p.cards[1].text : '');
-    setCard3(p.cards && p.cards[2] ? p.cards[2].text : '');
-    setDecoy1(p.decoys && p.decoys[0] ? p.decoys[0].text : '');
-    setDiag1(p.decoys && p.decoys[0] ? p.decoys[0].feedback : '');
-    setDecoy2(p.decoys && p.decoys[1] ? p.decoys[1].text : '');
-    setDiag2(p.decoys && p.decoys[1] ? p.decoys[1].feedback : '');
+
+    const hasNewOptions = Array.isArray(p.options) && p.options.length > 0;
+    const hasOldCards = (Array.isArray(p.cards) && p.cards.length > 0) || (Array.isArray(p.decoys) && p.decoys.length > 0);
+    setIsLegacyPack(!hasNewOptions && hasOldCards);
+
+    setOptions(normalizeLoadedOptions(p.options));
+    setAnswerKeys(normalizeLoadedAnswerKeys(p.answerKeys));
   }
 
   const targetKey = `${activeClass}::${reqPackId}::${packs.length}`;
@@ -73,63 +141,109 @@ export default function WorkpageSusunSoalClient() {
     }
   }
 
-  const classLabel = (activeClass && classes[activeClass] && classes[activeClass].label) || (activeClass ? `Kelas ${activeClass}` : '—');
+  const classLabel =
+    (activeClass && classes[activeClass] && classes[activeClass].label) ||
+    (activeClass ? `Kelas ${activeClass}` : '—');
+
   const eqTrim = eq.trim();
-  const cardsOk = card1.trim() && card2.trim() && card3.trim();
+  const optionsOk =
+    options.length >= MIN_OPTIONS &&
+    options.length <= MAX_OPTIONS &&
+    options.every((opt) => opt.trim().length > 0);
+  const { keyErrors, firstError: answerKeyError } = validateAnswerKeys(answerKeys, options.length);
+  const hasAnswerKeys = answerKeys.length > 0 && answerKeys.every((k) => k.length > 0);
+
   const validationMsg = !eqTrim
     ? 'Persamaan target belum diisi'
-    : !cardsOk
-      ? 'Lengkapi 3 kartu cerita dulu'
-      : '';
+    : !optionsOk
+      ? 'Opsi belum lengkap (minimal 5 terisi)'
+      : !hasAnswerKeys
+        ? 'Kunci jawaban belum diisi'
+        : answerKeyError;
 
-  function handleNewProblem() {
+  const isFormValid = !validationMsg;
+
+  function resetToNewForm() {
     setActivePackId(null);
     setEditorTitle('Editor Soal Baru');
-    setEq('8 − 2 = ?');
-    setInstruction('Buatlah soal pengurangan dengan hasil akhir 6');
-    setCard1('Di meja ada 8 kue donat.');
-    setCard2('Adik memakan 2 kue donat.');
-    setCard3('Berapa kue donat yang tersisa di meja?');
-    setDecoy1('Ibu membeli 2 kue donat lagi.');
-    setDiag1('Ceritanya menambah, padahal persamaannya mengurangi (− 2).');
-    setDecoy2('Berapa kue donat yang dimakan adik?');
-    setDiag2('Pertanyaan menanyakan yang dimakan, bukan sisa kue di meja.');
-    setSaveStatus('Draf soal baru siap disimpan atau diterbitkan.');
+    setEq('');
+    setInstruction('');
+    setOptions(createEmptyOptions());
+    setAnswerKeys([]);
+    setIsLegacyPack(false);
+  }
+
+  function handleNewProblem() {
+    resetToNewForm();
+    setSaveStatus('Editor soal baru siap diisi.');
+  }
+
+  function handleOptionChange(idx, value) {
+    setOptions((prev) => prev.map((item, i) => (i === idx ? value : item)));
+  }
+
+  function handleAddOption() {
+    setOptions((prev) => (prev.length >= MAX_OPTIONS ? prev : [...prev, '']));
+  }
+
+  function handleRemoveOption(removeIdx) {
+    if (options.length <= MIN_OPTIONS) return;
+    const removedNum = removeIdx + 1;
+    setOptions((prev) => prev.filter((_, i) => i !== removeIdx));
+    setAnswerKeys((prev) =>
+      prev
+        .map((key) =>
+          key
+            .filter((num) => num !== removedNum)
+            .map((num) => (num > removedNum ? num - 1 : num))
+        )
+        .filter((key) => key.length > 0)
+    );
+  }
+
+  function handleAddAnswerKey() {
+    setAnswerKeys((prev) => [...prev, []]);
+  }
+
+  function handleRemoveAnswerKey(removeIdx) {
+    setAnswerKeys((prev) => prev.filter((_, i) => i !== removeIdx));
+  }
+
+  function handleToggleKeyOption(keyIdx, optionNum) {
+    setAnswerKeys((prev) =>
+      prev.map((key, i) => {
+        if (i !== keyIdx) return key;
+        if (key.includes(optionNum)) {
+          return key.filter((num) => num !== optionNum);
+        }
+        if (key.length >= ANSWER_KEY_LENGTH) return key;
+        return [...key, optionNum];
+      })
+    );
   }
 
   async function saveCurrentPack(targetStatus, forceCreate = false) {
-    const existingPack = !forceCreate ? packs.find((p) => p.id === activePackId) : null;
-    const eqVal = eq.trim() || '8 − 2 = ?';
-    const decoys = [];
-    if (decoy1.trim()) {
-      decoys.push({
-        id: 'd1',
-        text: decoy1.trim(),
-        feedback: diag1.trim() || 'Periksa kembali tanda operasi pada persamaan.',
-      });
-    }
-    if (decoy2.trim()) {
-      decoys.push({
-        id: 'd2',
-        text: decoy2.trim(),
-        feedback: diag2.trim() || 'Periksa kembali tokoh atau benda dalam cerita.',
-      });
+    const isDraft = targetStatus === 'Draf';
+    if (!isDraft && !isFormValid) {
+      setSaveStatus(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
+      return;
     }
 
+    const existingPack = !forceCreate ? packs.find((p) => p.id === activePackId) : null;
+    const eqVal = eq.trim();
+    const trimmedOptions = options.map((opt) => opt.trim());
+
     const payload = {
-      title: existingPack ? existingPack.title : `Paket Baru · ${eqVal}`,
+      title: existingPack
+        ? existingPack.title
+        : `Paket Baru${eqVal ? ` · ${eqVal}` : ''}`,
       classId: activeClass,
       status: targetStatus || (existingPack && existingPack.status) || 'Draf',
       eq: eqVal,
-      pattern,
       instruction: instruction.trim(),
       hint: instruction.trim(),
-      cards: [
-        { id: 'c1', text: card1.trim() || 'Kartu awal' },
-        { id: 'c2', text: card2.trim() || 'Kartu perubahan' },
-        { id: 'c3', text: card3.trim() || 'Kartu pertanyaan' },
-      ],
-      decoys,
+      options: trimmedOptions,
+      answerKeys,
     };
 
     try {
@@ -138,13 +252,14 @@ export default function WorkpageSusunSoalClient() {
         : await createPack(payload);
       setActivePackId(saved.id);
       setEditorTitle(saved.title);
+      setIsLegacyPack(false);
       if (forceCreate) {
         setSaveStatus('Soal diduplikat sebagai draf baru.');
       } else {
         setSaveStatus(
           saved.status === 'Siap'
-            ? `Diterbitkan! Soal "${saved.eq}" sekarang tampil di halaman Susun Cerita siswa ${classLabel}.`
-            : `Draf soal "${saved.eq}" berhasil disimpan ke database.`
+            ? `Diterbitkan! Soal "${saved.eq}" sekarang tampil untuk siswa ${classLabel}.`
+            : `Draf soal${saved.eq ? ` "${saved.eq}"` : ''} berhasil disimpan ke database.`
         );
       }
     } catch (err) {
@@ -160,17 +275,7 @@ export default function WorkpageSusunSoalClient() {
       if (remaining.length) {
         loadPackIntoForm(remaining[0], 0);
       } else {
-        setActivePackId(null);
-        setEditorTitle('Editor Soal Baru');
-        setEq('');
-        setInstruction('');
-        setCard1('');
-        setCard2('');
-        setCard3('');
-        setDecoy1('');
-        setDiag1('');
-        setDecoy2('');
-        setDiag2('');
+        resetToNewForm();
       }
       setSaveStatus('Soal dihapus dari database.');
     } catch (err) {
@@ -209,8 +314,9 @@ export default function WorkpageSusunSoalClient() {
           <button
             id="top-publish-btn"
             type="button"
+            disabled={!isFormValid}
             onClick={() => saveCurrentPack('Siap')}
-            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer"
+            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">publish</span>
             <span>Terbitkan</span>
@@ -263,7 +369,7 @@ export default function WorkpageSusunSoalClient() {
                         <span className="w-6 h-6 rounded-full bg-surface-container-lowest border-2 border-ink flex items-center justify-center font-label text-[12px] shrink-0">
                           {idx + 1}
                         </span>
-                        <span>{p.eq}</span>
+                        <span>{p.eq || 'Tanpa persamaan'}</span>
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[13px] shrink-0 ${
@@ -292,15 +398,26 @@ export default function WorkpageSusunSoalClient() {
               <h2 id="editor-title" className="font-headline text-headline-md text-on-surface">{editorTitle}</h2>
             </div>
             {validationMsg && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold">
+              <span
+                id="validation-badge"
+                className="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold"
+                role="status"
+                aria-live="polite"
+              >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
                 <span>{validationMsg}</span>
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
-            <div className="md:col-span-4 flex flex-col gap-1.5">
+          {isLegacyPack && (
+            <div className="rounded-xl border-2 border-ink bg-tertiary-container/40 px-gutter-md py-3 font-body text-[14px] text-on-surface">
+              Soal ini memakai format lama (kartu urutan benar &amp; pengecoh). Data lama di database tidak dihapus; isi Opsi dan Kunci jawaban baru lalu simpan untuk memperbarui formatnya.
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-gutter-md">
+            <div className="flex flex-col gap-1.5">
               <label htmlFor="eq-input" className="font-label text-[14px] font-semibold text-on-surface">Persamaan</label>
               <input
                 id="eq-input"
@@ -312,21 +429,7 @@ export default function WorkpageSusunSoalClient() {
               />
             </div>
 
-            <div className="md:col-span-8 flex flex-col gap-1.5">
-              <label htmlFor="pattern-select" className="font-label text-[14px] font-semibold text-on-surface">Pola soal cerita</label>
-              <select
-                id="pattern-select"
-                value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
-                className="w-full rounded-md bg-surface-container-low border-2 border-ink px-3 py-2.5 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-              >
-                {PATTERNS.map((pt) => (
-                  <option key={pt.value} value={pt.value}>{pt.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="md:col-span-12 flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <label htmlFor="instruction-input" className="font-label text-[14px] font-semibold text-on-surface">
                 Instruksi untuk siswa
               </label>
@@ -341,97 +444,158 @@ export default function WorkpageSusunSoalClient() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-gutter-sm">
-            <h3 className="font-title text-title-lg text-on-surface">Urutan benar</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              <div className="bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-lima border-2 border-ink flex items-center justify-center font-label text-label-sm text-ink shrink-0">1</span>
-                  <label htmlFor="card-1-input" className="font-title text-title-md text-on-surface">Awal cerita</label>
-                </div>
-                <textarea
-                  id="card-1-input"
-                  rows={3}
-                  value={card1}
-                  onChange={(e) => setCard1(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink p-2.5 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-                />
-              </div>
-
-              <div className="bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-jeruk border-2 border-ink flex items-center justify-center font-label text-label-sm text-ink shrink-0">2</span>
-                  <label htmlFor="card-2-input" className="font-title text-title-md text-on-surface">Apa yang terjadi?</label>
-                </div>
-                <textarea
-                  id="card-2-input"
-                  rows={3}
-                  value={card2}
-                  onChange={(e) => setCard2(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink p-2.5 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-                />
-              </div>
-
-              <div className="bg-surface-container-low border-2 border-ink rounded-xl p-gutter-md flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-lemon border-2 border-ink flex items-center justify-center font-label text-label-sm text-ink shrink-0">3</span>
-                  <label htmlFor="card-3-input" className="font-title text-title-md text-on-surface">Pertanyaan</label>
-                </div>
-                <textarea
-                  id="card-3-input"
-                  rows={3}
-                  value={card3}
-                  onChange={(e) => setCard3(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink p-2.5 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-                />
-              </div>
+          <section className="flex flex-col gap-gutter-sm" aria-labelledby="options-heading">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="options-heading" className="font-title text-title-lg text-on-surface">Opsi</h3>
+              <span className="font-label text-[13px] font-semibold text-on-surface-variant tabular-nums">
+                {options.length} / {MAX_OPTIONS} opsi (min. {MIN_OPTIONS})
+              </span>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-gutter-sm">
-            <h3 className="font-title text-title-lg text-on-surface">Kartu pengecoh</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <div className="bg-tertiary-container/40 border-2 border-ink rounded-xl p-gutter-md flex flex-col gap-2">
-                <label htmlFor="decoy-1-input" className="font-label text-[14px] font-semibold text-on-surface">Pengecoh 1 · operasi</label>
-                <textarea
-                  id="decoy-1-input"
-                  rows={2}
-                  value={decoy1}
-                  onChange={(e) => setDecoy1(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-                />
-                <label htmlFor="diag-1-input" className="font-label text-[14px] font-semibold text-on-surface-variant">Pesan umpan balik</label>
-                <textarea
-                  id="diag-1-input"
-                  rows={2}
-                  value={diag1}
-                  onChange={(e) => setDiag1(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-md text-on-surface focus:ring-0 focus:border-ink"
-                />
-              </div>
-
-              <div className="bg-tertiary-container/40 border-2 border-ink rounded-xl p-gutter-md flex flex-col gap-2">
-                <label htmlFor="decoy-2-input" className="font-label text-[14px] font-semibold text-on-surface">Pengecoh 2 · tokoh</label>
-                <textarea
-                  id="decoy-2-input"
-                  rows={2}
-                  value={decoy2}
-                  onChange={(e) => setDecoy2(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
-                />
-                <label htmlFor="diag-2-input" className="font-label text-[14px] font-semibold text-on-surface-variant">Pesan umpan balik</label>
-                <textarea
-                  id="diag-2-input"
-                  rows={2}
-                  value={diag2}
-                  onChange={(e) => setDiag2(e.target.value)}
-                  className="w-full rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-md text-on-surface focus:ring-0 focus:border-ink"
-                />
-              </div>
+            <div className="flex flex-col gap-2.5">
+              {options.map((opt, idx) => {
+                const optionNum = idx + 1;
+                const canDelete = options.length > MIN_OPTIONS;
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 bg-surface-container-low border-2 border-ink rounded-xl p-2.5"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-label text-[14px] font-bold text-ink shrink-0 tabular-nums">
+                      {optionNum}
+                    </span>
+                    <input
+                      id={`option-${optionNum}-input`}
+                      type="text"
+                      value={opt}
+                      onChange={(e) => handleOptionChange(idx, e.target.value)}
+                      placeholder={`Tulis teks opsi ${optionNum}...`}
+                      aria-label={`Opsi ${optionNum}`}
+                      className="flex-1 min-w-0 rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
+                    />
+                    <button
+                      type="button"
+                      disabled={!canDelete}
+                      onClick={() => handleRemoveOption(idx)}
+                      aria-label={`Hapus opsi ${optionNum}`}
+                      title={canDelete ? `Hapus opsi ${optionNum}` : `Minimal ${MIN_OPTIONS} opsi`}
+                      className="inline-flex items-center justify-center rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container w-10 h-10 shrink-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-surface-container-lowest"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
-          </div>
+
+            <div>
+              <button
+                id="add-option-btn"
+                type="button"
+                disabled={options.length >= MAX_OPTIONS}
+                onClick={handleAddOption}
+                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span>Tambah opsi</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-gutter-sm" aria-labelledby="answer-keys-heading">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="answer-keys-heading" className="font-title text-title-lg text-on-surface">Kunci jawaban</h3>
+              <span className="font-label text-[13px] font-semibold text-on-surface-variant">
+                Tepat {ANSWER_KEY_LENGTH} langkah · Urutan klik = urutan jawaban
+              </span>
+            </div>
+
+            {answerKeys.length === 0 ? (
+              <p className="font-body text-body-md text-on-surface-variant bg-surface-container-low border-2 border-dashed border-ink/40 rounded-xl px-gutter-md py-3">
+                Belum ada kunci jawaban. Klik &ldquo;+ Tambah kunci jawaban&rdquo; lalu pilih nomor opsi sesuai urutannya.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {answerKeys.map((key, keyIdx) => {
+                  const keyError = keyErrors[keyIdx];
+                  return (
+                    <div
+                      key={keyIdx}
+                      className={`rounded-xl border-2 border-ink p-gutter-md flex flex-col gap-3 ${
+                        keyError ? 'bg-error-container/30' : 'bg-surface-container-low'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-title text-title-md text-on-surface">
+                            Kunci #{keyIdx + 1}
+                          </span>
+                          <span className="inline-flex items-center rounded-full border-2 border-ink bg-surface-container-lowest px-3 py-0.5 font-label text-[14px] font-semibold text-ink tabular-nums">
+                            {key.length > 0 ? key.join(' → ') : 'Belum dipilih'}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAnswerKey(keyIdx)}
+                          aria-label={`Hapus kunci jawaban #${keyIdx + 1}`}
+                          className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container font-label text-[13px] font-semibold px-3 py-1.5 min-h-[36px] cursor-pointer transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {options.map((_, optIdx) => {
+                          const optionNum = optIdx + 1;
+                          const posInKey = key.indexOf(optionNum);
+                          const isSelected = posInKey !== -1;
+                          const isFull = !isSelected && key.length >= ANSWER_KEY_LENGTH;
+                          return (
+                            <button
+                              key={optionNum}
+                              type="button"
+                              disabled={isFull}
+                              onClick={() => handleToggleKeyOption(keyIdx, optionNum)}
+                              aria-pressed={isSelected}
+                              className={`inline-flex items-center justify-center gap-1 rounded-full border-2 border-ink min-w-[44px] h-[44px] px-3 font-label text-[15px] font-bold transition-colors tabular-nums ${
+                                isSelected
+                                  ? 'bg-lima text-ink cursor-pointer'
+                                  : isFull
+                                    ? 'bg-surface-container-low text-on-surface-variant opacity-45 cursor-not-allowed'
+                                    : 'bg-surface-container-lowest text-on-surface hover:bg-primary-container/50 cursor-pointer'
+                              }`}
+                            >
+                              <span>{optionNum}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {keyError && (
+                        <p className="font-body text-[14px] font-medium text-on-error-container" role="alert">
+                          {keyError}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div>
+              <button
+                id="add-answer-key-btn"
+                type="button"
+                onClick={handleAddAnswerKey}
+                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span>Tambah kunci jawaban</span>
+              </button>
+            </div>
+          </section>
 
           <footer className="pt-gutter-md border-t-2 border-ink/15 flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
@@ -450,7 +614,7 @@ export default function WorkpageSusunSoalClient() {
                   type="button"
                   disabled={!activePackId}
                   onClick={handleDelete}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                   <span>Hapus soal</span>
@@ -470,11 +634,16 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="publish-problem-btn"
                   type="button"
+                  disabled={!isFormValid}
                   onClick={() => {
+                    if (!isFormValid) {
+                      setSaveStatus(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
+                      return;
+                    }
                     const existing = packs.find((p) => p.id === activePackId);
                     saveCurrentPack(existing ? existing.status : 'Draf');
                   }}
-                  className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press"
+                  className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
                   <span>Simpan</span>
