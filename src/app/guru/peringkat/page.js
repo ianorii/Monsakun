@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PeringkatGuruPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh stage-bg flex items-center justify-center p-6 font-label text-on-surface">Memuat...</div>}>
+    <Suspense fallback={<div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">Memuat...</div>}>
       <ProtectedRoute allowedRoles={['teacher']}>
         <PeringkatGuruClient />
       </ProtectedRoute>

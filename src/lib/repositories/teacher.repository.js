@@ -29,6 +29,24 @@ class TeacherRepository {
     );
     return this.findById(id);
   }
+
+  /** Updates a teacher's name and email, returning the updated row. */
+  async updateProfile(id, { name, email }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    await this.db.run(
+      'UPDATE teachers SET name = ?, email = ? WHERE id = ?',
+      [name, cleanEmail, id]
+    );
+    return this.findById(id);
+  }
+
+  /** Updates a teacher's password hash. */
+  async updatePassword(id, passwordHash) {
+    await this.db.run(
+      'UPDATE teachers SET password_hash = ? WHERE id = ?',
+      [passwordHash, id]
+    );
+  }
 }
 
 module.exports = TeacherRepository;

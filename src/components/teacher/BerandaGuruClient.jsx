@@ -174,9 +174,6 @@ export default function BerandaGuruClient() {
               Kode: {clsInfo.code}
             </span>
           </div>
-          <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Halo, <span data-teacher-first-name>{firstName}</span>
-          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
