@@ -86,15 +86,6 @@ export default function BerandaGuruClient() {
           const accuracy = attemptedEntries.length > 0
             ? Math.round(attemptedEntries.reduce((sum, [, st]) => sum + (st.accuracy || 0), 0) / attemptedEntries.length)
             : (pStat ? pStat.accuracy || 0 : 0);
-          const hasStarted = attemptedEntries.length > 0 || Boolean(pStat && ((pStat.attempts || 0) > 0 || pStat.solved));
-          const isTuntas = selectedPackTotalQ > 0
-            ? (correctCount >= selectedPackTotalQ || Boolean(pStat && pStat.solved && qEntries.length === 0))
-            : Boolean(pStat && pStat.solved);
-          const status = isTuntas
-            ? 'Tuntas'
-            : hasStarted
-              ? 'Sedang mengerjakan'
-              : 'Belum mulai';
 
           return {
             id: s.id,
@@ -107,7 +98,6 @@ export default function BerandaGuruClient() {
             totalCount: selectedPackTotalQ,
             accuracy,
             points,
-            status,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
@@ -119,7 +109,7 @@ export default function BerandaGuruClient() {
     const packLabel = selectedPackObj.title && selectedPackObj.title.trim()
       ? selectedPackObj.title.trim()
       : 'Paket tanpa nama';
-    const rows = [['Nama', 'Kelas', 'Paket', 'Soal Benar', 'Total Soal', 'Akurasi (%)', 'Poin', 'Status']];
+    const rows = [['Nama', 'Kelas', 'Paket', 'Soal Benar', 'Total Soal', 'Akurasi (%)', 'Poin']];
     recapRows.forEach((row) => {
       rows.push([
         row.name,
@@ -129,7 +119,6 @@ export default function BerandaGuruClient() {
         row.totalCount,
         row.accuracy,
         row.points,
-        row.status,
       ]);
     });
     const csv = rows.map((r) => r.map(csvEscape).join(',')).join('\n');
@@ -193,7 +182,7 @@ export default function BerandaGuruClient() {
             </span>
           </div>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Halo, <span data-teacher-first-name>{firstName}</span>! · <span id="header-class-name">{clsInfo.label}</span>
+            Halo, <span data-teacher-first-name>{firstName}</span>
           </h1>
         </div>
 
@@ -464,48 +453,34 @@ export default function BerandaGuruClient() {
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface">Nama siswa</th>
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Soal benar</th>
                     <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Akurasi</th>
-                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Poin</th>
-                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-right whitespace-nowrap">Status</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-right whitespace-nowrap">Poin</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink/15">
-                  {recapRows.map((row) => {
-                    const statusCls =
-                      row.status === 'Tuntas'
-                        ? 'bg-secondary-container text-on-secondary-container'
-                        : row.status === 'Sedang mengerjakan'
-                          ? 'bg-tertiary-container text-on-tertiary-container'
-                          : 'bg-surface-container text-on-surface-variant';
-                    return (
-                      <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
-                        <td className="px-3.5 py-2.5">
-                          <Link
-                            href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
-                            className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
-                          >
-                            <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />
-                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                          </Link>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center font-label text-[14px] text-ink tabular-nums whitespace-nowrap">
-                          {row.correctCount}/{row.totalCount}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-surface tabular-nums whitespace-nowrap">
-                          {row.accuracy}%
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center whitespace-nowrap">
-                          <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[13px] text-ink tabular-nums">
-                            {row.points}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                          <span className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[13px] ${statusCls}`}>
-                            {row.status}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {recapRows.map((row) => (
+                    <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
+                      <td className="px-3.5 py-2.5">
+                        <Link
+                          href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
+                          className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
+                        >
+                          <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />
+                          <span className="font-title text-title-md text-ink truncate">{row.name}</span>
+                        </Link>
+                      </td>
+                      <td className="px-3.5 py-2.5 text-center font-label text-[14px] text-ink tabular-nums whitespace-nowrap">
+                        {row.correctCount}/{row.totalCount}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-surface tabular-nums whitespace-nowrap">
+                        {row.accuracy}%
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[13px] text-ink tabular-nums">
+                          {row.points}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

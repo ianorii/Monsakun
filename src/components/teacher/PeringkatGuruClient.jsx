@@ -19,7 +19,7 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
         ? 'order-2 md:order-1 p-gutter-md sm:p-gutter-lg'
         : 'order-3 p-gutter-md sm:p-gutter-lg';
 
-  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.weeklyPoints || 0) : 0;
+  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.totalPoints || 0) : 0;
   const acc = student ? (typeof student._displayAccuracy === 'number' ? student._displayAccuracy : student.accuracy || 0) : 0;
   const meta = !student
     ? 'Belum ada siswa'
@@ -90,13 +90,13 @@ export default function PeringkatGuruClient() {
 
   const [selectedClass, setActiveClass] = useState('');
   const activeClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
-  const reqPackId = searchParams.get('packId') || 'weekly';
+  const reqPackId = searchParams.get('packId') || 'all';
   const packs = activeClass ? getPacksForClass(activeClass, false) : [];
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
   const selectedPackId =
-    rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
-      ? rawSelectedPackId
-      : 'weekly';
+    rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
+      ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
+      : 'all';
 
   async function handleLogout(e) {
     e.preventDefault();
@@ -107,7 +107,7 @@ export default function PeringkatGuruClient() {
   }
 
   const classLabel = (activeClass && classes[activeClass] && classes[activeClass].label) || (activeClass ? `Kelas ${activeClass}` : '—');
-  const isPackMode = selectedPackId !== 'weekly';
+  const isPackMode = selectedPackId !== 'all';
   const packObj = packs.find((p) => p.id === selectedPackId);
   const rows = activeClass ? getLeaderboard(activeClass, selectedPackId) : [];
 
@@ -144,36 +144,33 @@ export default function PeringkatGuruClient() {
               <h1 className="font-display text-headline-lg-mobile md:text-display-lg text-ink text-balance">
                 Peringkat Penyusun Cerita
               </h1>
-              <p id="active-class-subtitle" className="font-label text-[14px] text-ink/90">
-                {isPackMode && packObj
-                  ? `${classLabel} · ${packObj.title} (${packObj.eq})`
-                  : `${classLabel} · Reset tiap Senin`}
-              </p>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-sm w-full">
-            <div id="class-tabs" className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Pilih kelas">
-              {classIds.map((cid) => {
-                const active = cid === activeClass;
-                const lbl = (classes[cid] && classes[cid].label) || `Kelas ${cid}`;
-                return (
-                  <button
-                    key={cid}
-                    type="button"
-                    aria-pressed={active ? 'true' : 'false'}
-                    onClick={() => setActiveClass(cid)}
-                    className={
-                      active
-                        ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
-                        : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
-                    }
-                  >
-                    {lbl}
-                  </button>
-                );
-              })}
-            </div>
+            {classIds.length > 1 && (
+              <div id="class-tabs" className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Pilih kelas">
+                {classIds.map((cid) => {
+                  const active = cid === activeClass;
+                  const lbl = (classes[cid] && classes[cid].label) || `Kelas ${cid}`;
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      aria-pressed={active ? 'true' : 'false'}
+                      onClick={() => setActiveClass(cid)}
+                      className={
+                        active
+                          ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
+                          : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
+                      }
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <select
               id="pack-filter-select"
               aria-label="Pilih paket soal"
@@ -181,7 +178,7 @@ export default function PeringkatGuruClient() {
               onChange={(e) => setSelectedPackId(e.target.value)}
               className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] cursor-pointer focus:outline-none"
             >
-              <option value="weekly">Pekan ini</option>
+              <option value="all">Keseluruhan</option>
               {packs.map((pk) => (
                 <option key={pk.id} value={pk.id}>
                   {pk.title} ({pk.eq})
@@ -191,7 +188,7 @@ export default function PeringkatGuruClient() {
           </div>
         </section>
 
-        <section aria-label="Tiga besar minggu ini" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
+        <section aria-label="Tiga besar" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
           <TeacherPodiumCard rank={2} student={rows[1]} isPackMode={isPackMode} />
           <TeacherPodiumCard rank={1} student={rows[0]} isPackMode={isPackMode} elevated />
           <TeacherPodiumCard rank={3} student={rows[2]} isPackMode={isPackMode} />
@@ -220,7 +217,7 @@ export default function PeringkatGuruClient() {
                   rows.slice(3, 10).map((r, idx) => {
                     const rankNum = idx + 4;
                     const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
                     const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
                     const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                     return (
@@ -261,7 +258,7 @@ export default function PeringkatGuruClient() {
               rows.slice(3, 10).map((r, idx) => {
                 const rankNum = idx + 4;
                 const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
                 const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
                 const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                 return (

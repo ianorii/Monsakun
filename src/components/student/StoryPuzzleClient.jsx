@@ -197,7 +197,7 @@ export default function StoryPuzzleClient() {
     return () => cancelAnimationFrame(rafId);
   }, [p, shuffledOrderMap]);
 
-  const score = currentStudent ? currentStudent.weeklyPoints || 0 : 0;
+  const score = currentStudent ? currentStudent.totalPoints || 0 : 0;
 
   let backTo = '/';
   let backLabel = 'Beranda';

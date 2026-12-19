@@ -45,7 +45,7 @@ class LeaderboardService {
       return approved
         .map((s) => Object.assign({}, s, {
           teacherNote: '',
-          _displayPoints: s.weeklyPoints || 0,
+          _displayPoints: s.totalPoints || 0,
           _displayAccuracy: s.accuracy || 0,
           _packSolved: (s.doneCount || 0) > 0
         }))

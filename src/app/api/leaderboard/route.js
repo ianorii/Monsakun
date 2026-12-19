@@ -8,7 +8,7 @@ export async function GET(request) {
     const rows = await services.leaderboardService.getLeaderboard({
       session,
       classId: searchParams.get('classId') || (session && session.classId) || '2A',
-      packId: searchParams.get('packId') || 'weekly',
+      packId: searchParams.get('packId') || 'all',
     });
     return NextResponse.json({ leaderboard: rows });
   } catch (err) {

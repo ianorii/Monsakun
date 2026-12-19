@@ -391,7 +391,7 @@ export default function WorkpageSusunSoalClient() {
 
   if (!reqPackId || (ready && !targetPack)) {
     return (
-      <TeacherLayout activeNav="authoring" activeClass={activeClass}>
+      <TeacherLayout activeNav="home" activeClass={activeClass}>
         <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg max-w-lg mx-auto text-center flex flex-col items-center gap-gutter-md">
           <h1 className="font-headline text-headline-md text-on-surface">
             {!reqPackId ? 'Mengalihkan ke Dasbor Guru...' : 'Paket tidak ditemukan'}
@@ -412,7 +412,7 @@ export default function WorkpageSusunSoalClient() {
   }
 
   return (
-    <TeacherLayout activeNav="authoring" activeClass={activeClass}>
+    <TeacherLayout activeNav="home" activeClass={activeClass}>
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs min-w-0">
           <Link
@@ -420,7 +420,7 @@ export default function WorkpageSusunSoalClient() {
             className="inline-flex items-center gap-1 self-start font-label text-[14px] text-on-surface-variant hover:text-on-surface"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            <span>Kembali ke Dasbor</span>
+            <span>Kembali ke Beranda</span>
           </Link>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
             Susun Paket · <span id="header-pack-name">{displayPackTitle}</span>

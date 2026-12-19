@@ -132,11 +132,11 @@ export default function DetailSiswaClient() {
               <div className="flex flex-wrap items-center gap-2">
                 <span id="detail-meta" className="font-body text-[14px] sm:text-body-md text-on-surface-variant">
                   {activeStudent
-                    ? `NIS ${activeStudent.nis} · ${studentClassLabel}`
+                    ? studentClassLabel
                     : 'Setujui pendaftaran siswa atau tambahkan siswa di Daftar Siswa'}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-surface-container-low border-2 border-ink px-3 py-0.5 font-label text-[14px] text-ink tabular-nums">
-                  {(activeStudent && activeStudent.weeklyPoints) || 0} poin pekan ini
+                  {(activeStudent && activeStudent.totalPoints) || 0} total poin
                 </span>
               </div>
             </div>
@@ -162,9 +162,6 @@ export default function DetailSiswaClient() {
           <h2 className="font-title text-title-md sm:text-title-lg text-on-surface">Akurasi</h2>
           <p id="metric-acc" className="font-display text-headline-lg-mobile sm:text-display-lg text-on-surface tabular-nums">
             {(activeStudent && activeStudent.accuracy) || 0}%
-          </p>
-          <p id="metric-done" className="font-body text-[14px] text-on-surface-variant tabular-nums">
-            {(activeStudent && activeStudent.doneCount) || 0} / {activeStudent && activeStudent.totalCount != null ? activeStudent.totalCount : 0} soal tuntas
           </p>
         </article>
 

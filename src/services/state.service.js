@@ -1,9 +1,7 @@
 'use strict';
 
-const { getMondayKey } = require('../lib/seed');
-
 /**
- * Layer 2 (Business Logic): Coordinates weekly reset policy and role-scoped bootstrap state.
+ * Layer 2 (Business Logic): Coordinates role-scoped bootstrap state.
  */
 class StateService {
   constructor({ db, metaRepo, classRepo, studentRepo, packRepo }) {
@@ -14,24 +12,10 @@ class StateService {
     this.packRepo = packRepo;
   }
 
-  /** Resets weeklyPoints every Monday 00:00 if the stored weekKey is stale. */
-  async ensureWeeklyReset() {
-    const currentWeek = getMondayKey(new Date());
-    const storedWeek = await this.metaRepo.get('weekKey');
-    if (storedWeek !== currentWeek) {
-      await this.db.transaction(async () => {
-        await this.studentRepo.resetAllWeeklyPoints();
-        await this.metaRepo.set('weekKey', currentWeek);
-      });
-    }
-    return currentWeek;
-  }
-
   /**
    * Returns role-appropriate application state for bootstrapping the frontend presentation layer.
    */
   async getBootstrapState(session) {
-    const weekKey = await this.ensureWeeklyReset();
     const role = (session && session.role) || 'guest';
     const allClasses = await this.classRepo.findAllAsMap();
     const allPacks = await this.packRepo.findAll();
@@ -123,7 +107,7 @@ class StateService {
     }
 
     return {
-      weekKey,
+      weekKey: '',
       session: {
         role: session ? session.role : 'guest',
         userId: session ? session.userId : null,

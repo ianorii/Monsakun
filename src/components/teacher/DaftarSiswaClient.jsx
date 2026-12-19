@@ -1,23 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { computeLearningStatus, getMembershipStatus } from '@/utils/monsakunHelpers';
-
-function badgeStyle(status) {
-  if (status === 'Tuntas') return { cls: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle' };
-  if (status === 'Berlatih') return { cls: 'bg-tertiary-container text-on-tertiary-container', icon: 'schedule' };
-  return { cls: 'bg-error-container text-on-error-container', icon: 'warning' };
-}
-
-const FILTER_OPTIONS = [
-  { key: 'semua', label: 'Semua' },
-  { key: 'Tuntas', label: 'Tuntas' },
-  { key: 'Berlatih', label: 'Berlatih' },
-];
+import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 export default function DaftarSiswaClient() {
   const { state, addStudent, updateStudentStatus } = useMonsakun();
@@ -30,25 +18,12 @@ export default function DaftarSiswaClient() {
 
   const [selectedClass, setActiveClass] = useState('');
   const [search, setSearch] = useState('');
-  const [activeFilter, setActiveFilter] = useState('semua');
-  const [filterOpen, setFilterOpen] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [newStudentName, setNewStudentName] = useState('');
   const [addError, setAddError] = useState('');
-  const filterWrapRef = useRef(null);
 
   const activeClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
-
-  useEffect(() => {
-    function handleOutside(e) {
-      if (filterWrapRef.current && !filterWrapRef.current.contains(e.target)) {
-        setFilterOpen(false);
-      }
-    }
-    document.addEventListener('click', handleOutside);
-    return () => document.removeEventListener('click', handleOutside);
-  }, []);
 
   const classLabel = (activeClass && classes[activeClass] && classes[activeClass].label) || (activeClass ? `Kelas ${activeClass}` : '—');
   const classCode = (activeClass && classes[activeClass] && classes[activeClass].code) || (activeClass ? `MONSA-${activeClass}` : '—');
@@ -60,27 +35,10 @@ export default function DaftarSiswaClient() {
     (s) => getMembershipStatus(s, activeClass) === 'approved'
   );
 
-  let tuntasCount = 0;
-  let berlatihCount = 0;
-  approvedList.forEach((s) => {
-    const st = computeLearningStatus(s);
-    if (st === 'Tuntas') tuntasCount += 1;
-    else if (st === 'Berlatih') berlatihCount += 1;
-  });
-
   const q = search.trim().toLowerCase();
-  const filteredRows = approvedList.filter((s) => {
-    const lStatus = computeLearningStatus(s);
-    const matchStatus = activeFilter === 'semua' || lStatus === activeFilter;
-    const matchSearch = !q || s.name.toLowerCase().includes(q) || String(s.nis || '').includes(q);
-    return matchStatus && matchSearch;
-  });
-
-  const filterCounts = {
-    semua: approvedList.length,
-    Tuntas: tuntasCount,
-    Berlatih: berlatihCount,
-  };
+  const filteredRows = approvedList.filter(
+    (s) => !q || s.name.toLowerCase().includes(q)
+  );
 
   function handleCopyCode() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -171,7 +129,7 @@ export default function DaftarSiswaClient() {
                   <div className="min-w-0">
                     <p className="font-title text-title-md text-on-surface truncate">{s.name}</p>
                     <p className="font-body text-[14px] text-on-surface-variant truncate">
-                      {s.nis} · {s.joinedAgo || 'Baru saja'}
+                      {s.joinedAgo || 'Baru saja'}
                     </p>
                   </div>
                 </div>
@@ -215,56 +173,10 @@ export default function DaftarSiswaClient() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama atau NIS..."
-                aria-label="Cari nama atau NIS siswa"
+                placeholder="Cari nama siswa..."
+                aria-label="Cari nama siswa"
                 className="rounded-full bg-surface-container-lowest border-2 border-ink pl-9 pr-4 py-2 min-h-[44px] font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:border-ink w-full sm:w-56"
               />
-            </div>
-
-            <div className="relative" ref={filterWrapRef}>
-              <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={filterOpen ? 'true' : 'false'}
-                onClick={() => setFilterOpen((v) => !v)}
-                className="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-transform duration-press"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
-                <span>Filter: {FILTER_OPTIONS.find((f) => f.key === activeFilter)?.label || 'Semua'}</span>
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
-              </button>
-
-              {filterOpen && (
-                <div
-                  role="listbox"
-                  aria-label="Filter status siswa"
-                  className="absolute right-0 mt-2 w-52 z-30 sticker-card bg-surface-container-lowest rounded-xl p-1.5 flex flex-col gap-1"
-                >
-                  {FILTER_OPTIONS.map((opt) => {
-                    const active = opt.key === activeFilter;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        role="option"
-                        aria-selected={active ? 'true' : 'false'}
-                        onClick={() => {
-                          setActiveFilter(opt.key);
-                          setFilterOpen(false);
-                        }}
-                        className={`w-full text-left flex items-center justify-between rounded-lg px-3 py-2 min-h-[44px] font-label text-[14px] font-semibold cursor-pointer ${
-                          active
-                            ? 'bg-primary-container text-on-primary-container'
-                            : 'text-on-surface hover:bg-surface-container-low'
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        <span className="tabular-nums">{filterCounts[opt.key]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -275,10 +187,7 @@ export default function DaftarSiswaClient() {
               <thead className="bg-surface-container-low border-b-[3px] border-ink">
                 <tr>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Nama siswa</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">NIS</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Selesai</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Akurasi</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Status</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface text-right">
                     <span className="sr-only">Aksi</span>
                   </th>
@@ -287,15 +196,12 @@ export default function DaftarSiswaClient() {
               <tbody id="student-tbody" className="divide-y divide-outline-variant text-body-lg">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-gutter-lg py-gutter-xl text-center font-body text-body-lg text-on-surface-variant">
+                    <td colSpan={3} className="px-gutter-lg py-gutter-xl text-center font-body text-body-lg text-on-surface-variant">
                       Tidak ada siswa yang cocok dengan pencarian ini.
                     </td>
                   </tr>
                 ) : (
                   filteredRows.map((s) => {
-                    const lStatus = computeLearningStatus(s);
-                    const b = badgeStyle(lStatus);
-                    const totalCount = s.totalCount != null ? s.totalCount : 0;
                     const detailHref = `/guru/detail-siswa?nis=${encodeURIComponent(s.nis)}`;
                     return (
                       <tr key={s.id} className="hover:bg-surface-container-low/50 transition-colors">
@@ -305,18 +211,8 @@ export default function DaftarSiswaClient() {
                             <span className="font-title text-body-lg font-semibold text-on-surface">{s.name}</span>
                           </div>
                         </td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">{s.nis}</td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">
-                          {s.doneCount || 0} / {totalCount}
-                        </td>
                         <td className="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">
                           {s.accuracy || 0}%
-                        </td>
-                        <td className="px-gutter-lg py-gutter-md">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ${b.cls}`}>
-                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{b.icon}</span>
-                            <span>{lStatus}</span>
-                          </span>
                         </td>
                         <td className="px-gutter-lg py-gutter-md text-right">
                           <Link
@@ -342,9 +238,6 @@ export default function DaftarSiswaClient() {
               </li>
             ) : (
               filteredRows.map((s) => {
-                const lStatus = computeLearningStatus(s);
-                const b = badgeStyle(lStatus);
-                const totalCount = s.totalCount != null ? s.totalCount : 0;
                 const detailHref = `/guru/detail-siswa?nis=${encodeURIComponent(s.nis)}`;
                 return (
                   <li key={s.id} className="p-gutter-md flex flex-col gap-3">
@@ -354,13 +247,7 @@ export default function DaftarSiswaClient() {
                         <p className="font-title text-title-md text-on-surface truncate">{s.name}</p>
                       </div>
                       <span className="font-body text-[14px] text-on-surface tabular-nums shrink-0">
-                        {s.doneCount || 0}/{totalCount} · <strong>{s.accuracy || 0}%</strong>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-0.5 font-label text-[14px] font-semibold ${b.cls}`}>
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{b.icon}</span>
-                        <span>{lStatus}</span>
+                        <strong>{s.accuracy || 0}%</strong>
                       </span>
                     </div>
                     <Link

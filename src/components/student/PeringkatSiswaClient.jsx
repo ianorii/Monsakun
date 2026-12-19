@@ -20,7 +20,7 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
         : 'order-3 p-gutter-md sm:p-gutter-lg';
   const bgCls = isMe ? 'bg-secondary-container' : 'bg-surface-container-lowest';
 
-  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.weeklyPoints || 0) : 0;
+  const pts = student ? (typeof student._displayPoints === 'number' ? student._displayPoints : student.totalPoints || 0) : 0;
   const acc = student ? (typeof student._displayAccuracy === 'number' ? student._displayAccuracy : student.accuracy || 0) : 0;
   const meta = !student
     ? 'Belum ada siswa'
@@ -80,13 +80,13 @@ export default function PeringkatSiswaClient() {
         : 'Belum ada kelas';
 
   const packs = studentClass ? getPacksForClass(studentClass, false) : [];
-  const reqPackId = searchParams.get('packId') || 'weekly';
+  const reqPackId = searchParams.get('packId') || 'all';
 
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
   const selectedPackId =
-    rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
-      ? rawSelectedPackId
-      : 'weekly';
+    rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
+      ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
+      : 'all';
 
   async function handleLogout(e) {
     e.preventDefault();
@@ -96,7 +96,7 @@ export default function PeringkatSiswaClient() {
     router.push('/masuk');
   }
 
-  const isPackMode = selectedPackId !== 'weekly';
+  const isPackMode = selectedPackId !== 'all';
   const packObj = packs.find((p) => p.id === selectedPackId);
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
   const myId = currentStudent ? currentStudent.id : null;
@@ -157,7 +157,7 @@ export default function PeringkatSiswaClient() {
               onChange={(e) => setSelectedPackId(e.target.value)}
               className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] sm:text-label-md cursor-pointer focus:outline-none"
             >
-              <option value="weekly">Pekan ini</option>
+              <option value="all">Keseluruhan</option>
               {packs.map((pk) => (
                 <option key={pk.id} value={pk.id}>
                   {pk.title} ({pk.eq})
@@ -167,7 +167,7 @@ export default function PeringkatSiswaClient() {
           </div>
         </section>
 
-        <section aria-label="Tiga besar minggu ini" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
+        <section aria-label="Tiga besar" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
           <PodiumCard rank={2} student={rows[1]} isMe={Boolean(rows[1] && rows[1].id === myId)} isPackMode={isPackMode} />
           <PodiumCard rank={1} student={rows[0]} isMe={Boolean(rows[0] && rows[0].id === myId)} isPackMode={isPackMode} elevated />
           <PodiumCard rank={3} student={rows[2]} isMe={Boolean(rows[2] && rows[2].id === myId)} isPackMode={isPackMode} />
@@ -196,7 +196,7 @@ export default function PeringkatSiswaClient() {
                   rows.slice(3, 10).map((r, idx) => {
                     const rankNum = idx + 4;
                     const isMe = r.id === myId;
-                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                    const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
                     const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
                     const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                     return (
@@ -228,7 +228,7 @@ export default function PeringkatSiswaClient() {
               rows.slice(3, 10).map((r, idx) => {
                 const rankNum = idx + 4;
                 const isMe = r.id === myId;
-                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.weeklyPoints || 0;
+                const pts = typeof r._displayPoints === 'number' ? r._displayPoints : r.totalPoints || 0;
                 const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
                 const statusText = isPackMode ? (r._packSolved ? 'Tuntas' : 'Belum') : `${r.doneCount || 0} soal`;
                 return (

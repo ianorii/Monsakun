@@ -35,11 +35,11 @@ export default function BerandaSiswaClient() {
   const [joinStatus, setJoinStatus] = useState({ text: '', isError: false });
 
   const selectedPackKey =
-    rawSelectedPackKey === 'weekly' || packs.some((pk) => pk.id === rawSelectedPackKey)
-      ? rawSelectedPackKey
+    rawSelectedPackKey === 'all' || rawSelectedPackKey === 'weekly' || packs.some((pk) => pk.id === rawSelectedPackKey)
+      ? (rawSelectedPackKey === 'weekly' ? 'all' : rawSelectedPackKey)
       : packs.length
         ? packs[0].id
-        : 'weekly';
+        : 'all';
 
   function isPackSolved(pk) {
     if (!currentStudent) return false;
@@ -91,7 +91,7 @@ export default function BerandaSiswaClient() {
     ? currentStudent.nickname || currentStudent.name.split(' ')[0] || 'Siswa'
     : 'Siswa';
   const solvedCount = packs.filter(isPackSolved).length;
-  const weeklyLb = stuClass ? getLeaderboard(stuClass, 'weekly') : [];
+  const weeklyLb = stuClass ? getLeaderboard(stuClass, 'all') : [];
   const myWeeklyRankIdx = currentStudent ? weeklyLb.findIndex((s) => s.id === currentStudent.id) : -1;
 
   const memberships =
@@ -144,7 +144,7 @@ export default function BerandaSiswaClient() {
               >
                 star
               </span>
-              <span>{(currentStudent && currentStudent.weeklyPoints) || 0} poin</span>
+              <span>{(currentStudent && currentStudent.totalPoints) || 0} poin</span>
             </span>
 
             <Link
@@ -456,7 +456,7 @@ export default function BerandaSiswaClient() {
                         {pk.title} ({pk.eq})
                       </option>
                     ))}
-                    <option value="weekly">Pekan ini</option>
+                    <option value="all">Keseluruhan</option>
                   </>
                 )}
               </select>
