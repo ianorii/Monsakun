@@ -58,6 +58,17 @@ class ClassRepository {
       [id]
     );
   }
+  /** Updates the display label of a classroom. */
+  async updateLabel(id, label) {
+    await this.db.run(
+      'UPDATE classes SET label = ? WHERE id = ?',
+      [label, id]
+    );
+    return this.db.get(
+      'SELECT id, code, label, teacher_id AS "teacherId" FROM classes WHERE id = ?',
+      [id]
+    );
+  }
 }
 
 module.exports = ClassRepository;

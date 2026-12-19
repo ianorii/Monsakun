@@ -410,6 +410,22 @@ class StudentRepository {
     return this.findById(id);
   }
 
+  /** Updates a student's display name. */
+  async updateProfile(id, { name }) {
+    await this.db.run(
+      'UPDATE students SET name = ? WHERE id = ?',
+      [name, id]
+    );
+    return this.findById(id);
+  }
+
+  /** Updates a student's password hash. */
+  async updatePassword(id, passwordHash) {
+    await this.db.run(
+      'UPDATE students SET password_hash = ? WHERE id = ?',
+      [passwordHash, id]
+    );
+  }
   async updateProgress(id, patch) {
     await this.db.run(
       'UPDATE students SET accuracy = ? WHERE id = ?',

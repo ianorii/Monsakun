@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getInitials, getMembershipStatus } from '@/utils/monsakunHelpers';
+import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 const NAV_ITEMS = [
   { key: 'home', to: '/guru', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
@@ -11,18 +10,14 @@ const NAV_ITEMS = [
   { key: 'leaderboard', to: '/guru/peringkat', icon: 'emoji_events', mobileLabel: 'Peringkat', label: 'Peringkat Kelas' },
 ];
 
-export default function TeacherLayout({ activeNav, activeClass, onClassChange, children }) {
-  const { state, logout, setActiveClass } = useMonsakun();
-  const router = useRouter();
+export default function TeacherLayout({ activeNav, activeClass, children }) {
+  const { state } = useMonsakun();
 
-  const classes = state.classes || {};
-  const classIds = Object.keys(classes);
   const students = state.students || [];
   const teacherName =
     state.session && state.session.name && state.session.name !== 'Tamu'
       ? state.session.name
       : 'Guru';
-  const teacherInitials = getInitials(teacherName);
 
   const pendingCount = activeClass
     ? students.filter((s) => getMembershipStatus(s, activeClass) === 'pending').length
@@ -31,60 +26,27 @@ export default function TeacherLayout({ activeNav, activeClass, onClassChange, c
   async function handleLogout(e) {
     e.preventDefault();
     try {
-      await logout();
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    router.push('/masuk');
-  }
-
-  function handleSelectClass(e) {
-    const nextClass = e.target.value;
-    if (onClassChange) onClassChange(nextClass);
-    setActiveClass(nextClass).catch(() => {});
+    window.location.assign('/');
   }
 
   return (
     <div className="dash-bg text-on-surface font-body antialiased min-h-dvh flex flex-col lg:flex-row">
       <aside className="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md lg:gap-gutter-lg min-h-0 lg:min-h-dvh">
         <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-ink text-surface-container-lowest px-3.5 py-1 font-label text-[14px] font-semibold">
-                Guru
-              </span>
-            </div>
+          <div className="flex lg:hidden items-center justify-end gap-gutter-sm">
             <button
               type="button"
               onClick={handleLogout}
-              className="lg:hidden sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-beri text-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px]"
+              className="sticker-btn-sm inline-flex items-center gap-1 rounded-full bg-beri text-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px]"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
               <span>Keluar</span>
             </button>
           </div>
 
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="class-select" className="font-label text-[14px] font-semibold text-on-primary-container">
-              Kelas aktif
-            </label>
-            <select
-              id="class-select"
-              value={activeClass || ''}
-              onChange={handleSelectClass}
-              className="w-full rounded-md bg-surface-container-lowest text-on-surface border-[3px] border-ink font-title text-title-md px-3 py-2 min-h-[44px] focus:ring-0 focus:border-ink"
-            >
-              {classIds.map((cid) => {
-                const cnt = students.filter((s) => getMembershipStatus(s, cid) === 'approved').length;
-                const label = (classes[cid] && classes[cid].label) || `Kelas ${cid}`;
-                return (
-                  <option key={cid} value={cid}>
-                    {label} · {cnt} siswa
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          <nav aria-label="Navigasi Guru" className="grid grid-cols-5 lg:flex lg:flex-col gap-1 lg:gap-gutter-xs">
+          <nav aria-label="Navigasi Guru" className="grid grid-cols-3 lg:flex lg:flex-col gap-1 lg:gap-gutter-xs">
             {NAV_ITEMS.map((item) => {
               const isCurrent = activeNav === item.key;
               return (
@@ -115,15 +77,39 @@ export default function TeacherLayout({ activeNav, activeClass, onClassChange, c
         </div>
 
         <div className="hidden lg:flex flex-col gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm bg-surface-container-lowest rounded-xl border-[3px] border-ink p-3">
-            <div className="w-10 h-10 rounded-full bg-primary-container border-2 border-ink flex items-center justify-center font-title text-title-md text-on-primary-container shrink-0">
-              {teacherInitials}
+          <Link
+            href="/guru/profil"
+            aria-label="Buka profil guru"
+            aria-current={activeNav === 'profile' ? 'page' : undefined}
+            className={`group flex items-center justify-between gap-gutter-sm rounded-xl border-[3px] border-ink p-3.5 shadow-[0_4px_0_#2E170D] transition-[transform,box-shadow,background-color] duration-press hover:-translate-y-0.5 hover:shadow-[0_6px_0_#2E170D] active:translate-y-[3px] active:shadow-[0_1px_0_#2E170D] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${
+              activeNav === 'profile'
+                ? 'bg-primary-container'
+                : 'bg-surface-container-lowest hover:bg-surface-container-low'
+            }`}
+          >
+            <div className="min-w-0 flex flex-col items-start gap-1.5">
+              <p
+                data-teacher-name
+                title={teacherName}
+                className="w-full font-display text-[17px] leading-tight font-extrabold text-on-surface truncate"
+              >
+                {teacherName}
+              </p>
+              <span
+                className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[11px] leading-none font-bold text-ink ${
+                  activeNav === 'profile' ? 'bg-surface-container-lowest' : 'bg-primary-container'
+                }`}
+              >
+                Guru
+              </span>
             </div>
-            <div className="min-w-0">
-              <p data-teacher-name className="font-title text-title-md text-on-surface truncate">{teacherName}</p>
-              <p className="font-body text-body-md text-on-surface-variant truncate">Guru</p>
-            </div>
-          </div>
+            <span
+              className="material-symbols-outlined text-[20px] text-ink shrink-0 transition-transform duration-press group-hover:translate-x-0.5"
+              aria-hidden="true"
+            >
+              chevron_right
+            </span>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}

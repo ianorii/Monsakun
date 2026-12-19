@@ -268,7 +268,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 2vh var(--gutter) 4vh;
+  padding: 7vh var(--gutter) 2vh;
   position: relative;
 }
 .cast { position: absolute; inset: 0; pointer-events: none; z-index: 0; }

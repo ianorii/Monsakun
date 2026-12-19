@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 
-function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
+function TeacherPodiumCard({ rank, student, elevated }) {
   const router = useRouter();
   const sizeClass =
     rank === 1
@@ -20,11 +21,10 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
         : 'order-3 p-gutter-md sm:p-gutter-lg';
 
   const scoreVal = student ? (typeof student._displayScore === 'number' ? student._displayScore : student.score || 0) : 0;
-  const penaltyVal = student ? (typeof student._displayPenalty === 'number' ? student._displayPenalty : student.penalty || 0) : 0;
   const acc = student ? (typeof student._displayAccuracy === 'number' ? student._displayAccuracy : student.accuracy || 0) : 0;
   const meta = !student
     ? 'Belum ada siswa selesai'
-    : `Akurasi ${acc}% · Pinalti ${penaltyVal}`;
+    : `Akurasi ${acc}%`;
   const detailUrl = student ? `/guru/detail-siswa?nis=${encodeURIComponent(student.nis)}` : null;
 
   return (
@@ -48,9 +48,9 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
         {student && <StudentAvatar student={student} sizeClass={sizeClass} />}
       </div>
       <div className="min-w-0 w-full">
-        <h2 className={`${elevated ? 'font-headline text-headline-md' : 'font-title text-title-md sm:text-title-lg'} text-on-surface truncate underline underline-offset-2`}>
+        <h2 className={`${elevated ? 'font-headline text-headline-md' : 'font-title text-title-md sm:text-title-lg'} text-on-surface truncate`}>
           {student ? (
-            <Link href={detailUrl} onClick={(e) => e.stopPropagation()} className="underline underline-offset-2">
+            <Link href={detailUrl} onClick={(e) => e.stopPropagation()}>
               {student.name}
             </Link>
           ) : (
@@ -76,7 +76,7 @@ function TeacherPodiumCard({ rank, student, isPackMode, elevated }) {
 }
 
 export default function PeringkatGuruClient() {
-  const { state, logout, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -97,200 +97,151 @@ export default function PeringkatGuruClient() {
       ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
       : 'all';
 
-  async function handleLogout(e) {
-    e.preventDefault();
-    try {
-      await logout();
-    } catch {}
-    router.push('/masuk');
-  }
-
-  const classLabel = (activeClass && classes[activeClass] && classes[activeClass].label) || (activeClass ? `Kelas ${activeClass}` : '—');
-  const isPackMode = selectedPackId !== 'all';
-  const packObj = packs.find((p) => p.id === selectedPackId);
   const rows = activeClass ? getLeaderboard(activeClass, selectedPackId) : [];
 
   return (
-    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
-      <header className="max-w-5xl mx-auto w-full flex items-center justify-between gap-gutter-md">
-        <Link
-          href="/guru"
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          <span>Kembali ke Beranda</span>
-        </Link>
-        <button
-          id="logout-btn"
-          type="button"
-          onClick={handleLogout}
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-          <span>Keluar</span>
-        </button>
+    <TeacherLayout activeNav="leaderboard" activeClass={activeClass} onClassChange={setActiveClass}>
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+            Peringkat Kelas
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          {classIds.length > 1 && (
+            <div id="class-tabs" className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Pilih kelas">
+              {classIds.map((cid) => {
+                const active = cid === activeClass;
+                const lbl = (classes[cid] && classes[cid].label) || `Kelas ${cid}`;
+                return (
+                  <button
+                    key={cid}
+                    type="button"
+                    aria-pressed={active ? 'true' : 'false'}
+                    onClick={() => setActiveClass(cid)}
+                    className={
+                      active
+                        ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
+                        : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
+                    }
+                  >
+                    {lbl}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <select
+            id="pack-filter-select"
+            aria-label="Pilih paket soal"
+            value={selectedPackId}
+            onChange={(e) => setSelectedPackId(e.target.value)}
+            className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] cursor-pointer focus:outline-none"
+          >
+            <option value="all">Keseluruhan</option>
+            {packs.map((pk) => (
+              <option key={pk.id} value={pk.id}>
+                {pk.title} ({pk.eq})
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
 
-      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
-        <section className="flex flex-col gap-gutter-md">
-          <div className="flex items-start sm:items-center gap-gutter-md">
-            <img
-              src="/images/teman_monsa_juara.png"
-              alt=""
-              className="w-14 h-14 sm:w-24 sm:h-24 rounded-xl border-[3px] border-ink object-cover bg-surface-container-lowest shrink-0"
-            />
-            <div className="flex-1 min-w-0 flex flex-col gap-1">
-              <h1 className="font-display text-headline-lg-mobile md:text-display-lg text-ink text-balance">
-                Peringkat Penyusun Cerita
-              </h1>
-            </div>
-          </div>
+      <section aria-label="Tiga besar" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
+        <TeacherPodiumCard rank={2} student={rows[1]} />
+        <TeacherPodiumCard rank={1} student={rows[0]} elevated />
+        <TeacherPodiumCard rank={3} student={rows[2]} />
+      </section>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-sm w-full">
-            {classIds.length > 1 && (
-              <div id="class-tabs" className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Pilih kelas">
-                {classIds.map((cid) => {
-                  const active = cid === activeClass;
-                  const lbl = (classes[cid] && classes[cid].label) || `Kelas ${cid}`;
-                  return (
-                    <button
-                      key={cid}
-                      type="button"
-                      aria-pressed={active ? 'true' : 'false'}
-                      onClick={() => setActiveClass(cid)}
-                      className={
-                        active
-                          ? 'class-tab rounded-full border-2 border-ink bg-ink text-surface-container-lowest px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
-                          : 'class-tab rounded-full border-2 border-ink bg-surface-container-lowest text-on-surface px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer'
-                      }
-                    >
-                      {lbl}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <select
-              id="pack-filter-select"
-              aria-label="Pilih paket soal"
-              value={selectedPackId}
-              onChange={(e) => setSelectedPackId(e.target.value)}
-              className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] cursor-pointer focus:outline-none"
-            >
-              <option value="all">Keseluruhan</option>
-              {packs.map((pk) => (
-                <option key={pk.id} value={pk.id}>
-                  {pk.title} ({pk.eq})
-                </option>
-              ))}
-            </select>
-          </div>
-        </section>
-
-        <section aria-label="Tiga besar" className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg items-end">
-          <TeacherPodiumCard rank={2} student={rows[1]} isPackMode={isPackMode} />
-          <TeacherPodiumCard rank={1} student={rows[0]} isPackMode={isPackMode} elevated />
-          <TeacherPodiumCard rank={3} student={rows[2]} isPackMode={isPackMode} />
-        </section>
-
-        <section aria-label="Daftar peringkat lengkap" className="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-surface-container-low border-b-[3px] border-ink">
+      <section aria-label="Daftar peringkat lengkap" className="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-surface-container-low border-b-[3px] border-ink">
+              <tr>
+                <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
+                <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
+                <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
+                <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Skor</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant">
+              {rows.length === 0 ? (
                 <tr>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Peringkat</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Nama siswa</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Akurasi</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface">Pinalti</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface text-right">Skor</th>
+                  <td colSpan={4} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
+                    Belum ada siswa yang menyelesaikan paket ini.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant">
-                {rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                      Belum ada siswa yang menyelesaikan paket ini.
-                    </td>
-                  </tr>
-                ) : (
-                  rows.slice(3).map((r, idx) => {
-                    const rankNum = idx + 4;
-                    const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                    const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
-                    const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
-                    const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                    return (
-                      <tr key={r.id} onClick={() => router.push(detailUrl)} className="hover:bg-surface-container-low/50 cursor-pointer">
-                        <td className="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#{rankNum}</td>
-                        <td className="px-gutter-lg py-gutter-md">
-                          <Link
-                            href={detailUrl}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-gutter-sm font-title text-title-md text-on-surface underline underline-offset-2"
-                          >
-                            <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
-                            <span>{r.name}</span>
-                          </Link>
-                        </td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">{acc}%</td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-error-container tabular-nums">{penaltyVal}</td>
-                        <td className="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">
-                          <span className="inline-flex items-center gap-1">
-                            {scoreVal} skor
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="md:hidden divide-y-2 divide-outline-variant">
-            {rows.length === 0 ? (
-              <li className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                Belum ada siswa yang menyelesaikan paket ini.
-              </li>
-            ) : (
-              rows.slice(3).map((r, idx) => {
-                const rankNum = idx + 4;
-                const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
-                const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
-                const penaltyVal = typeof r._displayPenalty === 'number' ? r._displayPenalty : r.penalty || 0;
-                const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
-                return (
-                  <li key={r.id}>
-                    <Link href={detailUrl} className="px-gutter-md py-3 min-h-[56px] flex items-center justify-between gap-2 hover:bg-surface-container-low/50">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="font-display text-title-md text-on-surface tabular-nums w-7 shrink-0">#{rankNum}</span>
-                        <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
-                        <div className="min-w-0">
-                          <p className="font-title text-title-md text-on-surface truncate underline underline-offset-2">{r.name}</p>
-                          <p className="font-body text-[14px] text-on-surface-variant tabular-nums">Akurasi {acc}% · Pinalti {penaltyVal}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink tabular-nums">
+              ) : (
+                rows.slice(3).map((r, idx) => {
+                  const rankNum = idx + 4;
+                  const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
+                  const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+                  const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
+                  return (
+                    <tr key={r.id} onClick={() => router.push(detailUrl)} className="hover:bg-surface-container-low/50 cursor-pointer">
+                      <td className="px-gutter-lg py-gutter-md font-display text-title-lg text-on-surface tabular-nums">#{rankNum}</td>
+                      <td className="px-gutter-lg py-gutter-md">
+                        <Link
+                          href={detailUrl}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-gutter-sm font-title text-title-md text-on-surface underline underline-offset-2"
+                        >
+                          <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
+                          <span>{r.name}</span>
+                        </Link>
+                      </td>
+                      <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">{acc}%</td>
+                      <td className="px-gutter-lg py-gutter-md text-right font-label text-label-md text-on-surface tabular-nums">
+                        <span className="inline-flex items-center gap-1">
                           {scoreVal} skor
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                         </span>
-                        <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">chevron_right</span>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </section>
-      </main>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <footer className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-end gap-2 font-body text-[14px] text-ink">
-        <Link href="/guru/siswa" className="font-label text-[14px] underline underline-offset-4 py-1">
-          Lihat Daftar Siswa
-        </Link>
-      </footer>
-    </div>
+        <ul className="md:hidden divide-y-2 divide-outline-variant">
+          {rows.length === 0 ? (
+            <li className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
+              Belum ada siswa yang menyelesaikan paket ini.
+            </li>
+          ) : (
+            rows.slice(3).map((r, idx) => {
+              const rankNum = idx + 4;
+              const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
+              const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
+              const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
+              return (
+                <li key={r.id}>
+                  <Link href={detailUrl} className="px-gutter-md py-3 min-h-[56px] flex items-center justify-between gap-2 hover:bg-surface-container-low/50">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-display text-title-md text-on-surface tabular-nums w-7 shrink-0">#{rankNum}</span>
+                      <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
+                      <div className="min-w-0">
+                        <p className="font-title text-title-md text-on-surface truncate underline underline-offset-2">{r.name}</p>
+                        <p className="font-body text-[14px] text-on-surface-variant tabular-nums">Akurasi {acc}%</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink tabular-nums">
+                        {scoreVal} skor
+                      </span>
+                      <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">chevron_right</span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      </section>
+    </TeacherLayout>
   );
 }

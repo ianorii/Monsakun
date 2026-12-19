@@ -58,6 +58,15 @@ export function getActiveStudentClassId(student, session) {
   return '';
 }
 
+export function isStudentPackCompleted(student, pack) {
+  if (!student || !pack) return false;
+  const st = student.packStats && student.packStats[pack.id];
+  if (st && st.solved) return true;
+  if (student.solvedProblemIds && student.solvedProblemIds.includes(pack.id)) return true;
+  const sc = calculatePackScoring({ pack, attempts: student.scoringAttempts || [] });
+  return Boolean(sc.isCompleted);
+}
+
 export function getPacksForClassFromState(state, classId, includeDrafts) {
   if (!state || !classId) return [];
   const raw = state.packs || [];

@@ -93,7 +93,7 @@ function mapQuestionToPuzzle(pk, q, qIdx, totalQ) {
 }
 
 export default function StoryPuzzleClient() {
-  const { state, currentStudent, submitAttempt, getPacksForClass } = useMonsakun();
+  const { state, ready, currentStudent, submitAttempt, getPacksForClass } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -101,6 +101,16 @@ export default function StoryPuzzleClient() {
   const isDemo = searchParams.get('demo') === '1' || role === 'guest';
   const isPreview = (searchParams.get('preview') === '1' || role === 'teacher') && !isDemo;
   const requestedPackId = searchParams.get('packId') || '';
+
+  const studentClass = currentStudent
+    ? getActiveStudentClassId(currentStudent, state.session)
+    : (state.session && state.session.classId) || '';
+
+  useEffect(() => {
+    if (ready && role === 'student' && !isDemo && !studentClass) {
+      router.replace('/siswa');
+    }
+  }, [ready, role, isDemo, studentClass, router]);
 
   const activePack = useMemo(() => {
     const rawPacks = state.packs || [];
@@ -426,6 +436,14 @@ export default function StoryPuzzleClient() {
   const extraAttemptQuestions = effectiveScoring
     ? puzzles.filter((q) => effectiveScoring.extraAttemptQuestionIds.includes(q.id))
     : [];
+
+  if (ready && role === 'student' && !isDemo && !studentClass) {
+    return (
+      <div className="min-h-dvh stage-bg flex items-center justify-center p-6 font-label text-on-surface">
+        Memuat...
+      </div>
+    );
+  }
 
   return (
     <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-md sm:gap-gutter-lg">

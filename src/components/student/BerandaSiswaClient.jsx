@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
+import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
-import { calculateOverallScoring } from '@/utils/scoring';
+import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
 
 function getRankBadgeClass(rank) {
   if (rank === 1) return 'bg-lemon text-ink';
@@ -19,13 +18,11 @@ export default function BerandaSiswaClient() {
   const {
     state,
     currentStudent,
-    logout,
     setActiveClass,
     joinClass,
     getPacksForClass,
     getLeaderboard,
   } = useMonsakun();
-  const router = useRouter();
 
   const stuClass = getActiveStudentClassId(currentStudent, state.session);
   const packs = stuClass ? getPacksForClass(stuClass, false) : [];
@@ -35,29 +32,22 @@ export default function BerandaSiswaClient() {
   const [joinCode, setJoinCode] = useState('');
   const [joinStatus, setJoinStatus] = useState({ text: '', isError: false });
 
-  const selectedPackKey =
-    rawSelectedPackKey === 'all' || rawSelectedPackKey === 'weekly' || packs.some((pk) => pk.id === rawSelectedPackKey)
-      ? (rawSelectedPackKey === 'weekly' ? 'all' : rawSelectedPackKey)
-      : packs.length
-        ? packs[0].id
-        : 'all';
-
   function isPackSolved(pk) {
-    if (!currentStudent) return false;
-    const st = currentStudent.packStats && currentStudent.packStats[pk.id];
-    return Boolean(
-      (st && st.solved) ||
-        (currentStudent.solvedProblemIds && currentStudent.solvedProblemIds.includes(pk.id))
-    );
+    return isStudentPackCompleted(currentStudent, pk);
   }
 
-  async function handleLogout(e) {
-    e.preventDefault();
-    try {
-      await logout();
-    } catch {}
-    router.push('/masuk');
-  }
+  const solvedPacks = packs.filter(isPackSolved);
+  const solvedCount = solvedPacks.length;
+  const hasSolvedAnyPack = Boolean(stuClass && solvedCount > 0);
+
+  const selectedPackKey =
+    rawSelectedPackKey === 'all' ||
+    rawSelectedPackKey === 'weekly' ||
+    solvedPacks.some((pk) => pk.id === rawSelectedPackKey)
+      ? (rawSelectedPackKey === 'weekly' ? 'all' : rawSelectedPackKey)
+      : solvedPacks.length
+        ? solvedPacks[0].id
+        : 'all';
 
   async function handleSwitchClass(classId) {
     if (classId === stuClass) return;
@@ -91,8 +81,7 @@ export default function BerandaSiswaClient() {
   const nick = currentStudent
     ? currentStudent.nickname || currentStudent.name.split(' ')[0] || 'Siswa'
     : 'Siswa';
-  const solvedCount = packs.filter(isPackSolved).length;
-  const weeklyLb = stuClass ? getLeaderboard(stuClass, 'all') : [];
+  const weeklyLb = hasSolvedAnyPack ? getLeaderboard(stuClass, 'all') : [];
   const myWeeklyRankIdx = currentStudent ? weeklyLb.findIndex((s) => s.id === currentStudent.id) : -1;
 
   const memberships =
@@ -109,11 +98,11 @@ export default function BerandaSiswaClient() {
     return true;
   });
 
-  const activePackObj = packs.find((p) => p.id === selectedPackKey);
+  const activePackObj = solvedPacks.find((p) => p.id === selectedPackKey);
   const rankHref = activePackObj
     ? `/peringkat-siswa?packId=${encodeURIComponent(activePackObj.id)}`
     : '/peringkat-siswa';
-  const leaderboardRows = stuClass ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
+  const leaderboardRows = hasSolvedAnyPack ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
 
   const classLabel =
     stuClass && state.classes && state.classes[stuClass] && state.classes[stuClass].label
@@ -122,86 +111,16 @@ export default function BerandaSiswaClient() {
         ? `Kelas ${stuClass}`
         : 'Belum ada kelas aktif';
 
-  const overallScoring = currentStudent
-    ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
-    : { totalScore: 0 };
-
   return (
-    <div className="min-h-dvh flex flex-col bg-surface text-on-surface font-body antialiased">
-      <header className="bg-lemon border-b-[3px] border-ink">
-        <div className="max-w-6xl mx-auto w-full px-gutter-md sm:px-gutter-lg py-3 flex items-center justify-between gap-gutter-sm flex-wrap">
-          <Link
-            href="/"
-            className="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-3.5 py-2 min-h-[44px] text-ink transition-transform duration-press shrink-0"
-          >
-            <span className="w-7 h-7 rounded-full bg-lima border-2 border-ink flex items-center justify-center font-display text-title-md text-ink">
-              M
-            </span>
-            <span className="font-display text-title-lg text-ink">Monsakun</span>
-          </Link>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-gutter-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest border-[3px] border-ink px-3 py-1.5 min-h-[44px] font-label text-[14px] text-ink tabular-nums">
-              <span
-                className="material-symbols-outlined text-[18px] text-jeruk"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                star
-              </span>
-              <span>{overallScoring.totalScore} skor</span>
-            </span>
-
-            <Link
-              href="/profil"
-              title="Ganti Foto Profil"
-              aria-label="Ganti Foto Profil"
-              className="sticker-btn-sm inline-flex items-center gap-2 rounded-full bg-surface-container-lowest pl-1.5 pr-2.5 sm:pr-3.5 py-1 min-h-[44px] text-ink transition-transform duration-press"
-            >
-              <StudentAvatar student={currentStudent} sizeClass="w-8 h-8 text-label-md" />
-              <span className="hidden md:inline font-label text-[14px] text-ink">
-                {currentStudent ? currentStudent.name : ''}
-              </span>
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">
-                photo_camera
-              </span>
-            </Link>
-
-            <Link
-              href={rankHref}
-              className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
-              <span className="hidden sm:inline">Peringkat</span>
-            </Link>
-
-            <button
-              id="logout-btn"
-              type="button"
-              onClick={handleLogout}
-              className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto w-full px-gutter-md sm:px-gutter-lg py-gutter-lg sm:py-gutter-xl flex flex-col gap-gutter-xl">
+    <StudentLayout activeNav="home" rankHref={rankHref}>/
         <section className="sticker-card bg-surface-container-low rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-ink text-surface-container-lowest border-2 border-ink px-3.5 py-1 font-label text-[14px]">
-                {classLabel}
-              </span>
-            </div>
             <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-ink text-balance mt-1">
-              {stuClass ? `Halo, ${nick}! Pilih paket hari ini.` : `Halo, ${nick}! Gabung kelas dulu.`}
+              {currentStudent ? currentStudent.name : 'Siswa'}
             </h1>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-gutter-md shrink-0">
+          <div className={`grid ${hasSolvedAnyPack ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-gutter-md shrink-0`}>
             <div className="sticker-card-sm bg-secondary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
               <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-secondary-container">Paket Tuntas</span>
               <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
@@ -214,12 +133,14 @@ export default function BerandaSiswaClient() {
                 {(currentStudent && currentStudent.accuracy) || 0}%
               </span>
             </div>
-            <div className="sticker-card-sm bg-tertiary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
-              <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-tertiary-container">Peringkat</span>
-              <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
-                {myWeeklyRankIdx !== -1 ? `#${myWeeklyRankIdx + 1}` : '—'}
-              </span>
-            </div>
+            {hasSolvedAnyPack && (
+              <div className="sticker-card-sm bg-tertiary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
+                <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-tertiary-container">Peringkat</span>
+                <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
+                  {myWeeklyRankIdx !== -1 ? `#${myWeeklyRankIdx + 1}` : '—'}
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
@@ -315,7 +236,7 @@ export default function BerandaSiswaClient() {
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <section className="lg:col-span-7 flex flex-col gap-gutter-md" aria-labelledby="pack-list-heading">
+          <section className={`${hasSolvedAnyPack ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`} aria-labelledby="pack-list-heading">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <h2 id="pack-list-heading" className="font-headline text-headline-md text-ink">Paket Soal</h2>
 
@@ -428,98 +349,93 @@ export default function BerandaSiswaClient() {
             </div>
           </section>
 
-          <aside
-            id="leaderboard-widget"
-            className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
-            aria-labelledby="widget-heading"
-          >
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
-                </span>
-                <h2 id="widget-heading" className="font-headline text-headline-md text-ink">
-                  Peringkat Paket Soal
-                </h2>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pack-rank-select" className="sr-only">Pilih paket untuk melihat peringkat</label>
-              <select
-                id="pack-rank-select"
-                value={selectedPackKey}
-                onChange={(e) => setSelectedPackKey(e.target.value)}
-                className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
-              >
-                {!stuClass ? (
-                  <option value="weekly">Belum ada kelas aktif</option>
-                ) : (
-                  <>
-                    {packs.map((pk) => (
-                      <option key={pk.id} value={pk.id}>
-                        {pk.title} ({pk.eq})
-                      </option>
-                    ))}
-                    <option value="all">Keseluruhan</option>
-                  </>
-                )}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between px-1">
-                <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
-                <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
-              </div>
-
-              <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
-                {leaderboardRows.length === 0 ? (
-                  <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
-                    Belum ada siswa yang menyelesaikan paket.
-                  </li>
-                ) : (
-                  leaderboardRows.map((row, idx) => {
-                    const rank = idx + 1;
-                    const isMe = currentStudent && row.id === currentStudent.id;
-                    const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
-                    const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
-                    return (
-                      <li
-                        key={row.id}
-                        className={`rounded-lg border-2 border-ink ${isMe ? 'bg-secondary-container' : 'bg-surface'} px-3 py-2.5 flex items-center justify-between gap-2`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${getRankBadgeClass(rank)}`}
-                          >
-                            {rank}
-                          </span>
-                          <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
-                          <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                          <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
-                          <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
-                            {scoreVal} skor
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })
-                )}
-              </ul>
-            </div>
-
-            <Link
-              href={rankHref}
-              className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-lemon text-ink px-5 py-3 min-h-[44px] font-label text-label-md transition-transform duration-press"
+          {hasSolvedAnyPack && (
+            <aside
+              id="leaderboard-widget"
+              className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
+              aria-labelledby="widget-heading"
             >
-              <span>Lihat semua</span>
-            </Link>
-          </aside>
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-2">
+                  <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
+                  </span>
+                  <h2 id="widget-heading" className="font-headline text-headline-md text-ink">
+                    Peringkat Paket Soal
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pack-rank-select" className="sr-only">Pilih paket untuk melihat peringkat</label>
+                <select
+                  id="pack-rank-select"
+                  value={selectedPackKey}
+                  onChange={(e) => setSelectedPackKey(e.target.value)}
+                  className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
+                >
+                  {solvedPacks.map((pk) => (
+                    <option key={pk.id} value={pk.id}>
+                      {pk.title} ({pk.eq})
+                    </option>
+                  ))}
+                  <option value="all">Keseluruhan</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
+                  <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
+                </div>
+
+                <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
+                  {leaderboardRows.length === 0 ? (
+                    <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
+                      Belum ada siswa yang menyelesaikan paket.
+                    </li>
+                  ) : (
+                    leaderboardRows.map((row, idx) => {
+                      const rank = idx + 1;
+                      const isMe = currentStudent && row.id === currentStudent.id;
+                      const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
+                      const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
+                      return (
+                        <li
+                          key={row.id}
+                          className={`rounded-lg border-2 border-ink ${isMe ? 'bg-secondary-container' : 'bg-surface'} px-3 py-2.5 flex items-center justify-between gap-2`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${getRankBadgeClass(rank)}`}
+                            >
+                              {rank}
+                            </span>
+                            <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
+                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                            <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
+                            <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
+                              {scoreVal} skor
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })
+                  )}
+                </ul>
+              </div>
+
+              <Link
+                href={rankHref}
+                className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-lemon text-ink px-5 py-3 min-h-[44px] font-label text-label-md transition-transform duration-press"
+              >
+                <span>Lihat semua</span>
+              </Link>
+            </aside>
+          )}
         </div>
-      </main>
-    </div>
+    </StudentLayout>
   );
 }

@@ -175,7 +175,7 @@ export default function BerandaGuruClient() {
             </span>
           </div>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Halo, <span data-teacher-first-name>{firstName}</span>
+            {clsInfo.label}
           </h1>
         </div>
 

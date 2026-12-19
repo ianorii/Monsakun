@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
+import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
+import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
 
 function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
   const sizeClass =
@@ -64,13 +65,25 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
 }
 
 export default function PeringkatSiswaClient() {
-  const { state, currentStudent, logout, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, ready, currentStudent, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const studentClass = currentStudent
     ? getActiveStudentClassId(currentStudent, state.session)
     : (state.session && state.session.classId) || '';
+
+  const packs = studentClass ? getPacksForClass(studentClass, false) : [];
+  const selectablePacks = currentStudent
+    ? packs.filter((pk) => isStudentPackCompleted(currentStudent, pk))
+    : packs;
+  const canViewLeaderboard = !currentStudent || Boolean(studentClass && selectablePacks.length > 0);
+
+  useEffect(() => {
+    if (ready && currentStudent && !canViewLeaderboard) {
+      router.replace('/siswa');
+    }
+  }, [ready, currentStudent, canViewLeaderboard, router]);
   const classLabel =
     studentClass && state.classes && state.classes[studentClass] && state.classes[studentClass].label
       ? state.classes[studentClass].label
@@ -78,55 +91,42 @@ export default function PeringkatSiswaClient() {
         ? `Kelas ${studentClass}`
         : 'Belum ada kelas';
 
-  const packs = studentClass ? getPacksForClass(studentClass, false) : [];
   const reqPackId = searchParams.get('packId') || 'all';
 
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
   const selectedPackId =
-    rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
+    rawSelectedPackId === 'all' ||
+    rawSelectedPackId === 'weekly' ||
+    selectablePacks.some((p) => p.id === rawSelectedPackId)
       ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
       : 'all';
 
   async function handleLogout(e) {
     e.preventDefault();
     try {
-      await logout();
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    router.push('/masuk');
+    window.location.assign('/masuk');
   }
 
+  const role = (state.session && state.session.role) || 'guest';
+  const isStudent = role === 'student';
   const isPackMode = selectedPackId !== 'all';
-  const packObj = packs.find((p) => p.id === selectedPackId);
+  const packObj = selectablePacks.find((p) => p.id === selectedPackId);
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
   const myId = currentStudent ? currentStudent.id : null;
   const myRankIdx = myId ? rows.findIndex((r) => r.id === myId) : -1;
 
-  return (
-    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
-      <header className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={currentStudent ? '/siswa' : '/'}
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          <span>{currentStudent ? 'Beranda Siswa' : 'Beranda'}</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-ink">
-            {classLabel}
-          </span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-            <span>Keluar</span>
-          </button>
-        </div>
-      </header>
+  if (ready && currentStudent && !canViewLeaderboard) {
+    return (
+      <div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">
+        Memuat...
+      </div>
+    );
+  }
 
-      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+  const pageContent = (
+    <>
         <section className="flex flex-col gap-gutter-md">
           <div className="flex items-start sm:items-center gap-gutter-md">
             <img
@@ -157,7 +157,7 @@ export default function PeringkatSiswaClient() {
               className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] sm:text-label-md cursor-pointer focus:outline-none"
             >
               <option value="all">Keseluruhan</option>
-              {packs.map((pk) => (
+              {selectablePacks.map((pk) => (
                 <option key={pk.id} value={pk.id}>
                   {pk.title} ({pk.eq})
                 </option>
@@ -262,15 +262,51 @@ export default function PeringkatSiswaClient() {
           </div>
         )}
 
-        <div className="flex justify-center">
-          <Link
-            href="/susun-cerita"
-            className="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink px-gutter-xl py-3 min-h-[48px] font-label text-label-lg transition-transform duration-press"
+        {studentClass && (
+          <div className="flex justify-center">
+            <Link
+              href="/susun-cerita"
+              className="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink px-gutter-xl py-3 min-h-[48px] font-label text-label-lg transition-transform duration-press"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+              <span>Main lagi</span>
+            </Link>
+          </div>
+        )}
+    </>
+  );
+
+  if (isStudent) {
+    return <StudentLayout activeNav="leaderboard">{pageContent}</StudentLayout>;
+  }
+
+  return (
+    <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
+      <header className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={currentStudent ? '/siswa' : '/'}
+          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>{currentStudent ? 'Beranda Siswa' : 'Beranda'}</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-ink">
+            {classLabel}
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-beri text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
-            <span>Main lagi</span>
-          </Link>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span>Keluar</span>
+          </button>
         </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">
+        {pageContent}
       </main>
     </div>
   );

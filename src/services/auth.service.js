@@ -136,8 +136,8 @@ class AuthService {
     if (!cleanUsername || cleanUsername.length < 3 || !/^[a-z0-9._-]+$/.test(cleanUsername)) {
       throw new ValidationError('Username minimal 3 karakter (huruf kecil, angka, titik, atau garis bawah).');
     }
-    if (!cleanPassword || cleanPassword.length < 4) {
-      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    if (!cleanPassword || cleanPassword.length < 8) {
+      throw new ValidationError('Kata sandi minimal 8 karakter ya.');
     }
 
     const existing = await this.studentRepo.findByUsername(cleanUsername);
@@ -220,8 +220,8 @@ class AuthService {
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       throw new ValidationError('Masukkan alamat email yang valid ya.');
     }
-    if (!cleanPassword || cleanPassword.length < 4) {
-      throw new ValidationError('Kata sandi minimal 4 karakter ya.');
+    if (!cleanPassword || cleanPassword.length < 8) {
+      throw new ValidationError('Kata sandi minimal 8 karakter ya.');
     }
 
     const existing = await this.teacherRepo.findByEmail(cleanEmail);
@@ -316,6 +316,231 @@ class AuthService {
       demoMode: false
     });
     return updated;
+  }
+
+  async getTeacherProfile(session) {
+    if (!session || session.role !== 'teacher' || !session.userId) {
+      throw new ForbiddenError('Hanya guru yang dapat mengakses profil guru.');
+    }
+    const teacher = await this.teacherRepo.findById(session.userId);
+    if (!teacher) {
+      throw new UnauthorizedError('Akun guru tidak ditemukan.');
+    }
+    const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
+    const activeClass =
+      ownedClasses.find((c) => c.id === session.classId) ||
+      ownedClasses.find((c) => c.id === teacher.default_class_id) ||
+      ownedClasses[0] ||
+      null;
+    return {
+      teacher: {
+        id: teacher.id,
+        name: teacher.name,
+        email: teacher.email
+      },
+      classInfo: activeClass
+        ? { id: activeClass.id, code: activeClass.code, label: activeClass.label }
+        : null
+    };
+  }
+
+  async updateTeacherProfile({ sid, session, name, classLabel }) {
+    if (!session || session.role !== 'teacher' || !session.userId) {
+      throw new ForbiddenError('Hanya guru yang dapat mengubah profil guru.');
+    }
+    const teacher = await this.teacherRepo.findById(session.userId);
+    if (!teacher) {
+      throw new UnauthorizedError('Akun guru tidak ditemukan.');
+    }
+
+    const cleanName = String(name ?? '').trim();
+
+    if (!cleanName) {
+      throw new ValidationError('Nama wajib diisi.');
+    }
+    if (cleanName.length < 2 || cleanName.length > 50) {
+      throw new ValidationError('Nama harus terdiri dari 2 sampai 50 karakter.');
+    }
+
+    let updatedClass = null;
+    if (classLabel !== undefined) {
+      const cleanClassLabel = String(classLabel ?? '').trim();
+      if (!cleanClassLabel) {
+        throw new ValidationError('Nama kelas wajib diisi.');
+      }
+      if (cleanClassLabel.length < 2 || cleanClassLabel.length > 50) {
+        throw new ValidationError('Nama kelas harus terdiri dari 2 sampai 50 karakter.');
+      }
+      const ownedClasses = await this.classRepo.findByTeacherId(teacher.id);
+      const activeClass =
+        ownedClasses.find((c) => c.id === session.classId) ||
+        ownedClasses.find((c) => c.id === teacher.default_class_id) ||
+        ownedClasses[0] ||
+        null;
+      if (activeClass) {
+        updatedClass = await this.classRepo.updateLabel(activeClass.id, cleanClassLabel);
+      }
+    }
+
+    const updatedTeacher = await this.teacherRepo.updateProfile(teacher.id, {
+      name: cleanName,
+      email: teacher.email
+    });
+
+    const activeSid = sid || session.sid;
+    let updatedSession = session;
+    if (activeSid) {
+      updatedSession = await this.sessionRepo.upsert({
+        sid: activeSid,
+        role: 'teacher',
+        userId: updatedTeacher.id,
+        name: updatedTeacher.name,
+        classId: session.classId,
+        demoMode: false
+      });
+    }
+
+    return {
+      session: updatedSession,
+      teacher: {
+        id: updatedTeacher.id,
+        name: updatedTeacher.name,
+        email: updatedTeacher.email
+      },
+      ...(updatedClass
+        ? { classInfo: { id: updatedClass.id, code: updatedClass.code, label: updatedClass.label } }
+        : {})
+    };
+  }
+
+  async changeTeacherPassword({ sid, session, currentPassword, newPassword, confirmPassword }) {
+    if (!session || session.role !== 'teacher' || !session.userId) {
+      throw new ForbiddenError('Hanya guru yang dapat mengubah password.');
+    }
+    const teacher = await this.teacherRepo.findById(session.userId);
+    if (!teacher) {
+      throw new UnauthorizedError('Akun guru tidak ditemukan.');
+    }
+
+    const curPw = String(currentPassword ?? '');
+    const nextPw = String(newPassword ?? '');
+    const confirmPw = String(confirmPassword ?? '');
+
+    if (!curPw) {
+      throw new ValidationError('Password saat ini wajib diisi.');
+    }
+    if (!verifyPassword(curPw, teacher.password_hash)) {
+      throw new UnauthorizedError('Password saat ini tidak sesuai.');
+    }
+    if (nextPw.length < 8) {
+      throw new ValidationError('Password baru minimal 8 karakter.');
+    }
+    if (nextPw !== confirmPw) {
+      throw new ValidationError('Konfirmasi password baru tidak sama.');
+    }
+    if (verifyPassword(nextPw, teacher.password_hash)) {
+      throw new ValidationError('Password baru tidak boleh sama dengan password saat ini.');
+    }
+
+    await this.teacherRepo.updatePassword(teacher.id, hashPassword(nextPw));
+    const keepSid = sid || session.sid || null;
+    if (this.sessionRepo && typeof this.sessionRepo.deleteOtherByUser === 'function') {
+      await this.sessionRepo.deleteOtherByUser({
+        role: 'teacher',
+        userId: teacher.id,
+        keepSid
+      });
+    }
+
+    return {
+      ok: true,
+      message: 'Password berhasil diperbarui. Sesi perangkat lain telah dikeluarkan.'
+    };
+  }
+
+  async updateStudentProfile({ sid, session, name }) {
+    if (!session || session.role !== 'student' || !session.userId) {
+      throw new ForbiddenError('Hanya siswa yang dapat mengubah profil siswa.');
+    }
+    const student = await this.studentRepo.findById(session.userId, false);
+    if (!student) {
+      throw new UnauthorizedError('Akun siswa tidak ditemukan.');
+    }
+
+    const cleanName = String(name ?? '').trim();
+    if (!cleanName) {
+      throw new ValidationError('Nama wajib diisi.');
+    }
+    if (cleanName.length < 2 || cleanName.length > 50) {
+      throw new ValidationError('Nama harus terdiri dari 2 sampai 50 karakter.');
+    }
+
+    const updatedStudent = await this.studentRepo.updateProfile(student.id, {
+      name: cleanName
+    });
+
+    const activeSid = sid || session.sid;
+    let updatedSession = session;
+    if (activeSid) {
+      updatedSession = await this.sessionRepo.upsert({
+        sid: activeSid,
+        role: 'student',
+        userId: updatedStudent.id,
+        name: updatedStudent.name,
+        classId: session.classId,
+        demoMode: false
+      });
+    }
+
+    return {
+      session: updatedSession,
+      student: updatedStudent
+    };
+  }
+
+  async changeStudentPassword({ sid, session, currentPassword, newPassword, confirmPassword }) {
+    if (!session || session.role !== 'student' || !session.userId) {
+      throw new ForbiddenError('Hanya siswa yang dapat mengubah password.');
+    }
+    const student = await this.studentRepo.findById(session.userId, true);
+    if (!student) {
+      throw new UnauthorizedError('Akun siswa tidak ditemukan.');
+    }
+
+    const curPw = String(currentPassword ?? '');
+    const nextPw = String(newPassword ?? '');
+    const confirmPw = String(confirmPassword ?? '');
+
+    if (!curPw) {
+      throw new ValidationError('Password saat ini wajib diisi.');
+    }
+    if (!verifyPassword(curPw, student.passwordHash)) {
+      throw new UnauthorizedError('Password saat ini tidak sesuai.');
+    }
+    if (nextPw.length < 8) {
+      throw new ValidationError('Password baru minimal 8 karakter.');
+    }
+    if (nextPw !== confirmPw) {
+      throw new ValidationError('Konfirmasi password baru tidak sama.');
+    }
+    if (verifyPassword(nextPw, student.passwordHash)) {
+      throw new ValidationError('Password baru tidak boleh sama dengan password saat ini.');
+    }
+
+    await this.studentRepo.updatePassword(student.id, hashPassword(nextPw));
+    const keepSid = sid || session.sid || null;
+    if (this.sessionRepo && typeof this.sessionRepo.deleteOtherByUser === 'function') {
+      await this.sessionRepo.deleteOtherByUser({
+        role: 'student',
+        userId: student.id,
+        keepSid
+      });
+    }
+
+    return {
+      ok: true,
+      message: 'Password berhasil diperbarui. Sesi perangkat lain telah dikeluarkan.'
+    };
   }
 }
 
