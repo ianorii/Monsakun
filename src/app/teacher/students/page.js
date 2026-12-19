@@ -8,7 +8,7 @@
 
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
-import DaftarSiswaClient from '@/components/teacher/DaftarSiswaClient';
+import StudentListClient from '@/components/teacher/StudentListClient';
 
 export const metadata = {
   title: 'Monsakun — Daftar Siswa',
@@ -18,7 +18,7 @@ export default function DaftarSiswaPage() {
   return (
     <Suspense fallback={<div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">Memuat...</div>}>
       <ProtectedRoute allowedRoles={['teacher']}>
-        <DaftarSiswaClient />
+        <StudentListClient />
       </ProtectedRoute>
     </Suspense>
   );

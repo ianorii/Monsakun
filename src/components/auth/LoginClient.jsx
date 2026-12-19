@@ -78,7 +78,7 @@ export default function LoginClient() {
     }
     try {
       await loginStudent({ username: u, password: stuPassword });
-      router.push('/siswa');
+      router.push('/student');
     } catch (err) {
       const msg = (err && err.message) || 'Gagal masuk sebagai siswa.';
       const isBothInvalid = /username atau kata sandi tidak valid/i.test(msg);
@@ -125,7 +125,7 @@ export default function LoginClient() {
     }
     try {
       await registerStudent({ name: fullName, username, password: regPassword });
-      router.push('/siswa');
+      router.push('/student');
     } catch (err) {
       const msg = (err && err.message) || 'Gagal membuat akun baru.';
       if (/username/i.test(msg)) setRegInvalid((p) => ({ ...p, username: true }));
@@ -137,7 +137,7 @@ export default function LoginClient() {
     try {
       await enterDemo();
     } catch {}
-    router.push('/susun-cerita?demo=1');
+    router.push('/story-puzzle?demo=1');
   }
 
   // Validasi form masuk guru dan sorot kedua input bila kredensial tidak cocok.
@@ -159,7 +159,7 @@ export default function LoginClient() {
     }
     try {
       await loginTeacher({ email, password: teacherPassword });
-      router.push('/guru');
+      router.push('/teacher');
     } catch (err) {
       setTeacherLoginInvalid({ email: true, password: true });
       setTeacherLoginError((err && err.message) || 'Email atau kata sandi tidak valid');
@@ -196,7 +196,7 @@ export default function LoginClient() {
     }
     try {
       await registerTeacher({ name: fullName, email, password: teacherRegPassword });
-      router.push('/guru');
+      router.push('/teacher');
     } catch (err) {
       const msg = (err && err.message) || 'Gagal membuat akun guru.';
       if (/email/i.test(msg)) setTeacherRegInvalid((p) => ({ ...p, email: true }));

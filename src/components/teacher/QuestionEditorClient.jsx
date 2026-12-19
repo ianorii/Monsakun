@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : WorkpageSusunSoalClient.jsx
+ * Filename   : QuestionEditorClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menyediakan editor penyusunan paket soal cerita, opsi kalimat, dan kunci jawaban bagi guru.
@@ -146,7 +146,7 @@ function getQuestionValidationMsg(q) {
   return answerKeyError;
 }
 
-export default function WorkpageSusunSoalClient() {
+export default function QuestionEditorClient() {
   const { state, ready, updatePack } = useMonsakun();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -169,7 +169,7 @@ export default function WorkpageSusunSoalClient() {
   // Jika dibuka tanpa packId, arahkan ke dasbor untuk memilih/membuat paket.
   useEffect(() => {
     if (!reqPackId) {
-      router.replace('/guru');
+      router.replace('/teacher');
     }
   }, [reqPackId, router]);
 
@@ -386,7 +386,7 @@ export default function WorkpageSusunSoalClient() {
       setPackTitle(saved.title || '');
       setQuestions(mapPackToQuestions(saved));
       if (redirectAfterPublish && saved.status === 'Siap') {
-        router.push('/guru');
+        router.push('/teacher');
         return;
       }
       const totalQ = (saved.questions && saved.questions.length) || 0;
@@ -404,8 +404,8 @@ export default function WorkpageSusunSoalClient() {
   }
 
   const previewUrl = targetPack
-    ? `/susun-cerita?preview=1&packId=${encodeURIComponent(targetPack.id)}`
-    : '/guru';
+    ? `/story-puzzle?preview=1&packId=${encodeURIComponent(targetPack.id)}`
+    : '/teacher';
 
   if (!reqPackId || (ready && !targetPack)) {
     return (
@@ -418,7 +418,7 @@ export default function WorkpageSusunSoalClient() {
             Pilih paket yang ingin diedit atau klik &ldquo;Paket baru&rdquo; dari Dasbor Guru.
           </p>
           <Link
-            href="/guru"
+            href="/teacher"
             className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink font-label px-5 py-2.5 min-h-[44px]"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
@@ -434,7 +434,7 @@ export default function WorkpageSusunSoalClient() {
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs min-w-0">
           <Link
-            href="/guru"
+            href="/teacher"
             className="inline-flex items-center gap-1 self-start font-label text-[14px] text-on-surface-variant hover:text-on-surface"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>

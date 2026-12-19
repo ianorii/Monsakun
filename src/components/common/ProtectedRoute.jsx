@@ -26,14 +26,14 @@ export default function ProtectedRoute({ allowedRoles, allowDemo = false, childr
   useEffect(() => {
     if (!ready || isAllowed) return;
     if (role === 'student' && allowedRoles.includes('teacher') && !allowedRoles.includes('student')) {
-      router.replace('/siswa');
+      router.replace('/student');
       return;
     }
     if (role === 'teacher' && allowedRoles.includes('student') && !allowedRoles.includes('teacher')) {
-      router.replace('/guru');
+      router.replace('/teacher');
       return;
     }
-    router.replace('/masuk');
+    router.replace('/login');
   }, [ready, isAllowed, role, allowedRoles, router]);
 
   if (!ready || !isAllowed) {

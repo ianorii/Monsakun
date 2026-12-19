@@ -3,22 +3,22 @@
  * Filename   : page.js
  * Programmer : Moh Arya Dhinata
  * Email      : mohammad.aryadhhinata52@student.upi.edu
- * Description: Halaman detail progres, riwayat percobaan, dan catatan guru untuk seorang siswa.
+ * Description: Halaman penyusunan dan penyuntingan paket soal cerita oleh guru.
  */
 
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
-import DetailSiswaClient from '@/components/teacher/DetailSiswaClient';
+import QuestionEditorClient from '@/components/teacher/QuestionEditorClient';
 
 export const metadata = {
-  title: 'Monsakun — Detail Siswa',
+  title: 'Monsakun — Workpage Susun Soal Guru',
 };
 
-export default function DetailSiswaPage() {
+export default function WorkpageSusunSoalPage() {
   return (
     <Suspense fallback={<div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">Memuat...</div>}>
       <ProtectedRoute allowedRoles={['teacher']}>
-        <DetailSiswaClient />
+        <QuestionEditorClient />
       </ProtectedRoute>
     </Suspense>
   );

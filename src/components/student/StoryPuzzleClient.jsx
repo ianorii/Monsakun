@@ -116,7 +116,7 @@ export default function StoryPuzzleClient() {
 
   useEffect(() => {
     if (ready && role === 'student' && !isDemo && !studentClass) {
-      router.replace('/siswa');
+      router.replace('/student');
     }
   }, [ready, role, isDemo, studentClass, router]);
 
@@ -227,10 +227,10 @@ export default function StoryPuzzleClient() {
   let backTo = '/';
   let backLabel = 'Beranda';
   if (isPreview) {
-    backTo = activePack ? `/guru/susun-soal?packId=${encodeURIComponent(activePack.id)}` : '/guru';
+    backTo = activePack ? `/teacher/question-editor?packId=${encodeURIComponent(activePack.id)}` : '/teacher';
     backLabel = 'Susun Paket';
   } else if (currentStudent) {
-    backTo = '/siswa';
+    backTo = '/student';
     backLabel = 'Beranda Siswa';
   }
 
@@ -487,7 +487,7 @@ export default function StoryPuzzleClient() {
           </div>
           {currentStudent && (
             <Link
-              href="/profil"
+              href="/profile"
               className="inline-flex items-center justify-center leading-none rounded-full bg-surface-container-lowest border-[3px] border-ink p-1 min-w-[44px] min-h-[44px] text-on-surface"
               title="Ganti Foto Profil"
               aria-label="Ganti Foto Profil"
@@ -556,7 +556,7 @@ export default function StoryPuzzleClient() {
             <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
               <button
                 type="button"
-                onClick={() => router.push(isDemo ? '/masuk' : backTo)}
+                onClick={() => router.push(isDemo ? '/login' : backTo)}
                 className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label px-gutter-xl py-3 min-h-[48px] cursor-pointer"
               >
                 <span>{isDemo ? 'Daftar & Mulai Belajar' : isPreview ? 'Kembali ke Susun Paket' : 'Kembali ke Beranda Siswa'}</span>
@@ -799,15 +799,15 @@ export default function StoryPuzzleClient() {
       <footer className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 text-ink font-body text-[14px]">
         <div className="flex items-center gap-4">
           {isDemo ? (
-            <Link href="/masuk" className="font-label text-[14px] underline underline-offset-4 py-1">
+            <Link href="/login" className="font-label text-[14px] underline underline-offset-4 py-1">
               Daftar &amp; Mulai Belajar
             </Link>
           ) : isPreview ? (
-            <Link href="/guru" className="font-label text-[14px] underline underline-offset-4 py-1">
+            <Link href="/teacher" className="font-label text-[14px] underline underline-offset-4 py-1">
               Beranda Guru
             </Link>
           ) : (
-            <Link href="/siswa" className="font-label text-[14px] underline underline-offset-4 py-1">
+            <Link href="/student" className="font-label text-[14px] underline underline-offset-4 py-1">
               Pilih Paket Lain
             </Link>
           )}

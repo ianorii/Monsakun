@@ -3,22 +3,22 @@
  * Filename   : page.js
  * Programmer : Moh Arya Dhinata
  * Email      : mohammad.aryadhhinata52@student.upi.edu
- * Description: Halaman penyusunan dan penyuntingan paket soal cerita oleh guru.
+ * Description: Halaman pengaturan profil, kata sandi, dan foto avatar siswa.
  */
 
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
-import WorkpageSusunSoalClient from '@/components/teacher/WorkpageSusunSoalClient';
+import StudentProfileClient from '@/components/student/StudentProfileClient';
 
 export const metadata = {
-  title: 'Monsakun — Workpage Susun Soal Guru',
+  title: 'Monsakun — Ganti Foto Profil',
 };
 
-export default function WorkpageSusunSoalPage() {
+export default function GantiFotoProfilPage() {
   return (
     <Suspense fallback={<div className="min-h-dvh dash-bg flex items-center justify-center p-6 font-label text-on-surface">Memuat...</div>}>
-      <ProtectedRoute allowedRoles={['teacher']}>
-        <WorkpageSusunSoalClient />
+      <ProtectedRoute allowedRoles={['student', 'teacher']}>
+        <StudentProfileClient />
       </ProtectedRoute>
     </Suspense>
   );

@@ -29,10 +29,10 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
   const studentDisplay = currentStudent
     ? currentStudent.username || currentStudent.name || 'Siswa'
     : 'Siswa';
-  const resolvedRankHref = rankHref || '/peringkat-siswa';
+  const resolvedRankHref = rankHref || '/leaderboard';
 
   const navItems = [
-    { key: 'home', to: '/siswa', icon: 'home', label: 'Beranda' },
+    { key: 'home', to: '/student', icon: 'home', label: 'Beranda' },
     { key: 'leaderboard', to: resolvedRankHref, icon: 'emoji_events', label: 'Peringkat' },
   ];
 
@@ -105,7 +105,7 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
 
       <div className="flex flex-col gap-gutter-sm">
         <Link
-          href="/profil"
+          href="/profile"
           title="Ganti Foto Profil"
           aria-label="Ganti Foto Profil"
           onClick={() => setDrawerOpen(false)}

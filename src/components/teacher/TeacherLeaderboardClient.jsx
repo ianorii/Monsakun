@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : PeringkatGuruClient.jsx
+ * Filename   : TeacherLeaderboardClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menampilkan podium dan daftar peringkat siswa per kelas untuk pemantauan guru.
@@ -33,7 +33,7 @@ function TeacherPodiumCard({ rank, student, elevated }) {
   const meta = !student
     ? 'Belum ada siswa selesai'
     : `Akurasi ${acc}%`;
-  const detailUrl = student ? `/guru/detail-siswa?nis=${encodeURIComponent(student.nis)}` : null;
+  const detailUrl = student ? `/teacher/student-detail?nis=${encodeURIComponent(student.nis)}` : null;
 
   return (
     <article
@@ -83,7 +83,7 @@ function TeacherPodiumCard({ rank, student, elevated }) {
   );
 }
 
-export default function PeringkatGuruClient() {
+export default function TeacherLeaderboardClient() {
   const { state, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -185,7 +185,7 @@ export default function PeringkatGuruClient() {
               ) : (
                 rows.slice(3).map((r, idx) => {
                   const rankNum = idx + 4;
-                  const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
+                  const detailUrl = `/teacher/student-detail?nis=${encodeURIComponent(r.nis)}`;
                   const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
                   const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
                   return (
@@ -224,7 +224,7 @@ export default function PeringkatGuruClient() {
           ) : (
             rows.slice(3).map((r, idx) => {
               const rankNum = idx + 4;
-              const detailUrl = `/guru/detail-siswa?nis=${encodeURIComponent(r.nis)}`;
+              const detailUrl = `/teacher/student-detail?nis=${encodeURIComponent(r.nis)}`;
               const scoreVal = typeof r._displayScore === 'number' ? r._displayScore : r.score || 0;
               const acc = typeof r._displayAccuracy === 'number' ? r._displayAccuracy : r.accuracy || 0;
               return (

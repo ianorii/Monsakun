@@ -13,9 +13,9 @@ import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 const NAV_ITEMS = [
-  { key: 'home', to: '/guru', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
-  { key: 'students', to: '/guru/siswa', icon: 'groups', mobileLabel: 'Siswa', label: 'Daftar Siswa', showPending: true },
-  { key: 'leaderboard', to: '/guru/peringkat', icon: 'emoji_events', mobileLabel: 'Peringkat', label: 'Peringkat Kelas' },
+  { key: 'home', to: '/teacher', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
+  { key: 'students', to: '/teacher/students', icon: 'groups', mobileLabel: 'Siswa', label: 'Daftar Siswa', showPending: true },
+  { key: 'leaderboard', to: '/teacher/leaderboard', icon: 'emoji_events', mobileLabel: 'Peringkat', label: 'Peringkat Kelas' },
 ];
 
 export default function TeacherLayout({ activeNav, activeClass, children }) {
@@ -88,7 +88,7 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
 
         <div className="hidden lg:flex flex-col gap-gutter-sm">
           <Link
-            href="/guru/profil"
+            href="/teacher/profile"
             aria-label="Buka profil guru"
             aria-current={activeNav === 'profile' ? 'page' : undefined}
             className={`group flex items-center justify-between gap-gutter-sm rounded-xl border-[3px] border-ink p-3.5 shadow-[0_4px_0_#2E170D] transition-[transform,box-shadow,background-color] duration-press hover:-translate-y-0.5 hover:shadow-[0_6px_0_#2E170D] active:translate-y-[3px] active:shadow-[0_1px_0_#2E170D] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${

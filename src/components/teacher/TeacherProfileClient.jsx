@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : ProfilGuruClient.jsx
+ * Filename   : TeacherProfileClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Mengelola pembaruan nama, email, dan kata sandi akun guru.
@@ -52,7 +52,7 @@ function PasswordInput({ id, label, value, onChange, error, autoComplete }) {
   );
 }
 
-export default function ProfilGuruClient() {
+export default function TeacherProfileClient() {
   const { state, refreshState } = useMonsakun();
   const classes = state.classes || {};
   const activeClass =

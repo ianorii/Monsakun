@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : BerandaSiswaClient.jsx
+ * Filename   : StudentDashboardClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menampilkan beranda siswa, daftar paket soal, pindah kelas, dan form gabung kelas.
@@ -23,7 +23,7 @@ function getRankBadgeClass(rank) {
   return 'bg-surface-container text-on-surface-variant';
 }
 
-export default function BerandaSiswaClient() {
+export default function StudentDashboardClient() {
   const {
     state,
     currentStudent,
@@ -133,8 +133,8 @@ export default function BerandaSiswaClient() {
 
   const activePackObj = solvedPacks.find((p) => p.id === selectedPackKey);
   const rankHref = activePackObj
-    ? `/peringkat-siswa?packId=${encodeURIComponent(activePackObj.id)}`
-    : '/peringkat-siswa';
+    ? `/leaderboard?packId=${encodeURIComponent(activePackObj.id)}`
+    : '/leaderboard';
   const leaderboardRows = hasSolvedAnyPack ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
 
   const classLabel =
@@ -318,7 +318,7 @@ export default function BerandaSiswaClient() {
                   const isCompleted = sc.isCompleted;
                   const isInProgress = !isCompleted && sc.status === 'Sedang mengerjakan';
                   const totalQ = sc.totalQuestions || (Array.isArray(pk.questions) ? pk.questions.length : 0);
-                  const playUrl = `/susun-cerita?packId=${encodeURIComponent(pk.id)}`;
+                  const playUrl = `/story-puzzle?packId=${encodeURIComponent(pk.id)}`;
                   const showStats = isCompleted || isInProgress;
 
                   const actionLabel = isCompleted ? 'Lihat hasil' : isInProgress ? 'Lanjutkan' : 'Mulai';

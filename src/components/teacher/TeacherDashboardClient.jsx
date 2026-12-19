@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : BerandaGuruClient.jsx
+ * Filename   : TeacherDashboardClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menampilkan dasbor guru, manajemen paket soal, dan ekspor rekap nilai ke CSV.
@@ -25,7 +25,7 @@ function slugifyFilename(str, fallback = 'data') {
   return cleaned || fallback;
 }
 
-export default function BerandaGuruClient() {
+export default function TeacherDashboardClient() {
   const { state, createPack, deletePack, resetPackProgress, getPacksForClass } = useMonsakun();
   const router = useRouter();
   const classes = state.classes || {};
@@ -156,7 +156,7 @@ export default function BerandaGuruClient() {
           },
         ],
       });
-      router.push(`/guru/susun-soal?packId=${encodeURIComponent(created.id)}`);
+      router.push(`/teacher/question-editor?packId=${encodeURIComponent(created.id)}`);
     } catch (err) {
       setPackActionError((err && err.message) || 'Gagal membuat paket baru.');
       setCreatingPack(false);
@@ -344,19 +344,19 @@ export default function BerandaGuruClient() {
 
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1">
                     <Link
-                      href={`/guru/susun-soal?packId=${encodeURIComponent(p.id)}`}
+                      href={`/teacher/question-editor?packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary-container text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                     </Link>
                     <Link
-                      href={`/susun-cerita?preview=1&packId=${encodeURIComponent(p.id)}`}
+                      href={`/story-puzzle?preview=1&packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
                     </Link>
                     <Link
-                      href={`/guru/peringkat?packId=${encodeURIComponent(p.id)}`}
+                      href={`/teacher/leaderboard?packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">leaderboard</span>
@@ -451,7 +451,7 @@ export default function BerandaGuruClient() {
                 type="button"
                 disabled={deletingPack}
                 onClick={handleConfirmDeletePack}
-                className="rounded-full border-2 border-ink bg-error-container text-on-error-container font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer disabled:opacity-50"
+                className="sticker-btn-sm rounded-full bg-ceri hover:bg-error text-on-error font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-colors disabled:opacity-50"
               >
                 {deletingPack ? 'Menghapus...' : 'Ya, hapus paket'}
               </button>
@@ -532,7 +532,7 @@ export default function BerandaGuruClient() {
                       <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
                         <td className="px-3.5 py-2.5">
                           <Link
-                            href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
+                            href={`/teacher/student-detail?nis=${encodeURIComponent(row.nis)}`}
                             className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
                           >
                             <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />

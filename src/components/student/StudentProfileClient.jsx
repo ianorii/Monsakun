@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : GantiFotoProfilClient.jsx
+ * Filename   : StudentProfileClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Mengelola perubahan foto profil, nama tampilan, dan kata sandi akun siswa.
@@ -67,7 +67,7 @@ function PasswordInput({ id, label, value, onChange, error, autoComplete }) {
   );
 }
 
-export default function GantiFotoProfilClient() {
+export default function StudentProfileClient() {
   const { state, currentStudent: loggedInStudent, updateStudentAvatar, refreshState } = useMonsakun();
   const targetStudent = loggedInStudent || (state.students && state.students[0]) || null;
 
@@ -101,7 +101,7 @@ export default function GantiFotoProfilClient() {
     avatarBg !== savedBg || avatarType !== savedType || avatarSrc !== savedSrc;
 
   const role = (state.session && state.session.role) || 'guest';
-  const backTo = role === 'student' ? '/siswa' : role === 'teacher' ? '/guru' : '/';
+  const backTo = role === 'student' ? '/student' : role === 'teacher' ? '/teacher' : '/';
   const backLabel = role === 'student' ? 'Beranda Siswa' : role === 'teacher' ? 'Beranda Guru' : 'Beranda';
 
   const studentName = targetStudent ? targetStudent.name : 'Siswa';

@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : PeringkatSiswaClient.jsx
+ * Filename   : StudentLeaderboardClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menampilkan podium dan tabel papan peringkat siswa dengan filter kelas dan paket soal.
@@ -105,7 +105,7 @@ function EmptyLeaderboardState({ description }) {
   );
 }
 
-export default function PeringkatSiswaClient() {
+export default function StudentLeaderboardClient() {
   const { state, ready, currentStudent, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -243,7 +243,7 @@ export default function PeringkatSiswaClient() {
     const params = new URLSearchParams();
     if (nextClassId) params.set('classId', nextClassId);
     params.set('packId', nextPackId || 'all');
-    router.replace(`/peringkat-siswa?${params.toString()}`, { scroll: false });
+    router.replace(`/leaderboard?${params.toString()}`, { scroll: false });
   }
 
   // Saat pindah kelas, reset pilihan paket ke agregat keseluruhan.
@@ -265,7 +265,7 @@ export default function PeringkatSiswaClient() {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    window.location.assign('/masuk');
+    window.location.assign('/login');
   }
 
   const myId = currentStudent ? currentStudent.id : null;
@@ -472,7 +472,7 @@ export default function PeringkatSiswaClient() {
     <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
       <header className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
         <Link
-          href={currentStudent ? '/siswa' : '/'}
+          href={currentStudent ? '/student' : '/'}
           className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>

@@ -32,14 +32,14 @@ export default function LandingClient() {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let mainLabel = 'Masuk';
-  let mainTo = '/masuk';
+  let mainTo = '/login';
 
   if (role === 'student') {
     mainLabel = 'Buka Beranda Siswa';
-    mainTo = '/siswa';
+    mainTo = '/student';
   } else if (role === 'teacher') {
     mainLabel = 'Buka Beranda Guru';
-    mainTo = '/guru';
+    mainTo = '/teacher';
   }
 
   // Normalisasi posisi pointer ke rentang -1..1 agar offset paralaks seimbang.

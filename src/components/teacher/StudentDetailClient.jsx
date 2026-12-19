@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : DetailSiswaClient.jsx
+ * Filename   : StudentDetailClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Menampilkan rincian progres belajar dan riwayat percobaan soal untuk satu siswa.
@@ -16,7 +16,7 @@ import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { calculateOverallScoring } from '@/utils/scoring';
 
-export default function DetailSiswaClient() {
+export default function StudentDetailClient() {
   const { state } = useMonsakun();
   const searchParams = useSearchParams();
   const reqNis = searchParams.get('nis') || '';
@@ -58,7 +58,7 @@ export default function DetailSiswaClient() {
       <header className="flex flex-col gap-gutter-md">
         <div className="flex flex-wrap items-center justify-between gap-gutter-md">
           <Link
-            href="/guru/siswa"
+            href="/teacher/students"
             className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-4 py-2 font-label text-body-md font-semibold transition-transform duration-press"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>

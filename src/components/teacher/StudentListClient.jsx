@@ -1,6 +1,6 @@
 /*
  * Project    : Monsakun
- * Filename   : DaftarSiswaClient.jsx
+ * Filename   : StudentListClient.jsx
  * Programmer : Muhammad Rian Anugrah
  * Email      : rian22anugrah@student.upi.edu
  * Description: Mengelola tampilan daftar siswa, salin kode kelas, persetujuan, dan pengeluaran siswa.
@@ -15,7 +15,7 @@ import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
-export default function DaftarSiswaClient() {
+export default function StudentListClient() {
   const { state, updateStudentStatus, refreshState } = useMonsakun();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
@@ -213,7 +213,7 @@ export default function DaftarSiswaClient() {
                   </tr>
                 ) : (
                   filteredRows.map((s) => {
-                    const detailHref = `/guru/detail-siswa?nis=${encodeURIComponent(s.nis)}`;
+                    const detailHref = `/teacher/student-detail?nis=${encodeURIComponent(s.nis)}`;
                     return (
                       <tr key={s.id} className="hover:bg-surface-container-low/50 transition-colors">
                         <td className="px-gutter-lg py-gutter-md">
@@ -256,7 +256,7 @@ export default function DaftarSiswaClient() {
               </li>
             ) : (
               filteredRows.map((s) => {
-                const detailHref = `/guru/detail-siswa?nis=${encodeURIComponent(s.nis)}`;
+                const detailHref = `/teacher/student-detail?nis=${encodeURIComponent(s.nis)}`;
                 return (
                   <li key={s.id} className="p-gutter-md flex flex-col gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
