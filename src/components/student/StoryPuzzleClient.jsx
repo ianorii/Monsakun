@@ -13,6 +13,23 @@ const LEGACY_SLOT_LABELS = [
   'Kartu 3 · Pertanyaan',
 ];
 
+const DEMO_PACK = {
+  id: 'demo_1',
+  title: 'Soal Demo · Pengurangan',
+  eq: '8 − 3 = ?',
+  pattern: 'Pengurangan diambil (a - b = ?)',
+  instruction: 'Susun 3 kartu cerita yang cocok dengan 8 − 3 = ?',
+  hint: 'Mulai dari jumlah jeruk awal (8), lalu yang diambil (3), dan akhiri dengan pertanyaan sisa jeruk.',
+  options: [
+    'Di piring ada 8 buah jeruk.',
+    'Adik mengambil 3 buah jeruk untuk bekal.',
+    'Berapa sisa buah jeruk di piring sekarang?',
+    'Ibu membeli 3 buah jeruk lagi.',
+    'Berapa jeruk yang dimakan adik?',
+  ],
+  answerKeys: [[1, 2, 3]],
+};
+
 function renderEquation(eq) {
   const str = String(eq || '—');
   const idx = str.indexOf('?');
@@ -81,7 +98,7 @@ export default function StoryPuzzleClient() {
     let activePacks = [];
     if (isDemo) {
       const firstReady = rawPacks.find((pk) => pk.status === 'Siap') || rawPacks[0];
-      if (firstReady) activePacks = [firstReady];
+      activePacks = [firstReady || DEMO_PACK];
     } else if (isPreview) {
       if (requestedPackId) {
         const targetPack = rawPacks.find((pk) => pk.id === requestedPackId);
@@ -237,6 +254,30 @@ export default function StoryPuzzleClient() {
     const nextAttempts = attemptsForCurrent + 1;
     setAttemptsForCurrent(nextAttempts);
     const elapsedSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
+
+    if (p.id === DEMO_PACK.id) {
+      const isCorrect = DEMO_PACK.answerKeys.some(
+        (key) => key.length === filledSlots.length && key.every((num, idx) => num === filledSlots[idx])
+      );
+      if (isCorrect) {
+        setIsSolved(true);
+        setFeedback({
+          cls: 'bg-secondary-container text-on-secondary-container',
+          icon: 'check_circle',
+          text: `Hebat! Ceritamu pas dengan ${DEMO_PACK.eq}. (Mode Demo: daftar untuk menyimpan poin!)`,
+        });
+      } else {
+        const firstKey = DEMO_PACK.answerKeys[0];
+        const wrongIdx = firstKey.findIndex((num, idx) => filledSlots[idx] !== num);
+        setFeedback({
+          cls: 'bg-error-container text-on-error-container',
+          icon: 'error',
+          text: `Urutan jawaban belum tepat di posisi ${wrongIdx === -1 ? 1 : wrongIdx + 1}. Periksa kembali pilihanmu dan coba lagi!`,
+        });
+      }
+      return;
+    }
+
     try {
       const res = await submitAttempt(p.id, {
         slots: p.isNewFormat ? filledSlots : slots.slice(),
