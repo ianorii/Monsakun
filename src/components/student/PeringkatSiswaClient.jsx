@@ -64,13 +64,19 @@ function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
 }
 
 export default function PeringkatSiswaClient() {
-  const { state, currentStudent, logout, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, ready, currentStudent, logout, getPacksForClass, getLeaderboard } = useMonsakun();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const studentClass = currentStudent
     ? getActiveStudentClassId(currentStudent, state.session)
     : (state.session && state.session.classId) || '';
+
+  useEffect(() => {
+    if (ready && currentStudent && !studentClass) {
+      router.replace('/siswa');
+    }
+  }, [ready, currentStudent, studentClass, router]);
   const classLabel =
     studentClass && state.classes && state.classes[studentClass] && state.classes[studentClass].label
       ? state.classes[studentClass].label
@@ -100,6 +106,14 @@ export default function PeringkatSiswaClient() {
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
   const myId = currentStudent ? currentStudent.id : null;
   const myRankIdx = myId ? rows.findIndex((r) => r.id === myId) : -1;
+
+  if (ready && currentStudent && !studentClass) {
+    return (
+      <div className="min-h-dvh stage-bg flex items-center justify-center p-6 font-label text-on-surface">
+        Memuat...
+      </div>
+    );
+  }
 
   return (
     <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
@@ -262,15 +276,17 @@ export default function PeringkatSiswaClient() {
           </div>
         )}
 
-        <div className="flex justify-center">
-          <Link
-            href="/susun-cerita"
-            className="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink px-gutter-xl py-3 min-h-[48px] font-label text-label-lg transition-transform duration-press"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
-            <span>Main lagi</span>
-          </Link>
-        </div>
+        {studentClass && (
+          <div className="flex justify-center">
+            <Link
+              href="/susun-cerita"
+              className="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink px-gutter-xl py-3 min-h-[48px] font-label text-label-lg transition-transform duration-press"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+              <span>Main lagi</span>
+            </Link>
+          </div>
+        )}
       </main>
     </div>
   );

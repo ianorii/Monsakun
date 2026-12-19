@@ -39,8 +39,11 @@ export default function GantiFotoProfilClient() {
   const studentName = targetStudent ? targetStudent.name : 'Siswa';
   const initials = getInitials(studentName);
   const activeStuClass = targetStudent
-    ? getActiveStudentClassId(targetStudent, state.session) || targetStudent.classId || ''
+    ? (role === 'student'
+        ? getActiveStudentClassId(loggedInStudent, state.session)
+        : getActiveStudentClassId(targetStudent, state.session) || targetStudent.classId || '')
     : '';
+  const canPlay = role !== 'student' || Boolean(activeStuClass);
   const classLabel =
     activeStuClass && state.classes && state.classes[activeStuClass] && state.classes[activeStuClass].label
       ? state.classes[activeStuClass].label
@@ -109,13 +112,15 @@ export default function GantiFotoProfilClient() {
           <span>{backLabel}</span>
         </Link>
 
-        <Link
-          href="/susun-cerita"
-          className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
-          <span>Lanjut Bermain</span>
-        </Link>
+        {canPlay && (
+          <Link
+            href="/susun-cerita"
+            className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-4 py-2 min-h-[44px] whitespace-nowrap font-label text-[14px] transition-transform duration-press"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+            <span>Lanjut Bermain</span>
+          </Link>
+        )}
       </header>
 
       <main className="max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg sm:gap-gutter-xl my-auto">

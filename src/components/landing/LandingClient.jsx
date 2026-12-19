@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMonsakun } from '@/context/MonsakunContext';
+import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
 
 const STAGES = [
   { id: 'lemon', color: '#FFEC35', label: 'Panggung Lemon' },
@@ -16,13 +17,16 @@ const STAGES = [
 const WORDMARK_CHARS = 'Monsakun'.split('');
 
 export default function LandingClient() {
-  const { state } = useMonsakun();
+  const { state, currentStudent } = useMonsakun();
   const [stage, setStage] = useState('lemon');
   const [parallax, setParallax] = useState({ px: 0, py: 0 });
   const [waveKey, setWaveKey] = useState(0);
   const [waving, setWaving] = useState(false);
 
   const role = (state.session && state.session.role) || 'guest';
+  const hasApprovedClass = role === 'student'
+    ? Boolean(getActiveStudentClassId(currentStudent, state.session))
+    : true;
   const reduceMotion =
     typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -148,12 +152,14 @@ export default function LandingClient() {
             ))}
           </div>
 
-          <Link className="peek" href={peekTo} aria-label="Lihat soal hari ini">
-            <p className="peek__label">Soal hari ini</p>
-            <p className="peek__eq">
-              5 + 3 = <b>?</b>
-            </p>
-          </Link>
+          {hasApprovedClass && (
+            <Link className="peek" href={peekTo} aria-label="Lihat soal hari ini">
+              <p className="peek__label">Soal hari ini</p>
+              <p className="peek__eq">
+                5 + 3 = <b>?</b>
+              </p>
+            </Link>
+          )}
         </footer>
       </section>
     </main>

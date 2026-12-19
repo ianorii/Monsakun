@@ -167,13 +167,15 @@ export default function BerandaSiswaClient() {
               </span>
             </Link>
 
-            <Link
-              href={rankHref}
-              className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
-              <span className="hidden sm:inline">Peringkat</span>
-            </Link>
+            {stuClass && (
+              <Link
+                href={rankHref}
+                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
+                <span className="hidden sm:inline">Peringkat</span>
+              </Link>
+            )}
 
             <button
               id="logout-btn"
@@ -315,7 +317,7 @@ export default function BerandaSiswaClient() {
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <section className="lg:col-span-7 flex flex-col gap-gutter-md" aria-labelledby="pack-list-heading">
+          <section className={`${stuClass ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`} aria-labelledby="pack-list-heading">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <h2 id="pack-list-heading" className="font-headline text-headline-md text-ink">Paket Soal</h2>
 
@@ -428,96 +430,92 @@ export default function BerandaSiswaClient() {
             </div>
           </section>
 
-          <aside
-            id="leaderboard-widget"
-            className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
-            aria-labelledby="widget-heading"
-          >
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
-                </span>
-                <h2 id="widget-heading" className="font-headline text-headline-md text-ink">
-                  Peringkat Paket Soal
-                </h2>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pack-rank-select" className="sr-only">Pilih paket untuk melihat peringkat</label>
-              <select
-                id="pack-rank-select"
-                value={selectedPackKey}
-                onChange={(e) => setSelectedPackKey(e.target.value)}
-                className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
-              >
-                {!stuClass ? (
-                  <option value="weekly">Belum ada kelas aktif</option>
-                ) : (
-                  <>
-                    {packs.map((pk) => (
-                      <option key={pk.id} value={pk.id}>
-                        {pk.title} ({pk.eq})
-                      </option>
-                    ))}
-                    <option value="all">Keseluruhan</option>
-                  </>
-                )}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between px-1">
-                <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
-                <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
-              </div>
-
-              <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
-                {leaderboardRows.length === 0 ? (
-                  <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
-                    Belum ada siswa yang menyelesaikan paket.
-                  </li>
-                ) : (
-                  leaderboardRows.map((row, idx) => {
-                    const rank = idx + 1;
-                    const isMe = currentStudent && row.id === currentStudent.id;
-                    const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
-                    const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
-                    return (
-                      <li
-                        key={row.id}
-                        className={`rounded-lg border-2 border-ink ${isMe ? 'bg-secondary-container' : 'bg-surface'} px-3 py-2.5 flex items-center justify-between gap-2`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${getRankBadgeClass(rank)}`}
-                          >
-                            {rank}
-                          </span>
-                          <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
-                          <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                          <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
-                          <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
-                            {scoreVal} skor
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })
-                )}
-              </ul>
-            </div>
-
-            <Link
-              href={rankHref}
-              className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-lemon text-ink px-5 py-3 min-h-[44px] font-label text-label-md transition-transform duration-press"
+          {stuClass && (
+            <aside
+              id="leaderboard-widget"
+              className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
+              aria-labelledby="widget-heading"
             >
-              <span>Lihat semua</span>
-            </Link>
-          </aside>
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-2">
+                  <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
+                  </span>
+                  <h2 id="widget-heading" className="font-headline text-headline-md text-ink">
+                    Peringkat Paket Soal
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pack-rank-select" className="sr-only">Pilih paket untuk melihat peringkat</label>
+                <select
+                  id="pack-rank-select"
+                  value={selectedPackKey}
+                  onChange={(e) => setSelectedPackKey(e.target.value)}
+                  className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
+                >
+                  {packs.map((pk) => (
+                    <option key={pk.id} value={pk.id}>
+                      {pk.title} ({pk.eq})
+                    </option>
+                  ))}
+                  <option value="all">Keseluruhan</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
+                  <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
+                </div>
+
+                <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
+                  {leaderboardRows.length === 0 ? (
+                    <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
+                      Belum ada siswa yang menyelesaikan paket.
+                    </li>
+                  ) : (
+                    leaderboardRows.map((row, idx) => {
+                      const rank = idx + 1;
+                      const isMe = currentStudent && row.id === currentStudent.id;
+                      const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
+                      const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
+                      return (
+                        <li
+                          key={row.id}
+                          className={`rounded-lg border-2 border-ink ${isMe ? 'bg-secondary-container' : 'bg-surface'} px-3 py-2.5 flex items-center justify-between gap-2`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${getRankBadgeClass(rank)}`}
+                            >
+                              {rank}
+                            </span>
+                            <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
+                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                            <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
+                            <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
+                              {scoreVal} skor
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })
+                  )}
+                </ul>
+              </div>
+
+              <Link
+                href={rankHref}
+                className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-lemon text-ink px-5 py-3 min-h-[44px] font-label text-label-md transition-transform duration-press"
+              >
+                <span>Lihat semua</span>
+              </Link>
+            </aside>
+          )}
         </div>
       </main>
     </div>
