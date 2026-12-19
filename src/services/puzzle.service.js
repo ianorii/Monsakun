@@ -180,15 +180,6 @@ class PuzzleService {
         solved: isCorrect
       });
 
-      await this.studentRepo.upsertPackStat(student.id, pack.id, {
-        points: nextScoring.isCompleted ? nextScoring.score : 0,
-        accuracy: nextScoring.accuracy,
-        bestTimeSec: durationSec,
-        attempts: allAttempts.length,
-        solved: nextScoring.isCompleted,
-        completedAt: nextScoring.completedAt
-      });
-
       const misc = Object.assign({ direction: 0, order: 0, character: 0 }, student.misconceptions || {});
       if (!isCorrect) misc.order += 1;
 
