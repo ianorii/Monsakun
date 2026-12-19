@@ -401,6 +401,29 @@ class StudentRepository {
     return this.findById(id);
   }
 
+  /** Removes a student's membership from a specific class without deleting their account. */
+  async removeFromClass(studentId, classId) {
+    await this.db.run(
+      'DELETE FROM student_classes WHERE student_id = ? AND class_id = ?',
+      [studentId, classId]
+    );
+    const stu = await this.db.get('SELECT class_id FROM students WHERE id = ?', [studentId]);
+    if (stu && stu.class_id === classId) {
+      const nextMembership = await this.db.get(
+        `SELECT class_id FROM student_classes
+         WHERE student_id = ? AND status = 'approved'
+         ORDER BY created_at ASC
+         LIMIT 1`,
+        [studentId]
+      );
+      await this.db.run(
+        'UPDATE students SET class_id = ? WHERE id = ?',
+        [nextMembership ? nextMembership.class_id : '', studentId]
+      );
+    }
+    return this.findById(studentId);
+  }
+
   async updateAvatar(id, avatarType, avatarSrc, avatarBg) {
     const cleanSrc = avatarType === 'initial' ? '' : (avatarSrc || '');
     await this.db.run(

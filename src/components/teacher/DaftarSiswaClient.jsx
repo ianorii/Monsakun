@@ -8,7 +8,7 @@ import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 export default function DaftarSiswaClient() {
-  const { state, updateStudentStatus } = useMonsakun();
+  const { state, updateStudentStatus, refreshState } = useMonsakun();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
   const initialClass =
@@ -19,6 +19,9 @@ export default function DaftarSiswaClient() {
   const [selectedClass, setActiveClass] = useState('');
   const [search, setSearch] = useState('');
   const [copiedMsg, setCopiedMsg] = useState('');
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   const activeClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
 
@@ -49,6 +52,32 @@ export default function DaftarSiswaClient() {
     try {
       await updateStudentStatus(studentId, status, activeClass);
     } catch {}
+  }
+
+  async function handleConfirmRemove() {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setActionError('');
+    try {
+      const res = await fetch(
+        `/api/students/${encodeURIComponent(removeTarget.id)}/status?classId=${encodeURIComponent(activeClass)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal mengeluarkan siswa dari kelas.');
+      }
+      setRemoveTarget(null);
+      await refreshState();
+    } catch (err) {
+      setActionError((err && err.message) || 'Gagal mengeluarkan siswa dari kelas.');
+      setRemoveTarget(null);
+    } finally {
+      setRemoving(false);
+    }
   }
 
   return (
@@ -147,6 +176,12 @@ export default function DaftarSiswaClient() {
           </div>
         </div>
 
+        {actionError && (
+          <p className="rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold" role="alert">
+            {actionError}
+          </p>
+        )}
+
         <div className="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -177,13 +212,23 @@ export default function DaftarSiswaClient() {
                           </div>
                         </td>
                         <td className="px-gutter-lg py-gutter-md text-right">
-                          <Link
-                            href={detailHref}
-                            className="sticker-btn-sm inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-1.5 min-h-[44px] transition-transform duration-press"
-                          >
-                            <span>Detail</span>
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
-                          </Link>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <Link
+                              href={detailHref}
+                              className="sticker-btn-sm inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-1.5 min-h-[44px] transition-transform duration-press"
+                            >
+                              <span>Detail</span>
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setRemoveTarget({ id: s.id, name: s.name })}
+                              className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F0546C] hover:bg-[#C41E3A] text-on-error font-label text-[14px] font-semibold px-4 py-1.5 min-h-[44px] cursor-pointer transition-[transform,background-color] duration-press"
+                            >
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person_remove</span>
+                              <span>Keluarkan</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -207,13 +252,23 @@ export default function DaftarSiswaClient() {
                       <StudentAvatar student={s} sizeClass="w-10 h-10 text-body-md" />
                       <p className="font-title text-title-md text-on-surface truncate">{s.name}</p>
                     </div>
-                    <Link
-                      href={detailHref}
-                      className="sticker-btn-sm w-full inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px]"
-                    >
-                      <span>Lihat Detail</span>
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
-                    </Link>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link
+                        href={detailHref}
+                        className="sticker-btn-sm w-full inline-flex items-center justify-center gap-1 rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px]"
+                      >
+                        <span>Detail</span>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setRemoveTarget({ id: s.id, name: s.name })}
+                        className="sticker-btn-sm w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F0546C] hover:bg-[#C41E3A] text-on-error font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-[transform,background-color] duration-press"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person_remove</span>
+                        <span>Keluarkan</span>
+                      </button>
+                    </div>
                   </li>
                 );
               })
@@ -221,6 +276,43 @@ export default function DaftarSiswaClient() {
           </ul>
         </div>
       </section>
+
+      {removeTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="remove-student-title"
+        >
+          <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md">
+            <h2 id="remove-student-title" className="font-headline text-headline-md text-on-surface">
+              Keluarkan siswa?
+            </h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              <strong className="text-on-surface">{removeTarget.name}</strong> akan dikeluarkan dari{' '}
+              <strong className="text-on-surface">{classLabel}</strong>. Akun siswa tetap aman dan bisa bergabung lagi dengan kode kelas.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={removing}
+                onClick={() => setRemoveTarget(null)}
+                className="sticker-btn-sm rounded-full bg-surface-container-lowest text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={removing}
+                onClick={handleConfirmRemove}
+                className="sticker-btn-sm rounded-full bg-[#F0546C] hover:bg-[#C41E3A] text-on-error font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-[transform,background-color] duration-press disabled:opacity-50"
+              >
+                {removing ? 'Mengeluarkan...' : 'Ya, keluarkan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </TeacherLayout>
   );
 }

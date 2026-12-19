@@ -112,7 +112,7 @@ export default function BerandaSiswaClient() {
         : 'Belum ada kelas aktif';
 
   return (
-    <StudentLayout activeNav="home" rankHref={rankHref}>/
+    <StudentLayout activeNav="home" rankHref={rankHref}>
         <section className="sticker-card bg-surface-container-low rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
             <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-ink text-balance mt-1">

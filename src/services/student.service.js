@@ -113,6 +113,22 @@ class StudentService {
     return this.studentRepo.updateStatus(studentId, status, targetCls.id);
   }
 
+  async removeFromClass({ session, studentId, classId }) {
+    if (!session || session.role !== 'teacher') {
+      throw new ForbiddenError('Hanya guru yang dapat mengeluarkan siswa dari kelas.');
+    }
+    const student = await this.studentRepo.findById(studentId);
+    if (!student) {
+      throw new NotFoundError('Siswa tidak ditemukan.');
+    }
+    const targetClassId = classId || session.classId || student.classId || null;
+    const targetCls = targetClassId ? await this.classRepo.findByCodeOrId(targetClassId) : null;
+    if (!targetCls || targetCls.teacherId !== session.userId) {
+      throw new ForbiddenError('Anda tidak memiliki akses untuk mengeluarkan siswa dari kelas ini.');
+    }
+    return this.studentRepo.removeFromClass(studentId, targetCls.id);
+  }
+
   async updateTeacherNote({ session, studentId, note }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat menyimpan catatan guru.');

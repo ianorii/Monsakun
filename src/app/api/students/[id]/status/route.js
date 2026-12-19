@@ -17,3 +17,21 @@ export async function PATCH(request, { params }) {
     return handleApiError(err);
   }
 }
+
+export async function DELETE(request, { params }) {
+  try {
+    const { id } = await params;
+    const { session, services } = await getRequestSession();
+    const url = new URL(request.url);
+    const body = await request.json().catch(() => ({}));
+    const classId = url.searchParams.get('classId') || (body && body.classId) || '';
+    const student = await services.studentService.removeFromClass({
+      session,
+      studentId: id,
+      classId,
+    });
+    return NextResponse.json({ ok: true, student });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
