@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Layer 3 (Data Access): Persists HTTP user sessions in SQLite.
+ * Layer 3 (Data Access): Persists HTTP user sessions in PostgreSQL.
  */
 class SessionRepository {
   constructor(db) {

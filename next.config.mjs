@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ['sql.js', 'pg'],
+  serverExternalPackages: ['pg'],
   turbopack: {
     rules: {
       '*.css': {

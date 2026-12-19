@@ -1,7 +1,5 @@
-import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { createDatabase } from './database';
-import { seedIfEmpty } from './seed';
+import { createConnection } from './database';
 import SessionRepository from './repositories/session.repository';
 import ClassRepository from './repositories/class.repository';
 import TeacherRepository from './repositories/teacher.repository';
@@ -20,12 +18,9 @@ import { getSessionIdFromCookies } from './sessionCookie';
 const globalForMonsakun = globalThis;
 
 async function buildContainer() {
-  const rootDir = process.cwd();
-  const dbPath = process.env.MONSAKUN_DB_PATH || path.join(rootDir, 'data', 'monsakun.db');
   const databaseUrl = process.env.DATABASE_URL || '';
 
-  const db = await createDatabase({ dbPath, databaseUrl });
-  await seedIfEmpty(db);
+  const db = await createConnection({ databaseUrl });
 
   const repos = {
     sessionRepo: new SessionRepository(db),
