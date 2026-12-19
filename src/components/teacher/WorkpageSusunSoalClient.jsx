@@ -190,8 +190,9 @@ export default function WorkpageSusunSoalClient() {
   const packTitleTrim = packTitle.trim();
   const displayPackTitle = packTitleTrim || 'Paket tanpa nama';
 
-  // Prioritas validasi: tingkat paket dulu -> tingkat soal terpilih -> soal lain yang belum valid.
-  const validationMsg = !packTitleTrim
+  // Validasi tingkat soal aktif (untuk menyimpan 1 soal ke draf) vs tingkat paket (untuk menerbitkan paket).
+  const activeQuestionError = selectedQError ? `Soal ${safeQIdx + 1}: ${selectedQError}` : '';
+  const publishValidationMsg = !packTitleTrim
     ? 'Nama paket belum diisi'
     : questions.length < MIN_QUESTIONS
       ? `Jumlah soal minimal ${MIN_QUESTIONS} (saat ini ${questions.length})`
@@ -201,7 +202,7 @@ export default function WorkpageSusunSoalClient() {
           ? `Soal ${firstInvalidIdx + 1}: ${questionValidationMsgs[firstInvalidIdx]}`
           : '';
 
-  const isFormValid = !validationMsg;
+  const canPublish = !publishValidationMsg;
 
   function updateCurrentQuestion(updater) {
     setQuestions((prev) => prev.map((q, i) => (i === safeQIdx ? updater(q) : q)));
@@ -324,11 +325,14 @@ export default function WorkpageSusunSoalClient() {
 
   async function saveCurrentPack(targetStatus, allowIncomplete = false, redirectAfterPublish = false) {
     if (!targetPack) return;
-    if (!allowIncomplete && !isFormValid) {
+    const isPublishing = targetStatus === 'Siap';
+    const blockingError = isPublishing ? publishValidationMsg : activeQuestionError;
+
+    if (!allowIncomplete && blockingError) {
       setSubmitAttempted(true);
       setSaveStatus('');
-      setSaveError(validationMsg || 'Lengkapi data paket sebelum menyimpan.');
-      if (!packTitleTrim) {
+      setSaveError(blockingError || 'Lengkapi data soal sebelum menyimpan.');
+      if (isPublishing && !packTitleTrim) {
         document.getElementById('pack-title-input')?.focus();
       } else if (selectedQError) {
         if (!eqTrim) {
@@ -339,7 +343,7 @@ export default function WorkpageSusunSoalClient() {
             document.getElementById(`option-${firstEmptyOptIdx + 1}-input`)?.focus();
           }
         }
-      } else if (firstInvalidIdx !== -1) {
+      } else if (isPublishing && firstInvalidIdx !== -1) {
         setActiveQIdx(firstInvalidIdx);
       }
       return;
@@ -359,7 +363,7 @@ export default function WorkpageSusunSoalClient() {
     }));
 
     const payload = {
-      title: allowIncomplete ? packTitleTrim : packTitleTrim,
+      title: packTitleTrim,
       classId: targetPack.classId,
       status: targetStatus || targetPack.status || 'Draf',
       questions: normalizedQuestions,
@@ -377,7 +381,9 @@ export default function WorkpageSusunSoalClient() {
       setSaveStatus(
         saved.status === 'Siap'
           ? `Paket "${saved.title}" (${totalQ} soal) tersimpan.`
-          : `Draf "${saved.title || 'Paket tanpa nama'}" (${totalQ} soal) berhasil disimpan ke database.`
+          : !allowIncomplete
+            ? `Soal ${safeQIdx + 1} pada "${saved.title || 'Paket tanpa nama'}" (${totalQ} soal) berhasil disimpan.`
+            : `Draf "${saved.title || 'Paket tanpa nama'}" (${totalQ} soal) berhasil disimpan ke database.`
       );
     } catch (err) {
       setSaveStatus('');
@@ -439,7 +445,7 @@ export default function WorkpageSusunSoalClient() {
           <button
             id="top-publish-btn"
             type="button"
-            disabled={!isFormValid}
+            disabled={!canPublish}
             onClick={() => saveCurrentPack('Siap', false, true)}
             className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -455,7 +461,7 @@ export default function WorkpageSusunSoalClient() {
             <div className="min-w-0">
               <h2 className="font-headline text-headline-md text-on-surface">Daftar soal</h2>
               <p className="font-body text-[14px] text-on-surface-variant">
-                {displayPackTitle} · {questions.length} soal (min. {MIN_QUESTIONS}, maks. {MAX_QUESTIONS})
+                {displayPackTitle} · {questions.length} soal (terbit min. {MIN_QUESTIONS}, maks. {MAX_QUESTIONS})
               </p>
             </div>
             <button
@@ -567,7 +573,7 @@ export default function WorkpageSusunSoalClient() {
               <h2 id="editor-title" className="font-headline text-headline-md text-on-surface">
                 Soal {safeQIdx + 1} · {eqTrim || 'Baru'}
               </h2>
-              {validationMsg && (
+              {activeQuestionError ? (
                 <span
                   id="validation-badge"
                   className="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold"
@@ -575,9 +581,19 @@ export default function WorkpageSusunSoalClient() {
                   aria-live="polite"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
-                  <span>{validationMsg}</span>
+                  <span>{activeQuestionError}</span>
                 </span>
-              )}
+              ) : publishValidationMsg ? (
+                <span
+                  id="validation-badge"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-ink px-3.5 py-1 font-label text-[14px] font-semibold"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                  <span>Soal {safeQIdx + 1} siap · Terbit perlu: {publishValidationMsg}</span>
+                </span>
+              ) : null}
             </div>
           </div>
 
