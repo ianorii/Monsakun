@@ -4,11 +4,6 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { Pool } = require('pg');
 
 const PG_SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS app_meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS classes (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
@@ -106,18 +101,6 @@ CREATE TABLE IF NOT EXISTS pack_questions (
 CREATE INDEX IF NOT EXISTS idx_pack_questions_pack_order
   ON pack_questions(pack_id, order_no);
 
-CREATE TABLE IF NOT EXISTS student_pack_stats (
-  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  pack_id TEXT NOT NULL,
-  points INTEGER NOT NULL DEFAULT 0,
-  accuracy INTEGER NOT NULL DEFAULT 0,
-  best_time_sec INTEGER NOT NULL DEFAULT 999,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  solved INTEGER NOT NULL DEFAULT 0,
-  completed_at BIGINT,
-  PRIMARY KEY (student_id, pack_id)
-);
-
 CREATE TABLE IF NOT EXISTS student_question_stats (
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   question_id TEXT NOT NULL,
@@ -145,7 +128,6 @@ CREATE TABLE IF NOT EXISTS attempt_history (
   time_label TEXT NOT NULL,
   created_at BIGINT NOT NULL
 );
-
 CREATE TABLE IF NOT EXISTS sessions (
   sid TEXT PRIMARY KEY,
   role TEXT NOT NULL DEFAULT 'guest',
@@ -273,7 +255,6 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS attempt_no INTEGER;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS answer_json TEXT;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS is_correct INTEGER;");
-  await pgWrapper.exec("ALTER TABLE student_pack_stats ADD COLUMN IF NOT EXISTS completed_at BIGINT;");
   await pgWrapper.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
     ON pack_questions(pack_id, order_no);

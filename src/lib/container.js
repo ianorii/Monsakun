@@ -5,7 +5,6 @@ import ClassRepository from './repositories/class.repository';
 import TeacherRepository from './repositories/teacher.repository';
 import StudentRepository from './repositories/student.repository';
 import PackRepository from './repositories/pack.repository';
-import MetaRepository from './repositories/meta.repository';
 import AuthService from '../services/auth.service';
 import StateService from '../services/state.service';
 import StudentService from '../services/student.service';
@@ -28,7 +27,6 @@ async function buildContainer() {
     teacherRepo: new TeacherRepository(db),
     studentRepo: new StudentRepository(db),
     packRepo: new PackRepository(db),
-    metaRepo: new MetaRepository(db),
   };
 
   const services = {

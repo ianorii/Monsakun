@@ -6,9 +6,8 @@ const { sanitizePackForClient } = require('../utils/scoring');
  * Layer 2 (Business Logic): Coordinates role-scoped bootstrap state.
  */
 class StateService {
-  constructor({ db, metaRepo, classRepo, studentRepo, packRepo }) {
+  constructor({ db, classRepo, studentRepo, packRepo }) {
     this.db = db;
-    this.metaRepo = metaRepo;
     this.classRepo = classRepo;
     this.studentRepo = studentRepo;
     this.packRepo = packRepo;
