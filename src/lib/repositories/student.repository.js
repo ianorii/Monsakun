@@ -17,10 +17,12 @@ class StudentRepository {
     this.db = db;
   }
 
-  _hydrateStudent(row, packStatsByStudent, historyByStudent, membershipsByStudent, includeAuth = false) {
+  _hydrateStudent(row, packStatsByStudent, questionStatsByStudent, historyByStudent, membershipsByStudent, includeAuth = false) {
     if (!row) return null;
     const packStats = packStatsByStudent[row.id] || {};
+    const questionStats = questionStatsByStudent[row.id] || {};
     const solvedProblemIds = Object.keys(packStats).filter((pid) => packStats[pid] && packStats[pid].solved);
+    const solvedQuestionIds = Object.keys(questionStats).filter((qid) => questionStats[qid] && questionStats[qid].solved);
     const memberships = membershipsByStudent[row.id] || [];
     const dto = {
       id: row.id,
@@ -42,7 +44,9 @@ class StudentRepository {
       avgTimeSec: row.avg_time_sec,
       consecutiveFails: row.consecutive_fails,
       solvedProblemIds,
+      solvedQuestionIds,
       packStats,
+      questionStats,
       misconceptions: {
         direction: row.misconception_direction,
         order: row.misconception_order,
@@ -105,6 +109,26 @@ class StudentRepository {
     return byStudent;
   }
 
+  async _loadQuestionStatsMap(studentId = null) {
+    const sql = studentId
+      ? 'SELECT * FROM student_question_stats WHERE student_id = ?'
+      : 'SELECT * FROM student_question_stats';
+    const rows = await this.db.all(sql, studentId ? [studentId] : []);
+    const byStudent = {};
+    for (const r of rows) {
+      if (!byStudent[r.student_id]) byStudent[r.student_id] = {};
+      byStudent[r.student_id][r.question_id] = {
+        packId: r.pack_id,
+        points: r.points,
+        accuracy: r.accuracy,
+        bestTimeSec: r.best_time_sec,
+        attempts: r.attempts,
+        solved: Boolean(r.solved)
+      };
+    }
+    return byStudent;
+  }
+
   async _loadHistoryMap(studentId = null) {
     const sql = studentId
       ? 'SELECT * FROM attempt_history WHERE student_id = ? ORDER BY created_at DESC, id DESC LIMIT 20'
@@ -153,37 +177,40 @@ class StudentRepository {
       sql = `SELECT s.* FROM students s ${where} ORDER BY s.created_at DESC`;
     }
 
-    const [rows, statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [rows, statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this.db.all(sql, params),
       this._loadStatsMap(),
+      this._loadQuestionStatsMap(),
       this._loadHistoryMap(),
       this._loadMembershipsMap()
     ]);
-    return rows.map((row) => this._hydrateStudent(row, statsMap, historyMap, membershipsMap, false));
+    return rows.map((row) => this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, false));
   }
 
   async findById(id, includeAuth = false) {
     if (!id) return null;
     const row = await this.db.get('SELECT * FROM students WHERE id = ?', [id]);
     if (!row) return null;
-    const [statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this._loadStatsMap(id),
+      this._loadQuestionStatsMap(id),
       this._loadHistoryMap(id),
       this._loadMembershipsMap(id)
     ]);
-    return this._hydrateStudent(row, statsMap, historyMap, membershipsMap, includeAuth);
+    return this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, includeAuth);
   }
 
   async findByNis(nis) {
     if (!nis) return null;
     const row = await this.db.get('SELECT * FROM students WHERE nis = ?', [String(nis)]);
     if (!row) return null;
-    const [statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this._loadStatsMap(row.id),
+      this._loadQuestionStatsMap(row.id),
       this._loadHistoryMap(row.id),
       this._loadMembershipsMap(row.id)
     ]);
-    return this._hydrateStudent(row, statsMap, historyMap, membershipsMap, false);
+    return this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, false);
   }
 
   async findByUsername(username) {
@@ -191,12 +218,13 @@ class StudentRepository {
     if (!clean) return null;
     const row = await this.db.get('SELECT * FROM students WHERE LOWER(username) = ? LIMIT 1', [clean]);
     if (!row) return null;
-    const [statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this._loadStatsMap(row.id),
+      this._loadQuestionStatsMap(row.id),
       this._loadHistoryMap(row.id),
       this._loadMembershipsMap(row.id)
     ]);
-    return this._hydrateStudent(row, statsMap, historyMap, membershipsMap, true);
+    return this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, true);
   }
 
   async findByIdentifier(identifier) {
@@ -209,12 +237,13 @@ class StudentRepository {
       [clean, clean, clean, clean]
     );
     if (!row) return null;
-    const [statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this._loadStatsMap(row.id),
+      this._loadQuestionStatsMap(row.id),
       this._loadHistoryMap(row.id),
       this._loadMembershipsMap(row.id)
     ]);
-    return this._hydrateStudent(row, statsMap, historyMap, membershipsMap, true);
+    return this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, true);
   }
 
   async findByClassAndName(classId, nameOrNickname) {
@@ -227,12 +256,13 @@ class StudentRepository {
       [classId, clean, clean]
     );
     if (!row) return null;
-    const [statsMap, historyMap, membershipsMap] = await Promise.all([
+    const [statsMap, questionStatsMap, historyMap, membershipsMap] = await Promise.all([
       this._loadStatsMap(row.id),
+      this._loadQuestionStatsMap(row.id),
       this._loadHistoryMap(row.id),
       this._loadMembershipsMap(row.id)
     ]);
-    return this._hydrateStudent(row, statsMap, historyMap, membershipsMap, true);
+    return this._hydrateStudent(row, statsMap, questionStatsMap, historyMap, membershipsMap, true);
   }
 
   async countAll() {
@@ -367,11 +397,26 @@ class StudentRepository {
     );
   }
 
+  async upsertQuestionStat(studentId, questionId, packId, stat) {
+    await this.db.run(
+      `INSERT INTO student_question_stats (student_id, question_id, pack_id, points, accuracy, best_time_sec, attempts, solved)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(student_id, question_id) DO UPDATE SET
+         pack_id = excluded.pack_id,
+         points = excluded.points,
+         accuracy = excluded.accuracy,
+         best_time_sec = excluded.best_time_sec,
+         attempts = excluded.attempts,
+         solved = excluded.solved`,
+      [studentId, questionId, packId, stat.points, stat.accuracy, stat.bestTimeSec, stat.attempts, stat.solved ? 1 : 0]
+    );
+  }
+
   async addHistory(studentId, entry) {
     await this.db.run(
-      `INSERT INTO attempt_history (student_id, pack_id, pack_label, pattern, tries, result, time_label, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [studentId, entry.packId || '', entry.pack, entry.pattern, entry.tries, entry.result, entry.time, Date.now()]
+      `INSERT INTO attempt_history (student_id, pack_id, question_id, pack_label, pattern, tries, result, time_label, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [studentId, entry.packId || '', entry.questionId || '', entry.pack, entry.pattern, entry.tries, entry.result, entry.time, Date.now()]
     );
   }
 

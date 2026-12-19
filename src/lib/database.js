@@ -85,6 +85,27 @@ CREATE TABLE IF NOT EXISTS packs (
   updated_at BIGINT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS pack_questions (
+  id TEXT PRIMARY KEY,
+  pack_id TEXT NOT NULL REFERENCES packs(id) ON DELETE CASCADE,
+  order_no INTEGER NOT NULL DEFAULT 1,
+  eq TEXT NOT NULL DEFAULT '',
+  eq_html TEXT NOT NULL DEFAULT '',
+  pattern TEXT NOT NULL DEFAULT '',
+  instruction TEXT NOT NULL DEFAULT '',
+  hint TEXT NOT NULL DEFAULT '',
+  options_json TEXT NOT NULL DEFAULT '[]',
+  answer_keys_json TEXT NOT NULL DEFAULT '[]',
+  correct_order_json TEXT NOT NULL DEFAULT '[]',
+  cards_json TEXT NOT NULL DEFAULT '[]',
+  decoys_json TEXT NOT NULL DEFAULT '[]',
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_pack_questions_pack_order
+  ON pack_questions(pack_id, order_no);
+
 CREATE TABLE IF NOT EXISTS student_pack_stats (
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   pack_id TEXT NOT NULL,
@@ -96,10 +117,23 @@ CREATE TABLE IF NOT EXISTS student_pack_stats (
   PRIMARY KEY (student_id, pack_id)
 );
 
+CREATE TABLE IF NOT EXISTS student_question_stats (
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  question_id TEXT NOT NULL,
+  pack_id TEXT NOT NULL,
+  points INTEGER NOT NULL DEFAULT 0,
+  accuracy INTEGER NOT NULL DEFAULT 0,
+  best_time_sec INTEGER NOT NULL DEFAULT 999,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  solved INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (student_id, question_id)
+);
+
 CREATE TABLE IF NOT EXISTS attempt_history (
   id BIGSERIAL PRIMARY KEY,
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   pack_id TEXT NOT NULL,
+  question_id TEXT NOT NULL DEFAULT '',
   pack_label TEXT NOT NULL,
   pattern TEXT NOT NULL,
   tries TEXT NOT NULL,
@@ -231,6 +265,23 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec("ALTER TABLE classes ADD COLUMN IF NOT EXISTS teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
+  await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
+  // Backfill existing single-question packs into pack_questions without duplicating
+  await pgWrapper.exec(`
+    INSERT INTO pack_questions (
+      id, pack_id, order_no, eq, eq_html, pattern, instruction, hint,
+      options_json, answer_keys_json, correct_order_json, cards_json, decoys_json,
+      created_at, updated_at
+    )
+    SELECT
+      p.id || '_q1', p.id, 1, p.eq, p.eq_html, p.pattern, p.instruction, p.hint,
+      p.options_json, p.answer_keys_json, p.correct_order_json, p.cards_json, p.decoys_json,
+      p.created_at, p.updated_at
+    FROM packs p
+    WHERE NOT EXISTS (
+      SELECT 1 FROM pack_questions pq WHERE pq.pack_id = p.id
+    );
+  `);
   return pgWrapper;
 }
 

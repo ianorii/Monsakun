@@ -56,42 +56,57 @@ function shuffleArray(items) {
   return copy;
 }
 
-function mapPackToPuzzle(pk) {
+function mapQuestionToPuzzle(pk, q, idx, total) {
   const isNewFormat =
-    Array.isArray(pk.options) &&
-    pk.options.length > 0 &&
-    Array.isArray(pk.answerKeys) &&
-    pk.answerKeys.length > 0;
+    Array.isArray(q.options) &&
+    q.options.length > 0 &&
+    Array.isArray(q.answerKeys) &&
+    q.answerKeys.length > 0;
+
+  const packLabel = total > 1
+    ? `${pk.title} · Soal ${idx + 1}/${total}`
+    : pk.title;
 
   if (isNewFormat) {
     return {
-      id: pk.id,
+      id: q.id || `${pk.id}_q${idx + 1}`,
+      packId: pk.id,
+      questionId: q.id || `${pk.id}_q${idx + 1}`,
       isNewFormat: true,
-      pack: pk.title,
-      eq: pk.eq,
-      pattern: pk.pattern || 'Susun 3 Kartu',
-      instruction: String(pk.instruction || '').trim(),
-      hint: pk.hint || pk.instruction || 'Susun 3 opsi cerita secara berurutan.',
+      pack: packLabel,
+      eq: q.eq,
+      pattern: q.pattern || pk.pattern || 'Susun 3 Kartu',
+      instruction: String(q.instruction || '').trim(),
+      hint: q.hint || q.instruction || 'Susun 3 opsi cerita secara berurutan.',
       minSlots: 3,
       maxSlots: 3,
       isFixedLength: true,
-      cards: pk.options.map((text, idx) => ({ id: idx + 1, text: String(text ?? '') })),
+      cards: q.options.map((text, optIdx) => ({ id: optIdx + 1, text: String(text ?? '') })),
     };
   }
 
   return {
-    id: pk.id,
+    id: q.id || `${pk.id}_q${idx + 1}`,
+    packId: pk.id,
+    questionId: q.id || `${pk.id}_q${idx + 1}`,
     isNewFormat: false,
-    pack: pk.title,
-    eq: pk.eq,
-    pattern: pk.pattern || 'Susun 3 Kartu',
-    instruction: String(pk.instruction || '').trim(),
-    hint: pk.hint || pk.instruction || 'Susun 3 kartu cerita secara berurutan.',
+    pack: packLabel,
+    eq: q.eq,
+    pattern: q.pattern || pk.pattern || 'Susun 3 Kartu',
+    instruction: String(q.instruction || '').trim(),
+    hint: q.hint || q.instruction || 'Susun 3 kartu cerita secara berurutan.',
     minSlots: 3,
     maxSlots: 3,
     isFixedLength: true,
-    cards: (pk.cards || []).concat(pk.decoys || []),
+    cards: (q.cards || []).concat(q.decoys || []),
   };
+}
+
+function mapPackToPuzzles(pk) {
+  const list = Array.isArray(pk && pk.questions) && pk.questions.length > 0
+    ? pk.questions
+    : [pk];
+  return list.map((q, idx) => mapQuestionToPuzzle(pk, q, idx, list.length));
 }
 
 export default function StoryPuzzleClient() {
@@ -124,12 +139,12 @@ export default function StoryPuzzleClient() {
       activePacks = stuClass ? getPacksForClass(stuClass, false) : [];
     }
 
-    return activePacks.map(mapPackToPuzzle);
+    return activePacks.flatMap(mapPackToPuzzles);
   }, [state.packs, state.session, currentStudent, isDemo, isPreview, requestedPackId, getPacksForClass]);
 
   const initialIdx = useMemo(() => {
     if (!requestedPackId) return 0;
-    const found = puzzles.findIndex((pk) => pk.id === requestedPackId);
+    const found = puzzles.findIndex((pk) => pk.packId === requestedPackId || pk.id === requestedPackId);
     return found !== -1 ? found : 0;
   }, [puzzles, requestedPackId]);
 
@@ -295,7 +310,7 @@ export default function StoryPuzzleClient() {
     setAttemptsForCurrent(nextAttempts);
     const elapsedSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
 
-    if (p.id === DEMO_PACK.id) {
+    if (p.packId === DEMO_PACK.id || p.id === DEMO_PACK.id) {
       const isCorrect = DEMO_PACK.answerKeys.some(
         (key) => key.length === filledSlots.length && key.every((num, idx) => num === filledSlots[idx])
       );
@@ -319,7 +334,8 @@ export default function StoryPuzzleClient() {
     }
 
     try {
-      const res = await submitAttempt(p.id, {
+      const res = await submitAttempt(p.packId || p.id, {
+        questionId: p.questionId,
         slots: p.isNewFormat ? filledSlots : slots.slice(),
         attemptsCount: nextAttempts,
         elapsedSec,

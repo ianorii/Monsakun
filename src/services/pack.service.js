@@ -135,18 +135,13 @@ class PackService {
     return [];
   }
 
-  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, options, answerKeys }) {
+  async savePack({ session, id, title, classId, status, eq, pattern, instruction, hint, options, answerKeys, questions }) {
     if (!session || session.role !== 'teacher') {
       throw new ForbiddenError('Hanya guru yang dapat mengelola paket soal.');
     }
 
     const cleanStatus = status === 'Siap' ? 'Siap' : 'Draf';
     const isStrict = cleanStatus === 'Siap';
-    const eqTrim = String(eq || '').trim();
-    if (isStrict && !eqTrim) {
-      throw new ValidationError('Persamaan target belum diisi.');
-    }
-    const eqVal = eqTrim || '';
 
     const cls = await this.classRepo.findByCodeOrId(classId || session.classId || '');
     if (!cls || cls.teacherId !== session.userId) {
@@ -160,21 +155,62 @@ class PackService {
       }
     }
 
-    const cleanOptions = normalizeOptions(options, isStrict);
-    const cleanAnswerKeys = normalizeAnswerKeys(answerKeys, cleanOptions.length, isStrict);
+    const packId = existing ? existing.id : ('p_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+    const rawQuestions = Array.isArray(questions) && questions.length > 0
+      ? questions
+      : [{ id: `${packId}_q1`, eq, pattern, instruction, hint, options, answerKeys }];
+
+    const cleanQuestions = rawQuestions.map((rawQ, idx) => {
+      const qNum = idx + 1;
+      const prefix = rawQuestions.length > 1 ? `Soal #${qNum}: ` : '';
+      const qEq = String((rawQ && rawQ.eq) || '').trim();
+      if (isStrict && !qEq) {
+        throw new ValidationError(`${prefix}Persamaan target belum diisi.`);
+      }
+      let cleanOptions;
+      let cleanAnswerKeys;
+      try {
+        cleanOptions = normalizeOptions(rawQ && rawQ.options, isStrict);
+        cleanAnswerKeys = normalizeAnswerKeys(rawQ && rawQ.answerKeys, cleanOptions.length, isStrict);
+      } catch (err) {
+        if (prefix && err instanceof ValidationError) {
+          throw new ValidationError(`${prefix}${err.message}`);
+        }
+        throw err;
+      }
+
+      const rawId = String((rawQ && rawQ.id) || '').trim();
+      const qId = rawId || `${packId}_q${qNum}_${Date.now().toString(36).slice(-4)}`;
+      const qInstruction = String((rawQ && rawQ.instruction) || '').trim();
+      return {
+        id: qId,
+        orderNo: qNum,
+        eq: qEq,
+        eqHtml: buildEqHtml(qEq),
+        pattern: String((rawQ && rawQ.pattern) || pattern || '').trim() || 'Penjumlahan gabung (a + b = ?)',
+        instruction: qInstruction,
+        hint: String((rawQ && rawQ.hint) || qInstruction || '').trim(),
+        options: cleanOptions,
+        answerKeys: cleanAnswerKeys
+      };
+    });
+
+    const primary = cleanQuestions[0];
+    const cleanTitle = String(title || '').trim() || (existing ? existing.title : `Paket Baru${primary.eq ? ` · ${primary.eq}` : ''}`);
 
     const packData = {
-      id: existing ? existing.id : ('p_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
-      title: String(title || '').trim() || (existing ? existing.title : `Paket Baru${eqVal ? ` · ${eqVal}` : ''}`),
+      id: packId,
+      title: cleanTitle,
       classId: cls.id,
       status: cleanStatus,
-      eq: eqVal,
-      eqHtml: buildEqHtml(eqVal),
-      pattern: String(pattern || '').trim() || 'Penjumlahan gabung (a + b = ?)',
-      instruction: String(instruction || '').trim(),
-      hint: String(hint || instruction || '').trim(),
-      options: cleanOptions,
-      answerKeys: cleanAnswerKeys
+      eq: primary.eq,
+      eqHtml: primary.eqHtml,
+      pattern: primary.pattern,
+      instruction: primary.instruction,
+      hint: primary.hint,
+      options: primary.options,
+      answerKeys: primary.answerKeys,
+      questions: cleanQuestions
     };
 
     return existing
