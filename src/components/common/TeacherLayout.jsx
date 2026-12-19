@@ -7,7 +7,6 @@ import { getInitials, getMembershipStatus } from '@/utils/monsakunHelpers';
 
 const NAV_ITEMS = [
   { key: 'home', to: '/guru', icon: 'home', mobileLabel: 'Beranda', label: 'Beranda Guru' },
-  { key: 'dashboard', to: '/guru/dasbor', icon: 'dashboard', mobileLabel: 'Dasbor', label: 'Dasbor & Analitik' },
   { key: 'students', to: '/guru/siswa', icon: 'groups', mobileLabel: 'Siswa', label: 'Daftar Siswa', showPending: true },
   { key: 'authoring', to: '/guru', icon: 'style', mobileLabel: 'Paket', label: 'Susun Paket Soal' },
   { key: 'leaderboard', to: '/guru/peringkat', icon: 'emoji_events', mobileLabel: 'Peringkat', label: 'Peringkat Kelas' },

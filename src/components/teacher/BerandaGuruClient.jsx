@@ -8,8 +8,16 @@ import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
+function slugifyFilename(str, fallback = 'data') {
+  const cleaned = String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
 export default function BerandaGuruClient() {
-  const { state, createPack, deletePack, getPacksForClass, getLeaderboard } = useMonsakun();
+  const { state, createPack, deletePack, getPacksForClass } = useMonsakun();
   const router = useRouter();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
@@ -28,11 +36,12 @@ export default function BerandaGuruClient() {
   const currentClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
 
   const packs = currentClass ? getPacksForClass(currentClass, true) : [];
+  const defaultReadyPack = packs.find((p) => p.status === 'Siap') || packs[0] || null;
   const [rawSelectedPackId, setSelectedPackId] = useState('');
   const selectedPackId = packs.some((p) => p.id === rawSelectedPackId)
     ? rawSelectedPackId
-    : packs.length
-      ? packs[0].id
+    : defaultReadyPack
+      ? defaultReadyPack.id
       : '';
 
   const teacherName = (state.session && state.session.name) || 'Guru';
@@ -51,10 +60,89 @@ export default function BerandaGuruClient() {
 
   const activePacksCount = packs.filter((p) => p.status === 'Siap').length;
   const filteredPacks = packs.filter((p) => statusFilter === 'all' || p.status === statusFilter);
-  const top3Rows = currentClass ? getLeaderboard(currentClass, selectedPackId || 'weekly').slice(0, 3) : [];
-  const fullRankTo = selectedPackId
-    ? `/guru/peringkat?packId=${encodeURIComponent(selectedPackId)}`
-    : '/guru/peringkat';
+  const selectedPackObj = packs.find((p) => p.id === selectedPackId) || null;
+  const selectedPackQuestions = (selectedPackObj && Array.isArray(selectedPackObj.questions))
+    ? selectedPackObj.questions
+    : [];
+  const selectedPackTotalQ = selectedPackObj
+    ? (selectedPackQuestions.length || selectedPackObj.questionCount || 0)
+    : 0;
+  const selectedPackQuestionIds = new Set(selectedPackQuestions.map((q) => q.id));
+
+  const recapRows = selectedPackObj
+    ? approved
+        .map((s) => {
+          const qEntries = Object.entries(s.questionStats || {}).filter(
+            ([qId, st]) => st && (st.packId === selectedPackObj.id || selectedPackQuestionIds.has(qId))
+          );
+          const pStat = s.packStats && s.packStats[selectedPackObj.id] ? s.packStats[selectedPackObj.id] : null;
+          const correctCount = qEntries.length > 0
+            ? qEntries.filter(([, st]) => Boolean(st.solved)).length
+            : (pStat && pStat.solved ? selectedPackTotalQ : 0);
+          const attemptedEntries = qEntries.filter(([, st]) => (st.attempts || 0) > 0 || Boolean(st.solved));
+          const points = qEntries.length > 0
+            ? qEntries.reduce((sum, [, st]) => sum + (st.points || 0), 0)
+            : (pStat ? pStat.points || 0 : 0);
+          const accuracy = attemptedEntries.length > 0
+            ? Math.round(attemptedEntries.reduce((sum, [, st]) => sum + (st.accuracy || 0), 0) / attemptedEntries.length)
+            : (pStat ? pStat.accuracy || 0 : 0);
+          const hasStarted = attemptedEntries.length > 0 || Boolean(pStat && ((pStat.attempts || 0) > 0 || pStat.solved));
+          const isTuntas = selectedPackTotalQ > 0
+            ? (correctCount >= selectedPackTotalQ || Boolean(pStat && pStat.solved && qEntries.length === 0))
+            : Boolean(pStat && pStat.solved);
+          const status = isTuntas
+            ? 'Tuntas'
+            : hasStarted
+              ? 'Sedang mengerjakan'
+              : 'Belum mulai';
+
+          return {
+            id: s.id,
+            nis: s.nis,
+            name: s.name || '',
+            avatarType: s.avatarType,
+            avatarSrc: s.avatarSrc,
+            avatarBg: s.avatarBg,
+            correctCount,
+            totalCount: selectedPackTotalQ,
+            accuracy,
+            points,
+            status,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
+    : [];
+
+  function handleDownloadRecapCsv() {
+    if (!selectedPackObj || recapRows.length === 0) return;
+    const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const packLabel = selectedPackObj.title && selectedPackObj.title.trim()
+      ? selectedPackObj.title.trim()
+      : 'Paket tanpa nama';
+    const rows = [['Nama', 'Kelas', 'Paket', 'Soal Benar', 'Total Soal', 'Akurasi (%)', 'Poin', 'Status']];
+    recapRows.forEach((row) => {
+      rows.push([
+        row.name,
+        clsInfo.label,
+        packLabel,
+        row.correctCount,
+        row.totalCount,
+        row.accuracy,
+        row.points,
+        row.status,
+      ]);
+    });
+    const csv = rows.map((r) => r.map(csvEscape).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rekap-${slugifyFilename(clsInfo.label, 'kelas')}-${slugifyFilename(packLabel, 'paket')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
   async function handleCreatePack() {
     if (!currentClass || creatingPack) return;
@@ -323,79 +411,105 @@ export default function BerandaGuruClient() {
 
       <section aria-labelledby="widget-heading">
         <article className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-2">
-              <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
-              </span>
-              <h2 id="widget-heading" className="font-headline text-headline-md text-ink">Peringkat teratas</h2>
+              <h2 id="widget-heading" className="font-headline text-headline-md text-ink">Rekap Nilai</h2>
             </div>
 
-            <select
-              id="widget-pack-select"
-              aria-label="Pilih paket soal untuk melihat peringkat"
-              value={selectedPackId}
-              onChange={(e) => setSelectedPackId(e.target.value)}
-              className="rounded-full border-2 border-ink bg-surface-container-low px-4 py-2 min-h-[44px] font-label text-[14px] text-ink focus:outline-none focus:ring-0 focus:border-ink"
-            >
-              {packs.length === 0 ? (
-                <option value="">Belum ada paket</option>
-              ) : (
-                packs.map((p) => (
-                  <option key={p.id} value={p.id}>{p.title}</option>
-                ))
-              )}
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                id="widget-pack-select"
+                aria-label="Pilih paket soal untuk melihat rekap nilai"
+                value={selectedPackId}
+                onChange={(e) => setSelectedPackId(e.target.value)}
+                className="rounded-full border-2 border-ink bg-surface-container-low px-4 py-2 min-h-[44px] font-label text-[14px] text-ink focus:outline-none focus:ring-0 focus:border-ink"
+              >
+                {packs.length === 0 ? (
+                  <option value="">Belum ada paket</option>
+                ) : (
+                  packs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title && p.title.trim() ? p.title : 'Paket tanpa nama'}
+                    </option>
+                  ))
+                )}
+              </select>
+
+              <button
+                id="download-report-btn"
+                type="button"
+                disabled={!selectedPackObj || recapRows.length === 0}
+                onClick={handleDownloadRecapCsv}
+                className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-primary-container text-ink px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-transform duration-press disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span>Unduh laporan</span>
+              </button>
+            </div>
           </div>
 
-          <ul id="top-3-list" className="flex flex-col gap-gutter-sm">
-            {top3Rows.length === 0 ? (
-              <li className="rounded-lg border-2 border-ink bg-surface px-4 py-3 text-center font-body text-body-md text-on-surface-variant">
-                Belum ada siswa di kelas ini. Bagikan kode kelas agar siswa dapat bergabung.
-              </li>
-            ) : (
-              top3Rows.map((row, idx) => {
-                const rank = idx + 1;
-                const rankClass =
-                  rank === 1
-                    ? 'bg-lemon text-ink'
-                    : rank === 2
-                      ? 'bg-surface-container-low text-ink'
-                      : 'bg-tertiary-container text-ink';
-                return (
-                  <li key={row.id}>
-                    <Link
-                      href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
-                      className="rounded-lg border-2 border-ink bg-surface hover:bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-gutter-sm transition-colors"
-                    >
-                      <div className="flex items-center gap-gutter-sm min-w-0">
-                        <span className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${rankClass}`}>
-                          {rank}
-                        </span>
-                        <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
-                        <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{row._displayAccuracy}%</span>
-                        <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
-                          {row._displayPoints} poin
-                        </span>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-
-          <div className="flex justify-end">
-            <Link
-              href={fullRankTo}
-              className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lemon text-ink px-5 py-2.5 min-h-[44px] font-label text-[14px] transition-transform duration-press"
-            >
-              <span>Lihat semua</span>
-            </Link>
-          </div>
+          {!selectedPackObj ? (
+            <p className="rounded-lg border-2 border-ink bg-surface px-4 py-4 text-center font-body text-body-md text-on-surface-variant">
+              Belum ada paket soal di kelas ini. Klik &ldquo;Paket baru&rdquo; untuk mulai membuat paket.
+            </p>
+          ) : recapRows.length === 0 ? (
+            <p className="rounded-lg border-2 border-ink bg-surface px-4 py-4 text-center font-body text-body-md text-on-surface-variant">
+              Belum ada siswa di kelas ini. Bagikan kode kelas agar siswa dapat bergabung.
+            </p>
+          ) : (
+            <div className="max-h-[420px] overflow-auto rounded-lg border-2 border-ink bg-surface">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 bg-surface-container-low border-b-2 border-ink z-10">
+                  <tr>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface">Nama siswa</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Soal benar</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Akurasi</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-center whitespace-nowrap">Poin</th>
+                    <th scope="col" className="px-3.5 py-2.5 font-label text-[13px] font-semibold text-on-surface text-right whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink/15">
+                  {recapRows.map((row) => {
+                    const statusCls =
+                      row.status === 'Tuntas'
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : row.status === 'Sedang mengerjakan'
+                          ? 'bg-tertiary-container text-on-tertiary-container'
+                          : 'bg-surface-container text-on-surface-variant';
+                    return (
+                      <tr key={row.id} className="hover:bg-surface-container-low/70 transition-colors">
+                        <td className="px-3.5 py-2.5">
+                          <Link
+                            href={`/guru/detail-siswa?nis=${encodeURIComponent(row.nis)}`}
+                            className="inline-flex items-center gap-gutter-sm min-w-0 hover:underline underline-offset-2"
+                          >
+                            <StudentAvatar student={row} sizeClass="w-8 h-8 text-label-sm" />
+                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
+                          </Link>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-label text-[14px] text-ink tabular-nums whitespace-nowrap">
+                          {row.correctCount}/{row.totalCount}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center font-body text-[14px] text-on-surface tabular-nums whitespace-nowrap">
+                          {row.accuracy}%
+                        </td>
+                        <td className="px-3.5 py-2.5 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[13px] text-ink tabular-nums">
+                            {row.points}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                          <span className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[13px] ${statusCls}`}>
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </article>
       </section>
     </TeacherLayout>

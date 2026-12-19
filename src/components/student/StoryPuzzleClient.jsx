@@ -633,8 +633,8 @@ export default function StoryPuzzleClient() {
               <Link href="/guru/susun-soal" className="font-label text-[14px] underline underline-offset-4 py-1">
                 Kembali ke Susun Soal
               </Link>
-              <Link href="/guru/dasbor" className="font-label text-[14px] underline underline-offset-4 py-1">
-                Dasbor Guru
+              <Link href="/guru" className="font-label text-[14px] underline underline-offset-4 py-1">
+                Beranda Guru
               </Link>
             </>
           ) : (

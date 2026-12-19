@@ -115,11 +115,11 @@ export default function PeringkatGuruClient() {
     <div className="bg-primary-container text-on-surface font-body antialiased stage-bg min-h-dvh flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-page-margin gap-gutter-lg sm:gap-gutter-xl">
       <header className="max-w-5xl mx-auto w-full flex items-center justify-between gap-gutter-md">
         <Link
-          href="/guru/dasbor"
+          href="/guru"
           className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          <span>Kembali ke Dasbor</span>
+          <span>Kembali ke Beranda</span>
         </Link>
         <button
           id="logout-btn"
