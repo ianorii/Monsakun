@@ -111,6 +111,8 @@ export default function WorkpageSusunSoalClient() {
   const [options, setOptions] = useState(() => createEmptyOptions());
   const [answerKeys, setAnswerKeys] = useState([]);
   const [saveStatus, setSaveStatus] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isLegacyPack, setIsLegacyPack] = useState(false);
 
   function loadPackIntoForm(p, idx) {
@@ -126,6 +128,8 @@ export default function WorkpageSusunSoalClient() {
 
     setOptions(normalizeLoadedOptions(p.options));
     setAnswerKeys(normalizeLoadedAnswerKeys(p.answerKeys));
+    setSaveError('');
+    setSubmitAttempted(false);
   }
 
   const targetKey = `${activeClass}::${reqPackId}::${packs.length}`;
@@ -170,6 +174,8 @@ export default function WorkpageSusunSoalClient() {
     setInstruction('');
     setOptions(createEmptyOptions());
     setAnswerKeys([]);
+    setSaveError('');
+    setSubmitAttempted(false);
     setIsLegacyPack(false);
   }
 
@@ -180,6 +186,7 @@ export default function WorkpageSusunSoalClient() {
 
   function handleOptionChange(idx, value) {
     setOptions((prev) => prev.map((item, i) => (i === idx ? value : item)));
+    if (saveError) setSaveError('');
   }
 
   function handleAddOption() {
@@ -220,14 +227,27 @@ export default function WorkpageSusunSoalClient() {
         return [...key, optionNum];
       })
     );
+    if (saveError) setSaveError('');
   }
 
-  async function saveCurrentPack(targetStatus, forceCreate = false) {
-    const isDraft = targetStatus === 'Draf';
-    if (!isDraft && !isFormValid) {
-      setSaveStatus(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
+  async function saveCurrentPack(targetStatus, forceCreate = false, allowIncomplete = false) {
+    if (!allowIncomplete && !isFormValid) {
+      setSubmitAttempted(true);
+      setSaveStatus('');
+      setSaveError(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
+      if (!eqTrim) {
+        document.getElementById('eq-input')?.focus();
+      } else {
+        const firstEmptyOptIdx = options.findIndex((opt) => !opt.trim());
+        if (firstEmptyOptIdx !== -1) {
+          document.getElementById(`option-${firstEmptyOptIdx + 1}-input`)?.focus();
+        }
+      }
       return;
     }
+
+    setSaveError('');
+    if (!allowIncomplete) setSubmitAttempted(false);
 
     const existingPack = !forceCreate ? packs.find((p) => p.id === activePackId) : null;
     const eqVal = eq.trim();
@@ -314,9 +334,8 @@ export default function WorkpageSusunSoalClient() {
           <button
             id="top-publish-btn"
             type="button"
-            disabled={!isFormValid}
             onClick={() => saveCurrentPack('Siap')}
-            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-lima text-ink font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">publish</span>
             <span>Terbitkan</span>
@@ -423,9 +442,15 @@ export default function WorkpageSusunSoalClient() {
                 id="eq-input"
                 type="text"
                 value={eq}
-                onChange={(e) => setEq(e.target.value)}
+                onChange={(e) => {
+                  setEq(e.target.value);
+                  if (saveError) setSaveError('');
+                }}
                 placeholder="Contoh: 10 − 3 = ?"
-                className="w-full rounded-md bg-surface-container-low border-2 border-ink px-3 py-2 min-h-[44px] font-display text-title-lg text-ink tabular-nums focus:ring-0 focus:border-ink"
+                aria-invalid={(submitAttempted && !eqTrim) || undefined}
+                className={`w-full rounded-md bg-surface-container-low border-2 px-3 py-2 min-h-[44px] font-display text-title-lg text-ink tabular-nums focus:ring-0 ${
+                  submitAttempted && !eqTrim ? 'border-ceri focus:border-ceri' : 'border-ink focus:border-ink'
+                }`}
               />
             </div>
 
@@ -471,7 +496,10 @@ export default function WorkpageSusunSoalClient() {
                       onChange={(e) => handleOptionChange(idx, e.target.value)}
                       placeholder={`Tulis teks opsi ${optionNum}...`}
                       aria-label={`Opsi ${optionNum}`}
-                      className="flex-1 min-w-0 rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 focus:border-ink"
+                      aria-invalid={(submitAttempted && !opt.trim()) || undefined}
+                      className={`flex-1 min-w-0 rounded-md bg-surface-container-lowest border-2 px-3 py-2 min-h-[44px] font-body text-body-lg text-on-surface focus:ring-0 ${
+                        submitAttempted && !opt.trim() ? 'border-ceri focus:border-ceri' : 'border-ink focus:border-ink'
+                      }`}
                     />
                     <button
                       type="button"
@@ -603,7 +631,7 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="duplicate-btn"
                   type="button"
-                  onClick={() => saveCurrentPack('Draf', true)}
+                  onClick={() => saveCurrentPack('Draf', true, true)}
                   className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label text-[14px] font-semibold px-4 py-2 min-h-[44px] cursor-pointer transition-transform duration-press"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
@@ -625,7 +653,7 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="save-problem-btn"
                   type="button"
-                  onClick={() => saveCurrentPack('Draf')}
+                  onClick={() => saveCurrentPack('Draf', false, true)}
                   className="sticker-btn-sm inline-flex items-center justify-center gap-2 rounded-full bg-primary-container text-on-primary-container font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
@@ -634,22 +662,27 @@ export default function WorkpageSusunSoalClient() {
                 <button
                   id="publish-problem-btn"
                   type="button"
-                  disabled={!isFormValid}
                   onClick={() => {
-                    if (!isFormValid) {
-                      setSaveStatus(validationMsg || 'Lengkapi data soal sebelum menyimpan.');
-                      return;
-                    }
                     const existing = packs.find((p) => p.id === activePackId);
                     saveCurrentPack(existing ? existing.status : 'Draf');
                   }}
-                  className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="sticker-btn inline-flex items-center justify-center gap-2 rounded-full bg-lima text-ink font-label text-[14px] sm:text-body-lg font-semibold px-gutter-lg py-2.5 min-h-[44px] cursor-pointer transition-transform duration-press"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
                   <span>Simpan</span>
                 </button>
               </div>
             </div>
+
+            {saveError && (
+              <p
+                id="save-error"
+                className="rounded-md bg-error-container border-2 border-ceri px-3 py-2 font-body text-[14px] text-on-error-container font-semibold"
+                role="alert"
+              >
+                {saveError}
+              </p>
+            )}
 
             {saveStatus && (
               <p id="save-status" className="font-body text-[14px] text-on-surface-variant" role="status" aria-live="polite">

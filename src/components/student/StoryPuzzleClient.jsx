@@ -47,6 +47,15 @@ function createEmptySlots(slotCount) {
   return Array.from({ length: Math.max(1, slotCount) }, () => null);
 }
 
+function shuffleArray(items) {
+  const copy = items.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function mapPackToPuzzle(pk) {
   const isNewFormat =
     Array.isArray(pk.options) &&
@@ -61,6 +70,7 @@ function mapPackToPuzzle(pk) {
       pack: pk.title,
       eq: pk.eq,
       pattern: pk.pattern || 'Susun 3 Kartu',
+      instruction: String(pk.instruction || '').trim(),
       hint: pk.hint || pk.instruction || 'Susun 3 opsi cerita secara berurutan.',
       minSlots: 3,
       maxSlots: 3,
@@ -75,6 +85,7 @@ function mapPackToPuzzle(pk) {
     pack: pk.title,
     eq: pk.eq,
     pattern: pk.pattern || 'Susun 3 Kartu',
+    instruction: String(pk.instruction || '').trim(),
     hint: pk.hint || pk.instruction || 'Susun 3 kartu cerita secara berurutan.',
     minSlots: 3,
     maxSlots: 3,
@@ -128,6 +139,7 @@ export default function StoryPuzzleClient() {
   const [attemptsForCurrent, setAttemptsForCurrent] = useState(0);
   const [isSolved, setIsSolved] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [shuffledOrderMap, setShuffledOrderMap] = useState({});
   const startTimeRef = useRef(0);
 
   const p = puzzles[currentIdx] || null;
@@ -155,6 +167,21 @@ export default function StoryPuzzleClient() {
     startTimeRef.current = Date.now();
   }, [currentIdx]);
 
+  useEffect(() => {
+    if (!p || !p.cards || p.cards.length === 0) return undefined;
+    if (shuffledOrderMap[p.id]) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      setShuffledOrderMap((prev) => {
+        if (prev[p.id]) return prev;
+        return {
+          ...prev,
+          [p.id]: shuffleArray(p.cards.map((c) => c.id)),
+        };
+      });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [p, shuffledOrderMap]);
+
   const score = currentStudent ? currentStudent.weeklyPoints || 0 : 0;
 
   let backTo = '/';
@@ -169,12 +196,19 @@ export default function StoryPuzzleClient() {
 
   const sortedCards = useMemo(() => {
     if (!p) return [];
+    const order = shuffledOrderMap[p.id];
+    const orderIndex = (id) => {
+      if (!Array.isArray(order)) return 0;
+      const idx = order.indexOf(id);
+      return idx === -1 ? order.length : idx;
+    };
     return p.cards.slice().sort((a, b) => {
       const aUsed = slots.includes(a.id) ? 1 : 0;
       const bUsed = slots.includes(b.id) ? 1 : 0;
-      return aUsed - bUsed;
+      if (aUsed !== bUsed) return aUsed - bUsed;
+      return orderIndex(a.id) - orderIndex(b.id);
     });
-  }, [p, slots]);
+  }, [p, slots, shuffledOrderMap]);
 
   function handlePlaceCard(cardId) {
     if (isSolved || slots.includes(cardId)) return;
@@ -198,6 +232,12 @@ export default function StoryPuzzleClient() {
     if (isSolved) return;
     setSlots(createEmptySlots(targetSlotCount));
     setFeedback(null);
+    if (p && p.cards && p.cards.length > 0) {
+      setShuffledOrderMap((prev) => ({
+        ...prev,
+        [p.id]: shuffleArray(p.cards.map((c) => c.id)),
+      }));
+    }
   }
 
   function handleHint() {
@@ -309,9 +349,11 @@ export default function StoryPuzzleClient() {
     }
   }
 
-  const slotHeadingText = p && p.isNewFormat && !p.isFixedLength
-    ? 'Susun urutan cerita untuk angka ini:'
-    : `Susun ${targetSlotCount} kartu untuk angka ini:`;
+  const slotHeadingText = p && p.instruction
+    ? p.instruction
+    : p && p.isNewFormat && !p.isFixedLength
+      ? 'Susun urutan cerita untuk angka ini:'
+      : `Susun ${targetSlotCount} kartu untuk angka ini:`;
 
   const cardBankHeadingText = p && p.isNewFormat && !p.isFixedLength
     ? 'Pilih opsi yang tepat'
