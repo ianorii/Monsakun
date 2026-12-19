@@ -219,7 +219,10 @@ async function createConnection(optionsOrDatabaseUrl) {
   const isLocal = /localhost|127\.0\.0\.1/i.test(databaseUrl);
   const pool = new Pool({
     connectionString: databaseUrl,
-    ssl: isLocal ? false : { rejectUnauthorized: false }
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: Number(process.env.PG_POOL_MAX) || 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
   });
   const pgWrapper = new MonsakunPgDatabase(pool);
   await pgWrapper.exec(PG_SCHEMA_SQL);
