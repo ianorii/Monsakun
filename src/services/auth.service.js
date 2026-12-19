@@ -70,8 +70,8 @@ class AuthService {
       if (!student) {
         throw new UnauthorizedError('Akun siswa tidak ditemukan.');
       }
-      if (cleanPassword && student.pin && cleanPassword !== student.pin) {
-        throw new UnauthorizedError('PIN atau kata sandi salah.');
+      if (cleanPassword && !verifyPassword(cleanPassword, student.passwordHash)) {
+        throw new UnauthorizedError('Kata sandi salah.');
       }
       if (student.status === 'rejected') {
         throw new ForbiddenError('Pendaftaran siswa ini ditolak oleh guru kelas.');
@@ -97,9 +97,7 @@ class AuthService {
       throw new UnauthorizedError('Akun siswa tidak ditemukan. Periksa username/nama atau daftar akun baru.');
     }
 
-    const passwordOk = student.passwordHash
-      ? verifyPassword(cleanPassword, student.passwordHash)
-      : (cleanPassword === (student.pin || '1234'));
+    const passwordOk = verifyPassword(cleanPassword, student.passwordHash);
 
     if (!passwordOk) {
       throw new UnauthorizedError('Kata sandi salah. Coba periksa kembali ya.');
@@ -147,23 +145,16 @@ class AuthService {
       throw new ValidationError('Username sudah dipakai teman lain. Coba pilih username lain ya.');
     }
 
-    const total = await this.studentRepo.countAll();
     const id = 'stu_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     const student = await this.studentRepo.create({
       id,
-      nis: String(2024500 + total + Math.floor(Math.random() * 90)),
       username: cleanUsername,
       passwordHash: hashPassword(cleanPassword),
       name: cleanName,
-      nickname: cleanName.split(/\s+/)[0],
       classId: '',
       status: 'approved',
-      pin: cleanPassword.slice(0, 4),
-      avatarType: 'initial',
       avatarSrc: '',
-      avatarBg: 'bg-lima',
-      teacherNote: 'Akun siswa baru.',
-      joinedAgo: 'Baru saja'
+      avatarBg: 'bg-lima'
     });
 
     const activeSid = sid || this.newSessionId();

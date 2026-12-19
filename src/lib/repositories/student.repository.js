@@ -69,42 +69,47 @@ class StudentRepository {
     const solvedProblemIds = Object.keys(packStats).filter((pid) => packStats[pid] && packStats[pid].solved);
     const solvedQuestionIds = Object.keys(questionStats).filter((qid) => questionStats[qid] && questionStats[qid].solved);
     const memberships = membershipsByStudent[row.id] || [];
+    const history = historyByStudent[row.id] || [];
+    const avatarSrc = row.avatar_src || '';
+    const avatarType = avatarSrc ? (avatarSrc.startsWith('data:') ? 'upload' : 'preset') : 'initial';
+    const primaryMembership = memberships.find((m) => m.classId === (row.sc_class_id || row.class_id)) || memberships[0] || null;
+    const totalPoints = Object.values(packStats).reduce((sum, st) => sum + (Number(st.points) || 0), 0);
+    const totalPacks = Object.keys(packQuestionCounts || {}).length || 15;
     const dto = {
       id: row.id,
-      nis: row.nis,
+      nis: row.id,
       username: row.username || '',
       name: row.name,
-      nickname: row.nickname,
-      classId: row.sc_class_id || row.class_id || '',
-      status: row.sc_status || row.status || 'approved',
+      nickname: String(row.name || '').trim().split(/\s+/)[0] || '',
+      classId: row.sc_class_id || row.class_id || (primaryMembership ? primaryMembership.classId : ''),
+      status: row.sc_status || (primaryMembership ? primaryMembership.status : 'approved'),
       memberships,
-      avatarType: row.avatar_type,
-      avatarSrc: row.avatar_src,
-      avatarBg: row.avatar_bg,
-      doneCount: row.done_count,
-      totalCount: row.total_count,
-      accuracy: row.accuracy,
-      weeklyPoints: row.weekly_points,
-      totalPoints: row.total_points,
-      avgTimeSec: row.avg_time_sec,
-      consecutiveFails: row.consecutive_fails,
+      avatarType,
+      avatarSrc,
+      avatarBg: row.avatar_bg || 'bg-lima',
+      doneCount: solvedProblemIds.length,
+      totalCount: totalPacks,
+      accuracy: Number(row.accuracy) || 0,
+      weeklyPoints: totalPoints,
+      totalPoints,
+      avgTimeSec: 0,
+      consecutiveFails: 0,
       solvedProblemIds,
       solvedQuestionIds,
       packStats,
       questionStats,
       scoringAttempts,
       misconceptions: {
-        direction: row.misconception_direction,
-        order: row.misconception_order,
-        character: row.misconception_character
+        direction: 0,
+        order: 0,
+        character: 0
       },
-      lastAttempt: safeJsonParse(row.last_attempt_json, null),
-      teacherNote: row.teacher_note || '',
-      joinedAgo: row.sc_joined_ago || row.joined_ago || 'Baru saja',
-      history: historyByStudent[row.id] || []
+      lastAttempt: null,
+      teacherNote: '',
+      joinedAgo: row.sc_joined_ago || (primaryMembership ? primaryMembership.joinedAgo : 'Baru saja'),
+      history
     };
     if (includeAuth) {
-      dto.pin = row.pin;
       dto.passwordHash = row.password_hash || '';
     }
     return dto;
@@ -240,14 +245,14 @@ class StudentRepository {
              FROM students s
              JOIN student_classes sc ON sc.student_id = s.id
              ${where}
-             ORDER BY sc.created_at DESC, s.created_at DESC`;
+             ORDER BY sc.created_at DESC, s.id DESC`;
     } else {
       if (filters.status) {
-        clauses.push('s.status = ?');
+        clauses.push('EXISTS (SELECT 1 FROM student_classes sc WHERE sc.student_id = s.id AND sc.status = ?)');
         params.push(filters.status);
       }
       const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-      sql = `SELECT s.* FROM students s ${where} ORDER BY s.created_at DESC`;
+      sql = `SELECT s.* FROM students s ${where} ORDER BY s.id DESC`;
     }
 
     const [rows, questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
@@ -275,20 +280,6 @@ class StudentRepository {
     return this._hydrateStudent(row, questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap, includeAuth);
   }
 
-  async findByNis(nis) {
-    if (!nis) return null;
-    const row = await this.db.get('SELECT * FROM students WHERE nis = ?', [String(nis)]);
-    if (!row) return null;
-    const [questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
-      this._loadQuestionStatsMap(row.id),
-      this._loadPackQuestionCounts(),
-      this._loadHistoryMap(row.id),
-      this._loadScoringAttemptsMap(row.id),
-      this._loadMembershipsMap(row.id)
-    ]);
-    return this._hydrateStudent(row, questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap, false);
-  }
-
   async findByUsername(username) {
     const clean = String(username || '').trim().toLowerCase();
     if (!clean) return null;
@@ -309,9 +300,9 @@ class StudentRepository {
     if (!clean) return null;
     const row = await this.db.get(
       `SELECT * FROM students
-       WHERE LOWER(username) = ? OR LOWER(name) = ? OR LOWER(nickname) = ? OR LOWER(nis) = ?
+       WHERE LOWER(username) = ? OR LOWER(name) = ?
        LIMIT 1`,
-      [clean, clean, clean, clean]
+      [clean, clean]
     );
     if (!row) return null;
     const [questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
@@ -329,9 +320,9 @@ class StudentRepository {
     if (!clean) return null;
     const row = await this.db.get(
       `SELECT * FROM students
-       WHERE class_id = ? AND (LOWER(name) = ? OR LOWER(nickname) = ?)
+       WHERE class_id = ? AND LOWER(name) = ?
        LIMIT 1`,
-      [classId, clean, clean]
+      [classId, clean]
     );
     if (!row) return null;
     const [questionStatsMap, packQuestionCounts, historyMap, scoringAttemptsMap, membershipsMap] = await Promise.all([
@@ -353,27 +344,17 @@ class StudentRepository {
     const now = Date.now();
     await this.db.run(
       `INSERT INTO students (
-        id, nis, username, password_hash, name, nickname, class_id, status, pin,
-        avatar_type, avatar_src, avatar_bg,
-        done_count, total_count, accuracy, weekly_points, total_points, avg_time_sec, consecutive_fails,
-        misconception_direction, misconception_order, misconception_character,
-        last_attempt_json, teacher_note, joined_ago, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, username, password_hash, name, class_id, avatar_src, avatar_bg, accuracy
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        student.id, student.nis,
+        student.id,
         String(student.username || '').trim().toLowerCase(),
         student.passwordHash || '',
-        student.name, student.nickname, student.classId || '',
-        student.status || 'approved', student.pin || '1234',
-        student.avatarType || 'initial', student.avatarSrc || '', student.avatarBg || 'bg-lima',
-        student.doneCount || 0, student.totalCount || 15, student.accuracy || 0,
-        student.weeklyPoints || 0, student.totalPoints || 0, student.avgTimeSec || 0,
-        student.consecutiveFails || 0,
-        (student.misconceptions && student.misconceptions.direction) || 0,
-        (student.misconceptions && student.misconceptions.order) || 0,
-        (student.misconceptions && student.misconceptions.character) || 0,
-        student.lastAttempt ? JSON.stringify(student.lastAttempt) : null,
-        student.teacherNote || '', student.joinedAgo || 'Baru saja', now
+        student.name,
+        student.classId || '',
+        student.avatarSrc || '',
+        student.avatarBg || 'bg-lima',
+        student.accuracy || 0
       ]
     );
     if (student.classId) {
@@ -398,18 +379,14 @@ class StudentRepository {
       [studentId, classId, status, joinedAgo || 'Baru saja', now]
     );
     const stu = await this.db.get('SELECT class_id FROM students WHERE id = ?', [studentId]);
-    if (stu) {
-      if (status === 'approved' && !stu.class_id) {
-        await this.db.run('UPDATE students SET class_id = ?, status = ? WHERE id = ?', [classId, 'approved', studentId]);
-      } else if (stu.class_id === classId) {
-        await this.db.run('UPDATE students SET status = ? WHERE id = ?', [status, studentId]);
-      }
+    if (stu && status === 'approved' && !stu.class_id) {
+      await this.db.run('UPDATE students SET class_id = ? WHERE id = ?', [classId, studentId]);
     }
     return this.findById(studentId);
   }
 
   async setPrimaryClass(studentId, classId) {
-    await this.db.run('UPDATE students SET class_id = ?, status = ? WHERE id = ?', [classId, 'approved', studentId]);
+    await this.db.run('UPDATE students SET class_id = ? WHERE id = ?', [classId, studentId]);
     return this.findById(studentId);
   }
 
@@ -418,7 +395,6 @@ class StudentRepository {
       return this.upsertMembership({ studentId: id, classId, status, joinedAgo: 'Baru saja' });
     }
     const stu = await this.db.get('SELECT class_id FROM students WHERE id = ?', [id]);
-    await this.db.run('UPDATE students SET status = ? WHERE id = ?', [status, id]);
     if (stu && stu.class_id) {
       await this.db.run('UPDATE student_classes SET status = ? WHERE student_id = ? AND class_id = ?', [status, id, stu.class_id]);
     }
@@ -426,39 +402,18 @@ class StudentRepository {
   }
 
   async updateAvatar(id, avatarType, avatarSrc, avatarBg) {
+    const cleanSrc = avatarType === 'initial' ? '' : (avatarSrc || '');
     await this.db.run(
-      'UPDATE students SET avatar_type = ?, avatar_src = ?, avatar_bg = ? WHERE id = ?',
-      [avatarType, avatarSrc, avatarBg, id]
+      'UPDATE students SET avatar_src = ?, avatar_bg = ? WHERE id = ?',
+      [cleanSrc, avatarBg, id]
     );
-    return this.findById(id);
-  }
-
-  async updateTeacherNote(id, teacherNote) {
-    await this.db.run('UPDATE students SET teacher_note = ? WHERE id = ?', [teacherNote, id]);
     return this.findById(id);
   }
 
   async updateProgress(id, patch) {
     await this.db.run(
-      `UPDATE students SET
-        done_count = ?, accuracy = ?, weekly_points = ?, total_points = ?,
-        avg_time_sec = ?, consecutive_fails = ?,
-        misconception_direction = ?, misconception_order = ?, misconception_character = ?,
-        last_attempt_json = ?
-       WHERE id = ?`,
-      [
-        patch.doneCount,
-        patch.accuracy,
-        patch.weeklyPoints,
-        patch.totalPoints,
-        patch.avgTimeSec,
-        patch.consecutiveFails,
-        patch.misconceptions.direction,
-        patch.misconceptions.order,
-        patch.misconceptions.character,
-        patch.lastAttempt ? JSON.stringify(patch.lastAttempt) : null,
-        id
-      ]
+      'UPDATE students SET accuracy = ? WHERE id = ?',
+      [Number(patch && patch.accuracy) || 0, id]
     );
   }
 
@@ -502,10 +457,6 @@ class StudentRepository {
         createdAt
       ]
     );
-  }
-
-  async resetAllWeeklyPoints() {
-    await this.db.run('UPDATE students SET weekly_points = 0');
   }
 }
 

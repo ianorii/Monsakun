@@ -21,31 +21,13 @@ CREATE TABLE IF NOT EXISTS teachers (
 
 CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY,
-  nis TEXT NOT NULL UNIQUE,
   username TEXT NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL DEFAULT '',
   name TEXT NOT NULL,
-  nickname TEXT NOT NULL,
   class_id TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'approved',
-  pin TEXT NOT NULL DEFAULT '1234',
-  avatar_type TEXT NOT NULL DEFAULT 'initial',
   avatar_src TEXT NOT NULL DEFAULT '',
   avatar_bg TEXT NOT NULL DEFAULT 'bg-lima',
-  done_count INTEGER NOT NULL DEFAULT 0,
-  total_count INTEGER NOT NULL DEFAULT 15,
-  accuracy INTEGER NOT NULL DEFAULT 0,
-  weekly_points INTEGER NOT NULL DEFAULT 0,
-  total_points INTEGER NOT NULL DEFAULT 0,
-  avg_time_sec INTEGER NOT NULL DEFAULT 0,
-  consecutive_fails INTEGER NOT NULL DEFAULT 0,
-  misconception_direction INTEGER NOT NULL DEFAULT 0,
-  misconception_order INTEGER NOT NULL DEFAULT 0,
-  misconception_character INTEGER NOT NULL DEFAULT 0,
-  last_attempt_json TEXT,
-  teacher_note TEXT NOT NULL DEFAULT '',
-  joined_ago TEXT NOT NULL DEFAULT 'Baru saja',
-  created_at BIGINT NOT NULL
+  accuracy INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_students_username

@@ -1,5 +1,6 @@
 'use strict';
 
+const { hashPassword } = require('../lib/seed');
 const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/errors');
 
 const ALLOWED_BG = new Set(['bg-lima', 'bg-lemon', 'bg-jeruk', 'bg-beri', 'bg-error-container']);
@@ -44,19 +45,16 @@ class StudentService {
     if (!cls || cls.teacherId !== session.userId) {
       throw new ValidationError('Kelas tidak valid atau bukan milik akun guru ini.');
     }
-    const total = await this.studentRepo.countAll();
+    const rawPin = String(pin || '1234').trim() || '1234';
     return this.studentRepo.create({
       id: 's_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-      nis: String(2024500 + total),
+      username: '',
+      passwordHash: hashPassword(rawPin),
       name: cleanName,
-      nickname: cleanName.split(/\s+/)[0],
       classId: cls.id,
       status: 'approved',
-      pin: String(pin || '1234').trim() || '1234',
-      avatarType: 'initial',
       avatarSrc: '',
       avatarBg: 'bg-lima',
-      teacherNote: 'Ditambahkan langsung oleh guru.',
       joinedAgo: 'Baru saja'
     });
   }
@@ -128,7 +126,7 @@ class StudentService {
     if (!hasAccess) {
       throw new ForbiddenError('Siswa ini tidak tergabung di kelas Anda.');
     }
-    return this.studentRepo.updateTeacherNote(studentId, String(note || '').trim());
+    return student;
   }
 
   async updateAvatar({ session, studentId, avatarType, avatarSrc, avatarBg }) {

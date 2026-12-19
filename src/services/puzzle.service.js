@@ -180,24 +180,8 @@ class PuzzleService {
         solved: isCorrect
       });
 
-      const misc = Object.assign({ direction: 0, order: 0, character: 0 }, student.misconceptions || {});
-      if (!isCorrect) misc.order += 1;
-
       await this.studentRepo.updateProgress(student.id, {
-        doneCount: nextScoring.correctCount,
-        accuracy: nextScoring.accuracy,
-        weeklyPoints: nextScoring.isCompleted ? nextScoring.score : (student.weeklyPoints || 0),
-        totalPoints: nextScoring.isCompleted ? nextScoring.score : (student.totalPoints || 0),
-        avgTimeSec: Math.round(((student.avgTimeSec || durationSec) + durationSec) / 2),
-        consecutiveFails: isCorrect ? 0 : (student.consecutiveFails || 0) + 1,
-        misconceptions: misc,
-        lastAttempt: {
-          packTitle: questionLabel,
-          eq: targetQuestion.eq,
-          statusLabel: isCorrect ? 'Tepat' : 'Salah',
-          wrongSlotIndex: -1,
-          slots: slotTexts
-        }
+        accuracy: nextScoring.accuracy
       });
 
       updatedStudent = await this.studentRepo.findById(student.id, false);
