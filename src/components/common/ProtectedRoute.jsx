@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : ProtectedRoute.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Membatasi akses halaman berdasarkan peran pengguna dan dukungan mode demo.
+ */
+
 'use client';
 
 import { useEffect } from 'react';

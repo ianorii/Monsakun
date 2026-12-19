@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : route.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Endpoint PUT untuk mengganti kata sandi akun siswa yang sedang masuk.
+ */
+
 import { NextResponse } from 'next/server';
 import { getRequestSession, handleApiError } from '@/lib/container';
 

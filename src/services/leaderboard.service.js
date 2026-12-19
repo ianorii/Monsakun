@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : leaderboard.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Menghitung papan peringkat keseluruhan dan per paket soal berdasarkan kelas aktif.
+ */
+
 'use strict';
 
 const {
@@ -6,10 +14,7 @@ const {
   compareRankingRows,
 } = require('../utils/scoring');
 
-/**
- * Layer 2 (Business Logic): Computes class-scoped overall and pack-specific leaderboards
- * using the shared CP penalty scoring engine. Only students who completed (`Selesai`) appear.
- */
+// Hanya siswa yang sudah menuntaskan paket yang dimasukkan ke peringkat.
 class LeaderboardService {
   constructor({ studentRepo, packRepo, classRepo }) {
     this.studentRepo = studentRepo;
@@ -22,7 +27,12 @@ class LeaderboardService {
     if (session && session.role === 'student' && session.userId) {
       const currentStu = await this.studentRepo.findById(session.userId, false);
       const approved = currentStu ? (currentStu.memberships || []).filter((m) => m.status === 'approved') : [];
-      if (session.classId && approved.some((m) => m.classId === session.classId)) {
+      if (classId) {
+        if (!approved.some((m) => m.classId === classId)) {
+          return [];
+        }
+        targetClass = classId;
+      } else if (session.classId && approved.some((m) => m.classId === session.classId)) {
         targetClass = session.classId;
       } else if (approved.length > 0) {
         targetClass = approved[0].classId;
@@ -47,7 +57,8 @@ class LeaderboardService {
 
     const approved = await this.studentRepo.findAllHydrated({ classId: targetClass, status: 'approved' });
     const allPacks = await this.packRepo.findAll();
-    const classPacks = allPacks.filter((p) => p.classId === targetClass);
+    const classPacks = allPacks.filter((p) => p.classId === targetClass && p.status === 'Siap');
+    const totalPublishedPacks = classPacks.length;
     const isPack = Boolean(packId && packId !== 'all' && packId !== 'weekly');
 
     if (!isPack) {
@@ -62,6 +73,7 @@ class LeaderboardService {
             accuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
             completedAt: ov.lastCompletedAt,
             completedPacksCount: ov.completedPacksCount,
+            totalPublishedPacks,
             _displayScore: ov.totalScore,
             _displayPenalty: ov.totalPenalty,
             _displayAccuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
@@ -71,7 +83,7 @@ class LeaderboardService {
         .sort(compareRankingRows);
     }
 
-    const targetPack = classPacks.find((p) => p.id === packId) || allPacks.find((p) => p.id === packId);
+    const targetPack = classPacks.find((p) => p.id === packId);
     if (!targetPack) return [];
 
     return approved

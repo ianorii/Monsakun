@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : TeacherLayout.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menyediakan kerangka navigasi, bilah sisi, dan aksi keluar untuk halaman guru.
+ */
+
 'use client';
 
 import Link from 'next/link';

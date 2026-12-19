@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : page.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Halaman pengerjaan soal cerita interaktif (dukungan mode siswa, pratinjau guru, dan demo).
+ */
+
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import StoryPuzzleClient from '@/components/student/StoryPuzzleClient';

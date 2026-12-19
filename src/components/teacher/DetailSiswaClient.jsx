@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : DetailSiswaClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan rincian progres belajar dan riwayat percobaan soal untuk satu siswa.
+ */
+
 'use client';
 
 import { useState } from 'react';
@@ -6,6 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import TeacherLayout from '@/components/common/TeacherLayout';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
+import { calculateOverallScoring } from '@/utils/scoring';
 
 export default function DetailSiswaClient() {
   const { state } = useMonsakun();
@@ -33,6 +42,9 @@ export default function DetailSiswaClient() {
         '';
 
   const histList = (activeStudent && activeStudent.history) || [];
+  const overallScoring = activeStudent
+    ? calculateOverallScoring({ packs: state.packs || [], attempts: activeStudent.scoringAttempts || [] })
+    : { totalScore: 0 };
   const studentClassLabel =
     activeStudent && activeStudent.classId && classes[activeStudent.classId] && classes[activeStudent.classId].label
       ? classes[activeStudent.classId].label
@@ -64,7 +76,7 @@ export default function DetailSiswaClient() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-surface-container-low border-2 border-ink px-3 py-0.5 font-label text-[14px] text-ink tabular-nums">
-                  {(activeStudent && activeStudent.totalPoints) || 0} total poin
+                  {overallScoring.totalScore} skor
                 </span>
               </div>
             </div>

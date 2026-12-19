@@ -1,14 +1,18 @@
+/*
+ * Project    : Monsakun
+ * Filename   : session.repository.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Menyimpan, membaca, dan menghapus data sesi login pengguna di PostgreSQL.
+ */
+
 'use strict';
 
-/**
- * Layer 3 (Data Access): Persists HTTP user sessions in PostgreSQL.
- */
 class SessionRepository {
   constructor(db) {
     this.db = db;
   }
 
-  /** Finds a session row by opaque session ID, or returns null. */
   async findBySid(sid) {
     if (!sid) return null;
     const row = await this.db.get('SELECT * FROM sessions WHERE sid = ?', [sid]);
@@ -24,7 +28,6 @@ class SessionRepository {
     };
   }
 
-  /** Inserts or replaces a session record. */
   async upsert(session) {
     await this.db.run(
       `INSERT INTO sessions (sid, role, user_id, name, class_id, demo_mode, updated_at)
@@ -49,13 +52,12 @@ class SessionRepository {
     return this.findBySid(session.sid);
   }
 
-  /** Deletes a session row on logout. */
   async deleteBySid(sid) {
     if (!sid) return;
     await this.db.run('DELETE FROM sessions WHERE sid = ?', [sid]);
   }
 
-  /** Invalidates all other active sessions for the same user (keeps `keepSid`). */
+  // Pertahankan keepSid agar sesi aktif saat ini tidak ikut keluar saat ganti kata sandi.
   async deleteOtherByUser({ role, userId, keepSid }) {
     if (!role || !userId) return;
     if (keepSid) {

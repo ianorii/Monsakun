@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : database.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Mengelola koneksi PostgreSQL, konversi placeholder query, transaksi, dan inisialisasi skema.
+ */
+
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
@@ -121,6 +129,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 `;
 
+// Ubah placeholder `?` menjadi `$1, $2, ...` di luar literal string SQL.
 function convertPlaceholders(sql) {
   let index = 0;
   let inSingleQuote = false;
@@ -145,10 +154,7 @@ function convertPlaceholders(sql) {
   return out;
 }
 
-/**
- * Layer 3 (Data Access): Manages the Supabase PostgreSQL connection pool,
- * parameterized queries ($1, $2...), and async-local ACID transactions.
- */
+// Wrapper PostgreSQL dengan transaksi berbasis AsyncLocalStorage.
 class MonsakunPgDatabase {
   constructor(pool) {
     this.pool = pool;
@@ -178,6 +184,7 @@ class MonsakunPgDatabase {
   }
 
   async transaction(fn) {
+    // Gunakan kembali transaksi aktif bila dipanggil secara bersarang.
     if (this.txStorage.getStore()) {
       return await fn();
     }
@@ -204,9 +211,7 @@ class MonsakunPgDatabase {
   }
 }
 
-/**
- * Connects to Supabase/PostgreSQL using `databaseUrl` and ensures the schema exists.
- */
+// Hubungkan ke PostgreSQL dan pastikan skema serta migrasi ringan sudah terpasang.
 async function createConnection(optionsOrDatabaseUrl) {
   const databaseUrl = String(
     typeof optionsOrDatabaseUrl === 'string'
@@ -241,7 +246,7 @@ async function createConnection(optionsOrDatabaseUrl) {
     CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
     ON pack_questions(pack_id, order_no);
   `);
-  // Backfill existing single-question packs into pack_questions without duplicating
+  // Salin paket soal lama ke tabel pack_questions tanpa membuat duplikat.
   await pgWrapper.exec(`
     INSERT INTO pack_questions (
       id, pack_id, order_no, eq, eq_html, pattern, instruction, hint,

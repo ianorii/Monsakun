@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : route.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Endpoint GET untuk memuat state awal aplikasi sesuai peran pengguna.
+ */
+
 import { NextResponse } from 'next/server';
 import { getRequestSession, handleApiError } from '@/lib/container';
 

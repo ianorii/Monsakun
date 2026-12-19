@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : layout.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Menyediakan tata letak akar aplikasi, font Google, metadata, dan provider state global.
+ */
+
 import { Baloo_2, Lexend } from 'next/font/google';
 import { MonsakunProvider } from '@/context/MonsakunContext';
 import './globals.css';

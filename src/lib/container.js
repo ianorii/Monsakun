@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : container.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Menyiapkan dependensi repository dan service, sesi request, serta penanganan error API.
+ */
+
 import { NextResponse } from 'next/server';
 import { createConnection } from './database';
 import SessionRepository from './repositories/session.repository';
@@ -14,6 +22,7 @@ import LeaderboardService from '../services/leaderboard.service';
 import { AppError } from '../utils/errors';
 import { getSessionIdFromCookies } from './sessionCookie';
 
+// Pakai globalThis agar pool koneksi tidak dibuat ulang saat hot reload Next.js.
 const globalForMonsakun = globalThis;
 
 async function buildContainer() {
@@ -45,6 +54,7 @@ export async function getContainer() {
   if (globalForMonsakun.__monsakunContainerPromise) {
     try {
       const existing = await globalForMonsakun.__monsakunContainerPromise;
+      // Deteksi container lama jika method service baru belum tersedia setelah HMR.
       const isStale =
         !existing ||
         !existing.services ||
@@ -76,6 +86,7 @@ export async function getRequestSession() {
 }
 
 export function handleApiError(err) {
+  // Bungkus error terstruktur sebagai respons HTTP yang sesuai; sisanya 500.
   if (err instanceof AppError || (err && typeof err.statusCode === 'number')) {
     return NextResponse.json(
       { error: err.message, code: err.code || 'BAD_REQUEST' },

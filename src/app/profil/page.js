@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : page.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Halaman pengaturan profil, kata sandi, dan foto avatar siswa.
+ */
+
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import GantiFotoProfilClient from '@/components/student/GantiFotoProfilClient';

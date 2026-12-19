@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : StoryPuzzleClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menjalankan antarmuka interaktif penyusunan soal cerita matematika, evaluasi, dan umpan balik.
+ */
+
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -510,22 +518,22 @@ export default function StoryPuzzleClient() {
             </div>
 
             <div className="grid grid-cols-3 gap-gutter-sm sm:gap-gutter-md w-full max-w-xl">
-              <div className="rounded-xl border-2 border-ink bg-surface-container-low p-gutter-md flex flex-col gap-1">
+              <div className="sticker-card-sm rounded-xl bg-surface-container-low p-gutter-md flex flex-col gap-1">
                 <span className="font-label text-[13px] text-on-surface-variant">Akurasi</span>
                 <span className="font-display text-headline-md text-ink tabular-nums">{accuracy}%</span>
               </div>
-              <div className="rounded-xl border-2 border-ink bg-error-container/50 p-gutter-md flex flex-col gap-1">
+              <div className="sticker-card-sm rounded-xl bg-error-container/50 p-gutter-md flex flex-col gap-1">
                 <span className="font-label text-[13px] text-on-error-container">Pinalti</span>
                 <span className="font-display text-headline-md text-on-error-container tabular-nums">{penalty}</span>
               </div>
-              <div className="rounded-xl border-2 border-ink bg-lima p-gutter-md flex flex-col gap-1">
+              <div className="sticker-card-sm rounded-xl bg-lima p-gutter-md flex flex-col gap-1">
                 <span className="font-label text-[13px] text-ink">Skor</span>
                 <span className="font-display text-headline-md text-ink tabular-nums">{score}</span>
               </div>
             </div>
 
             {extraAttemptQuestions.length > 0 && (
-              <div className="w-full max-w-xl text-left rounded-xl border-2 border-ink bg-surface-container-low p-gutter-md flex flex-col gap-2">
+              <div className="sticker-card-sm w-full max-w-xl text-left rounded-xl bg-surface-container-low p-gutter-md flex flex-col gap-2">
                 <h2 className="font-title text-title-md text-on-surface">
                   Soal yang butuh lebih dari satu percobaan
                 </h2>

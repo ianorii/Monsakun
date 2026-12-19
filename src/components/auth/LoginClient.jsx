@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : LoginClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menangani tampilan dan alur masuk, pendaftaran akun siswa/guru, serta mode demo.
+ */
+
 'use client';
 
 import { useState } from 'react';

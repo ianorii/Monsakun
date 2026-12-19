@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : route.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Endpoint GET dan POST untuk daftar siswa kelas dan penambahan siswa oleh guru.
+ */
+
 import { NextResponse } from 'next/server';
 import { getRequestSession, handleApiError } from '@/lib/container';
 

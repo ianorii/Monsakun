@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : BerandaGuruClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan dasbor guru, manajemen paket soal, dan ekspor rekap nilai ke CSV.
+ */
+
 'use client';
 
 import { useState } from 'react';

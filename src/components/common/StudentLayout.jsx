@@ -1,21 +1,27 @@
+/*
+ * Project    : Monsakun
+ * Filename   : StudentLayout.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menyediakan kerangka navigasi, bilah sisi, dan aksi keluar untuk halaman siswa.
+ */
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
+import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
 import { calculateOverallScoring } from '@/utils/scoring';
 
-export default function StudentLayout({ activeNav, rankHref, children }) {
+export default function StudentLayout({ activeNav, rankHref, classId, children }) {
   const { state, currentStudent, getPacksForClass } = useMonsakun();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const stuClass = getActiveStudentClassId(currentStudent, state.session);
+  const activeClassId = getActiveStudentClassId(currentStudent, state.session);
+  const stuClass = classId || activeClassId;
   const packs = stuClass ? getPacksForClass(stuClass, false) : [];
-  const hasSolvedAnyPack = Boolean(
-    stuClass && packs.some((pk) => isStudentPackCompleted(currentStudent, pk))
-  );
   const overallScoring = currentStudent
     ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
     : { totalScore: 0 };
@@ -27,9 +33,7 @@ export default function StudentLayout({ activeNav, rankHref, children }) {
 
   const navItems = [
     { key: 'home', to: '/siswa', icon: 'home', label: 'Beranda' },
-    ...(hasSolvedAnyPack
-      ? [{ key: 'leaderboard', to: resolvedRankHref, icon: 'emoji_events', label: 'Peringkat' }]
-      : []),
+    { key: 'leaderboard', to: resolvedRankHref, icon: 'emoji_events', label: 'Peringkat' },
   ];
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export default function StudentLayout({ activeNav, rankHref, children }) {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
-    window.location.assign('/masuk');
+    window.location.assign('/');
   }
 
   const sidebarContent = (isMobileDrawer = false) => (

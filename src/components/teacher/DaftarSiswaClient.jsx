@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : DaftarSiswaClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Mengelola tampilan daftar siswa, salin kode kelas, persetujuan, dan pengeluaran siswa.
+ */
+
 'use client';
 
 import { useState } from 'react';

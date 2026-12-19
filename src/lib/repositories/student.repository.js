@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : student.repository.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Mengelola data siswa, keanggotaan kelas, statistik per soal, dan riwayat percobaan.
+ */
+
 'use strict';
 
 function safeJsonParse(raw, fallback) {
@@ -9,14 +17,12 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
-/**
- * Layer 3 (Data Access): CRUD and progress persistence for students, pack stats, and attempt history.
- */
 class StudentRepository {
   constructor(db) {
     this.db = db;
   }
 
+  // Paket dianggap selesai hanya jika semua butir soal di dalamnya sudah terjawab benar.
   _derivePackStats(questionStats, scoringAttempts, packQuestionCounts) {
     const packStats = {};
     for (const qStat of Object.values(questionStats || {})) {
@@ -33,7 +39,7 @@ class StudentRepository {
           _solvedCount: 0
         };
       }
-      packStats[pid].points = Math.max(packStats[pid].points, Number(qStat.points) || 0);
+      packStats[pid].points = Math.max(packStats[pid].points, Math.max(0, Number(qStat.points) || 0));
       packStats[pid].accuracy = Math.max(packStats[pid].accuracy, Number(qStat.accuracy) || 0);
       packStats[pid].bestTimeSec = Math.min(packStats[pid].bestTimeSec, Number(qStat.bestTimeSec) || 999);
       packStats[pid].attempts += Number(qStat.attempts) || 0;
@@ -228,7 +234,6 @@ class StudentRepository {
     }));
   }
 
-  /** Returns all students ordered newest first, with pack stats, memberships, and history hydrated. */
   async findAllHydrated(filters = {}) {
     const clauses = [];
     const params = [];
@@ -401,7 +406,7 @@ class StudentRepository {
     return this.findById(id);
   }
 
-  /** Removes a student's membership from a specific class without deleting their account. */
+  // Hapus keanggotaan kelas saja tanpa menghapus akun siswa.
   async removeFromClass(studentId, classId) {
     await this.db.run(
       'DELETE FROM student_classes WHERE student_id = ? AND class_id = ?',
@@ -433,7 +438,6 @@ class StudentRepository {
     return this.findById(id);
   }
 
-  /** Updates a student's display name. */
   async updateProfile(id, { name }) {
     await this.db.run(
       'UPDATE students SET name = ? WHERE id = ?',
@@ -442,7 +446,6 @@ class StudentRepository {
     return this.findById(id);
   }
 
-  /** Updates a student's password hash. */
   async updatePassword(id, passwordHash) {
     await this.db.run(
       'UPDATE students SET password_hash = ? WHERE id = ?',

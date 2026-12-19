@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : LandingClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan halaman awal Monsakun beserta interaksi gerak maskot pada pointer.
+ */
+
 'use client';
 
 import { useState } from 'react';

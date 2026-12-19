@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : WorkpageSusunSoalClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menyediakan editor penyusunan paket soal cerita, opsi kalimat, dan kunci jawaban bagi guru.
+ */
+
 'use client';
 
 import { useEffect, useState } from 'react';

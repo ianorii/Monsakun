@@ -1,10 +1,15 @@
+/*
+ * Project    : Monsakun
+ * Filename   : state.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Menyusun data awal aplikasi sesuai peran pengguna untuk bootstrap frontend.
+ */
+
 'use strict';
 
 const { sanitizePackForClient } = require('../utils/scoring');
 
-/**
- * Layer 2 (Business Logic): Coordinates role-scoped bootstrap state.
- */
 class StateService {
   constructor({ db, classRepo, studentRepo, packRepo }) {
     this.db = db;
@@ -13,9 +18,6 @@ class StateService {
     this.packRepo = packRepo;
   }
 
-  /**
-   * Returns role-appropriate application state for bootstrapping the frontend presentation layer.
-   */
   async getBootstrapState(session) {
     const role = (session && session.role) || 'guest';
     const allClasses = await this.classRepo.findAllAsMap();

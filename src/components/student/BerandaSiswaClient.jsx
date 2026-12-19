@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : BerandaSiswaClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan beranda siswa, daftar paket soal, pindah kelas, dan form gabung kelas.
+ */
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +13,8 @@ import Link from 'next/link';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import StudentLayout from '@/components/common/StudentLayout';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
+import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
+import { calculatePackScoring } from '@/utils/scoring';
 
 function getRankBadgeClass(rank) {
   if (rank === 1) return 'bg-lemon text-ink';
@@ -32,8 +41,24 @@ export default function BerandaSiswaClient() {
   const [joinCode, setJoinCode] = useState('');
   const [joinStatus, setJoinStatus] = useState({ text: '', isError: false });
 
+  function getPackScoring(pk) {
+    if (!currentStudent || !pk) {
+      const totalQuestions = pk && Array.isArray(pk.questions) ? pk.questions.length : 0;
+      return {
+        status: 'Belum mulai',
+        isCompleted: false,
+        score: null,
+        accuracy: 0,
+        penalty: 0,
+        correctCount: 0,
+        totalQuestions,
+      };
+    }
+    return calculatePackScoring({ pack: pk, attempts: currentStudent.scoringAttempts || [] });
+  }
+
   function isPackSolved(pk) {
-    return isStudentPackCompleted(currentStudent, pk);
+    return getPackScoring(pk).isCompleted;
   }
 
   const solvedPacks = packs.filter(isPackSolved);
@@ -236,7 +261,7 @@ export default function BerandaSiswaClient() {
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <section className={`${hasSolvedAnyPack ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`} aria-labelledby="pack-list-heading">
+          <section className="lg:col-span-12 flex flex-col gap-gutter-md" aria-labelledby="pack-list-heading">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <h2 id="pack-list-heading" className="font-headline text-headline-md text-ink">Paket Soal</h2>
 
@@ -264,7 +289,7 @@ export default function BerandaSiswaClient() {
               </div>
             </div>
 
-            <div id="pack-cards-container" className="flex flex-col gap-7">
+            <div id="pack-cards-container" className="flex flex-col gap-3">
               {!stuClass ? (
                 <div className="sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg text-center">
                   <p className="font-title text-title-lg text-ink">Belum ada kelas aktif</p>
@@ -281,160 +306,135 @@ export default function BerandaSiswaClient() {
                 </div>
               ) : (
                 visiblePacks.map((pk) => {
-                  const solved = isPackSolved(pk);
-                  const stat = currentStudent && currentStudent.packStats && currentStudent.packStats[pk.id];
-                  const pts = stat ? stat.points || 0 : 0;
-                  const rawInstr = (pk.instruction || '').trim();
-                  const shortInstr = rawInstr === 'Susun 3 kartu cerita yang cocok dengan angka ini:' ? '' : rawInstr;
+                  const sc = getPackScoring(pk);
+                  const isCompleted = sc.isCompleted;
+                  const isInProgress = !isCompleted && sc.status === 'Sedang mengerjakan';
+                  const totalQ = sc.totalQuestions || (Array.isArray(pk.questions) ? pk.questions.length : 0);
                   const playUrl = `/susun-cerita?packId=${encodeURIComponent(pk.id)}`;
+                  const showStats = isCompleted || isInProgress;
+
+                  const actionLabel = isCompleted ? 'Lihat hasil' : isInProgress ? 'Lanjutkan' : 'Mulai';
+                  const actionBg = isCompleted
+                    ? 'bg-surface-container-low text-ink'
+                    : isInProgress
+                      ? 'bg-primary-container text-ink'
+                      : 'bg-lima text-ink';
 
                   return (
                     <article
                       key={pk.id}
-                      className={`pack-card sticker-card relative bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md ${!solved ? 'mt-2' : ''}`}
+                      className="pack-card sticker-card bg-surface-container-lowest rounded-xl px-4 sm:px-5 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4"
                     >
-                      {!solved && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-jeruk border-[3px] border-ink px-3 py-0.5 font-label text-[14px] text-ink absolute -top-3.5 right-5">
-                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">local_fire_department</span>
-                          Tantangan!
-                        </span>
-                      )}
-                      <div className={`flex flex-wrap items-start justify-between gap-gutter-sm ${!solved ? 'pt-1' : ''}`}>
-                        <div className="flex flex-col gap-1.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-gutter-xs">
-                            {solved ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container border-2 border-ink px-3 py-0.5 font-label text-[14px] text-on-secondary-container">
-                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
-                                Tuntas · {pts} poin
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-tertiary-container border-2 border-ink px-3 py-0.5 font-label text-[14px] text-on-tertiary-container">
-                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
-                                Belum dicoba
-                              </span>
-                            )}
+                      <div className="flex items-center justify-between sm:justify-start gap-3 min-w-0 sm:flex-1">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {isCompleted ? (
+                            <span
+                              role="img"
+                              aria-label="Selesai"
+                              title="Selesai"
+                              className="w-8 h-8 rounded-full bg-secondary-container border-2 border-ink text-on-secondary-container flex items-center justify-center shrink-0"
+                            >
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+                            </span>
+                          ) : isInProgress ? (
+                            <span
+                              role="img"
+                              aria-label="Sedang dikerjakan"
+                              title="Sedang dikerjakan"
+                              className="w-8 h-8 rounded-full bg-tertiary-container border-2 border-dashed border-ink text-on-tertiary-container flex items-center justify-center shrink-0"
+                            >
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+                            </span>
+                          ) : (
+                            <span
+                              role="img"
+                              aria-label="Belum dimulai"
+                              title="Belum dimulai"
+                              className="w-8 h-8 rounded-full bg-surface-container-lowest border-2 border-ink/50 shrink-0"
+                            />
+                          )}
+
+                          <div className="min-w-0">
+                            <h3
+                              title={pk.title}
+                              className="font-title text-[16px] leading-tight text-ink truncate"
+                            >
+                              {pk.title}
+                            </h3>
+                            <p className="font-body text-[12px] leading-tight text-on-surface-variant mt-0.5 tabular-nums">
+                              {totalQ} soal
+                            </p>
                           </div>
-                          <h3 className="font-title text-title-lg text-ink mt-0.5">{pk.title}</h3>
                         </div>
-                        <span className="inline-flex items-center rounded-md bg-lemon border-[3px] border-ink px-3.5 py-1.5 font-display text-title-lg text-ink tabular-nums shrink-0">
-                          {pk.eq}
-                        </span>
+
+                        <Link
+                          href={playUrl}
+                          className={`sm:hidden sticker-btn-sm inline-flex items-center justify-center rounded-full px-3.5 min-h-[44px] font-label text-[13px] font-semibold whitespace-nowrap shrink-0 transition-transform duration-press ${actionBg}`}
+                        >
+                          {actionLabel}
+                        </Link>
                       </div>
 
-                      {shortInstr && <p className="font-body text-body-lg text-on-surface-variant">{shortInstr}</p>}
+                      {showStats && (
+                        <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-5 border-t border-ink/15 pt-2.5 sm:border-t-0 sm:pt-0 shrink-0">
+                          <div className="flex flex-col items-center justify-center px-2.5 sm:px-3.5">
+                            <span className="font-label text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                              Skor
+                            </span>
+                            <span
+                              className={`tabular-nums leading-tight mt-0.5 ${
+                                isCompleted
+                                  ? 'inline-flex items-center rounded-md bg-lemon/60 px-2 py-0.5 font-display text-[17px] text-ink'
+                                  : 'font-display text-[15px] text-on-surface-variant'
+                              }`}
+                            >
+                              {isCompleted && typeof sc.score === 'number' ? sc.score : '-'}
+                            </span>
+                          </div>
 
-                      <div className="flex items-center justify-end pt-1">
-                        {solved ? (
-                          <Link
-                            href={playUrl}
-                            className="sticker-btn-sm w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-primary-container text-ink px-6 py-2.5 min-h-[44px] font-label text-label-md transition-transform duration-press"
-                          >
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
-                            <span>Mainkan Lagi</span>
-                          </Link>
-                        ) : (
-                          <Link
-                            href={playUrl}
-                            className="sticker-btn w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-lima text-ink px-6 py-2.5 min-h-[48px] font-label text-label-md transition-transform duration-press"
-                          >
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
-                            <span>Mulai Main</span>
-                          </Link>
-                        )}
-                      </div>
+                          {isCompleted ? (
+                            <div className="flex flex-col items-center justify-center px-2.5 sm:px-3.5">
+                              <span className="font-label text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                                Akurasi
+                              </span>
+                              <span className="font-label text-[14px] font-bold text-on-surface tabular-nums leading-tight mt-0.5">
+                                {sc.accuracy}%
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center px-2.5 sm:px-3.5">
+                              <span className="font-label text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                                Progres
+                              </span>
+                              <span className="font-label text-[14px] font-bold text-on-surface tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+                                {sc.correctCount}/{totalQ} soal
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex flex-col items-center justify-center px-2.5 sm:px-3.5">
+                            <span className="font-label text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                              Pinalti
+                            </span>
+                            <span className="font-label text-[14px] font-bold text-on-error-container tabular-nums leading-tight mt-0.5">
+                              {sc.penalty}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      <Link
+                        href={playUrl}
+                        className={`hidden sm:inline-flex sticker-btn-sm items-center justify-center rounded-full px-4 h-[40px] min-w-[104px] font-label text-[13px] font-semibold whitespace-nowrap shrink-0 transition-transform duration-press ${actionBg}`}
+                      >
+                        {actionLabel}
+                      </Link>
                     </article>
                   );
                 })
               )}
             </div>
           </section>
-
-          {hasSolvedAnyPack && (
-            <aside
-              id="leaderboard-widget"
-              className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
-              aria-labelledby="widget-heading"
-            >
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <div className="flex items-center gap-2">
-                  <span className="w-9 h-9 rounded-full bg-lemon border-2 border-ink flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[20px] text-ink" aria-hidden="true">emoji_events</span>
-                  </span>
-                  <h2 id="widget-heading" className="font-headline text-headline-md text-ink">
-                    Peringkat Paket Soal
-                  </h2>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pack-rank-select" className="sr-only">Pilih paket untuk melihat peringkat</label>
-                <select
-                  id="pack-rank-select"
-                  value={selectedPackKey}
-                  onChange={(e) => setSelectedPackKey(e.target.value)}
-                  className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
-                >
-                  {solvedPacks.map((pk) => (
-                    <option key={pk.id} value={pk.id}>
-                      {pk.title} ({pk.eq})
-                    </option>
-                  ))}
-                  <option value="all">Keseluruhan</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between px-1">
-                  <span className="font-label text-[14px] text-on-surface-variant">5 Besar</span>
-                  <span className="font-label text-[14px] text-on-surface-variant">Skor</span>
-                </div>
-
-                <ul id="leaderboard-list" className="flex flex-col gap-gutter-sm">
-                  {leaderboardRows.length === 0 ? (
-                    <li className="rounded-lg border-2 border-ink bg-surface px-3 py-3 font-body text-[14px] text-on-surface-variant text-center">
-                      Belum ada siswa yang menyelesaikan paket.
-                    </li>
-                  ) : (
-                    leaderboardRows.map((row, idx) => {
-                      const rank = idx + 1;
-                      const isMe = currentStudent && row.id === currentStudent.id;
-                      const scoreVal = typeof row._displayScore === 'number' ? row._displayScore : row.score || 0;
-                      const accLabel = `${typeof row._displayAccuracy === 'number' ? row._displayAccuracy : row.accuracy || 0}%`;
-                      return (
-                        <li
-                          key={row.id}
-                          className={`rounded-lg border-2 border-ink ${isMe ? 'bg-secondary-container' : 'bg-surface'} px-3 py-2.5 flex items-center justify-between gap-2`}
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className={`w-7 h-7 rounded-full border-2 border-ink flex items-center justify-center font-display text-label-md shrink-0 ${getRankBadgeClass(rank)}`}
-                            >
-                              {rank}
-                            </span>
-                            <StudentAvatar student={row} sizeClass="w-9 h-9 text-label-sm" />
-                            <span className="font-title text-title-md text-ink truncate">{row.name}</span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                            <span className="hidden sm:inline font-body text-[14px] text-on-surface-variant">{accLabel}</span>
-                            <span className="inline-flex items-center rounded-full bg-primary-container border-2 border-ink px-2.5 py-0.5 font-label text-[14px] text-ink">
-                              {scoreVal} skor
-                            </span>
-                          </div>
-                        </li>
-                      );
-                    })
-                  )}
-                </ul>
-              </div>
-
-              <Link
-                href={rankHref}
-                className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-lemon text-ink px-5 py-3 min-h-[44px] font-label text-label-md transition-transform duration-press"
-              >
-                <span>Lihat semua</span>
-              </Link>
-            </aside>
-          )}
         </div>
     </StudentLayout>
   );

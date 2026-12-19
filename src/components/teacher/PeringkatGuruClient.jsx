@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : PeringkatGuruClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan podium dan daftar peringkat siswa per kelas untuk pemantauan guru.
+ */
+
 'use client';
 
 import { useState } from 'react';

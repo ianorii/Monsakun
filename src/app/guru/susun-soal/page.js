@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : page.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Halaman penyusunan dan penyuntingan paket soal cerita oleh guru.
+ */
+
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import WorkpageSusunSoalClient from '@/components/teacher/WorkpageSusunSoalClient';

@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : page.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Halaman papan peringkat untuk siswa.
+ */
+
 import { Suspense } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import PeringkatSiswaClient from '@/components/student/PeringkatSiswaClient';

@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : StudentAvatar.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Menampilkan foto profil siswa atau inisial nama dengan warna latar cadangan.
+ */
+
 import { getInitials, normalizeImageSrc } from '@/utils/monsakunHelpers';
 
 export default function StudentAvatar({ student, sizeClass = 'w-10 h-10 text-label-md' }) {

@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : route.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Endpoint GET untuk memeriksa kesiapan server dan koneksi basis data.
+ */
+
 import { NextResponse } from 'next/server';
 import { getContainer } from '@/lib/container';
 

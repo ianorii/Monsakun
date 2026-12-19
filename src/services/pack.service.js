@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : pack.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Memvalidasi dan mengelola operasi baca, simpan, dan hapus paket soal oleh guru.
+ */
+
 'use strict';
 
 const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/errors');
@@ -112,9 +120,6 @@ function normalizeAnswerKeys(rawKeys, optionCount, isStrict) {
   return cleaned;
 }
 
-/**
- * Layer 2 (Business Logic): Story problem pack retrieval, validation, and teacher authoring CRUD.
- */
 class PackService {
   constructor({ packRepo, classRepo }) {
     this.packRepo = packRepo;

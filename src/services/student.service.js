@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : student.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Mengelola daftar siswa, pengajuan gabung kelas, persetujuan guru, dan foto profil siswa.
+ */
+
 'use strict';
 
 const { hashPassword } = require('../lib/seed');
@@ -5,9 +13,6 @@ const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/err
 
 const ALLOWED_BG = new Set(['bg-lima', 'bg-lemon', 'bg-jeruk', 'bg-beri', 'bg-error-container']);
 
-/**
- * Layer 2 (Business Logic): Student lifecycle, learning status classification, avatars, and teacher notes.
- */
 class StudentService {
   constructor({ studentRepo, classRepo }) {
     this.studentRepo = studentRepo;

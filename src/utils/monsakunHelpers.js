@@ -70,25 +70,26 @@ export function isStudentPackCompleted(student, pack) {
 export function getPacksForClassFromState(state, classId, includeDrafts) {
   if (!state || !classId) return [];
   const raw = state.packs || [];
-  const filtered = raw.filter((p) => {
-    const matchClass = !classId || p.classId === classId;
+  return raw.filter((p) => {
+    const matchClass = p.classId === classId;
     const matchStatus = includeDrafts || p.status === 'Siap';
     return matchClass && matchStatus;
   });
-  if (filtered.length) return filtered;
-  const clsInfo = state.classes && state.classes[classId];
-  if (clsInfo && (!clsInfo.teacherId || clsInfo.teacherId === 'teacher_ratna')) {
-    return raw.filter((p) => includeDrafts || p.status === 'Siap');
-  }
-  return [];
 }
 
 export function getLeaderboardFromState(state, classId, packId) {
   if (!state) return [];
-  let targetClass = classId;
+  let targetClass = classId || '';
   if (state.session && state.session.role === 'student') {
     const currentStu = (state.students || []).find((s) => s.id === state.session.userId) || null;
-    targetClass = getActiveStudentClassId(currentStu, state.session);
+    if (classId) {
+      if (getMembershipStatus(currentStu, classId) !== 'approved') {
+        return [];
+      }
+      targetClass = classId;
+    } else {
+      targetClass = getActiveStudentClassId(currentStu, state.session);
+    }
   }
   if (!targetClass) return [];
 
@@ -97,7 +98,8 @@ export function getLeaderboardFromState(state, classId, packId) {
   );
 
   const allPacks = state.packs || [];
-  const classPacks = allPacks.filter((p) => p.classId === targetClass);
+  const classPacks = allPacks.filter((p) => p.classId === targetClass && p.status === 'Siap');
+  const totalPublishedPacks = classPacks.length;
 
   if (!packId || packId === 'all' || packId === 'weekly') {
     return approved
@@ -111,6 +113,7 @@ export function getLeaderboardFromState(state, classId, packId) {
           accuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
           completedAt: ov.lastCompletedAt,
           completedPacksCount: ov.completedPacksCount,
+          totalPublishedPacks,
           _displayScore: ov.totalScore,
           _displayPenalty: ov.totalPenalty,
           _displayAccuracy: ov.avgAccuracy !== null ? ov.avgAccuracy : 0,
@@ -120,7 +123,7 @@ export function getLeaderboardFromState(state, classId, packId) {
       .sort(compareRankingRows);
   }
 
-  const targetPack = classPacks.find((p) => p.id === packId) || allPacks.find((p) => p.id === packId);
+  const targetPack = classPacks.find((p) => p.id === packId);
   if (!targetPack) return [];
 
   return approved

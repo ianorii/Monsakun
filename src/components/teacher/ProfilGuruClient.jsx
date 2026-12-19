@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : ProfilGuruClient.jsx
+ * Programmer : Muhammad Rian Anugrah
+ * Email      : rian22anugrah@student.upi.edu
+ * Description: Mengelola pembaruan nama, email, dan kata sandi akun guru.
+ */
+
 'use client';
 
 import { useEffect, useState } from 'react';

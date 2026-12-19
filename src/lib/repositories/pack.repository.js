@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : pack.repository.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Menangani operasi CRUD paket soal cerita Monsakun beserta sinkronisasi butir soal.
+ */
+
 'use strict';
 
 function safeJsonParse(raw, fallback) {
@@ -9,9 +17,6 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
-/**
- * Layer 3 (Data Access): CRUD persistence for Monsakun math story packs and their child questions.
- */
 class PackRepository {
   constructor(db) {
     this.db = db;

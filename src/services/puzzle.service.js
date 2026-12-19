@@ -1,3 +1,11 @@
+/*
+ * Project    : Monsakun
+ * Filename   : puzzle.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Menilai percobaan jawaban soal cerita, menerapkan penalti, dan mengunci soal yang benar.
+ */
+
 'use strict';
 
 const { ValidationError, NotFoundError } = require('../utils/errors');
@@ -16,11 +24,7 @@ function isNewFormatQuestion(q) {
   );
 }
 
-/**
- * Layer 2 (Business Logic): Server-side CP penalty grading.
- * Every wrong attempt adds +PENALTY_PER_WRONG_ATTEMPT (10).
- * Correct questions are locked and reject further attempts.
- */
+// Soal yang sudah terjawab benar akan dikunci agar tidak dapat dinilai ulang.
 class PuzzleService {
   constructor({ db, packRepo, studentRepo }) {
     this.db = db;
@@ -173,7 +177,7 @@ class PuzzleService {
       const qState = nextScoring.questionStates[targetQId] || {};
 
       await this.studentRepo.upsertQuestionStat(student.id, targetQId, pack.id, {
-        points: isCorrect ? nextScoring.score : 0,
+        points: isCorrect && nextScoring.isCompleted ? nextScoring.score : 0,
         accuracy: qState.firstTryCorrect ? 100 : 0,
         bestTimeSec: durationSec,
         attempts: qState.attemptsCount || attemptNo,

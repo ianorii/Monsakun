@@ -1,14 +1,19 @@
+/*
+ * Project    : Monsakun
+ * Filename   : class.repository.js
+ * Programmer : Muhammad Hanif Muyassar
+ * Email      : hanifmuyassar@student.upi.edu
+ * Description: Menangani akses data tabel kelas termasuk pencarian berdasarkan kode atau ID.
+ */
+
 'use strict';
 
-/**
- * Layer 3 (Data Access): Queries and creates classroom definitions and join codes.
- */
 class ClassRepository {
   constructor(db) {
     this.db = db;
   }
 
-  /** Returns classes as a dictionary keyed by class ID, optionally filtered by teacherId. */
+  // Kembalikan peta kelas dengan kunci class ID; opsional disaring per guru.
   async findAllAsMap(teacherId = null) {
     const rows = teacherId
       ? await this.db.all('SELECT id, code, label, teacher_id AS "teacherId" FROM classes WHERE teacher_id = ? ORDER BY id ASC', [teacherId])
@@ -20,7 +25,6 @@ class ClassRepository {
     return map;
   }
 
-  /** Returns all classes owned by a specific teacher. */
   async findByTeacherId(teacherId) {
     if (!teacherId) return [];
     return this.db.all(
@@ -29,7 +33,7 @@ class ClassRepository {
     );
   }
 
-  /** Returns a single class row by exact ID or join code. */
+  // Cocokkan kode/ID secara persis lebih dulu, lalu izinkan kecocokan awalan untuk ID non-personal.
   async findByCodeOrId(rawCode) {
     const clean = String(rawCode || '').trim().toUpperCase();
     if (!clean) return null;
@@ -47,7 +51,6 @@ class ClassRepository {
     return null;
   }
 
-  /** Creates a new classroom owned by teacherId. */
   async create({ id, code, label, teacherId }) {
     await this.db.run(
       'INSERT INTO classes (id, code, label, teacher_id) VALUES (?, ?, ?, ?)',
@@ -58,7 +61,6 @@ class ClassRepository {
       [id]
     );
   }
-  /** Updates the display label of a classroom. */
   async updateLabel(id, label) {
     await this.db.run(
       'UPDATE classes SET label = ? WHERE id = ?',

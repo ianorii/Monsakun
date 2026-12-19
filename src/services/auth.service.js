@@ -1,12 +1,17 @@
+/*
+ * Project    : Monsakun
+ * Filename   : auth.service.js
+ * Programmer : Moh Arya Dhinata
+ * Email      : mohammad.aryadhhinata52@student.upi.edu
+ * Description: Mengelola autentikasi siswa dan guru, pendaftaran akun, sesi login, dan pembaruan profil.
+ */
+
 'use strict';
 
 const crypto = require('node:crypto');
 const { hashPassword, verifyPassword } = require('../lib/seed');
 const { ValidationError, UnauthorizedError, ForbiddenError } = require('../utils/errors');
 
-/**
- * Layer 2 (Business Logic): Authentication, role-based session lifecycle, and class joining.
- */
 class AuthService {
   constructor({ db, sessionRepo, classRepo, studentRepo, teacherRepo }) {
     this.db = db;
@@ -60,7 +65,7 @@ class AuthService {
       throw new ValidationError('Username atau nama siswa wajib diisi.');
     }
 
-    // Legacy compatibility if caller explicitly passes classCode + pin without password
+    // Kompatibilitas lama jika pemanggil mengirim classCode dan pin tanpa password.
     if (classCode && password === undefined) {
       const cls = await this.classRepo.findByCodeOrId(classCode);
       if (!cls) {
