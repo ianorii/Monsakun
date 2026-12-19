@@ -54,6 +54,22 @@ class SessionRepository {
     if (!sid) return;
     await this.db.run('DELETE FROM sessions WHERE sid = ?', [sid]);
   }
+
+  /** Invalidates all other active sessions for the same user (keeps `keepSid`). */
+  async deleteOtherByUser({ role, userId, keepSid }) {
+    if (!role || !userId) return;
+    if (keepSid) {
+      await this.db.run(
+        'DELETE FROM sessions WHERE role = ? AND user_id = ? AND sid <> ?',
+        [role, userId, keepSid]
+      );
+    } else {
+      await this.db.run(
+        'DELETE FROM sessions WHERE role = ? AND user_id = ?',
+        [role, userId]
+      );
+    }
+  }
 }
 
 module.exports = SessionRepository;

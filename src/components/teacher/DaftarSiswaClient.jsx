@@ -8,7 +8,7 @@ import { useMonsakun } from '@/context/MonsakunContext';
 import { getMembershipStatus } from '@/utils/monsakunHelpers';
 
 export default function DaftarSiswaClient() {
-  const { state, addStudent, updateStudentStatus } = useMonsakun();
+  const { state, updateStudentStatus } = useMonsakun();
   const classes = state.classes || {};
   const classIds = Object.keys(classes);
   const initialClass =
@@ -19,9 +19,6 @@ export default function DaftarSiswaClient() {
   const [selectedClass, setActiveClass] = useState('');
   const [search, setSearch] = useState('');
   const [copiedMsg, setCopiedMsg] = useState('');
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [newStudentName, setNewStudentName] = useState('');
-  const [addError, setAddError] = useState('');
 
   const activeClass = selectedClass && classes[selectedClass] ? selectedClass : initialClass;
 
@@ -54,29 +51,12 @@ export default function DaftarSiswaClient() {
     } catch {}
   }
 
-  async function handleAddStudent(e) {
-    e.preventDefault();
-    const nm = newStudentName.trim();
-    if (!nm) {
-      setAddError('Nama lengkap siswa wajib diisi.');
-      return;
-    }
-    try {
-      await addStudent({ classId: activeClass, name: nm });
-      setNewStudentName('');
-      setAddError('');
-      setAddModalOpen(false);
-    } catch (err) {
-      setAddError((err && err.message) || 'Gagal menambahkan siswa.');
-    }
-  }
-
   return (
     <TeacherLayout activeNav="students" activeClass={activeClass} onClassChange={setActiveClass}>
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
-            Daftar Siswa · <span id="header-class-name">{classLabel}</span>
+            Daftar Siswa
           </h1>
         </div>
 
@@ -89,20 +69,6 @@ export default function DaftarSiswaClient() {
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">content_copy</span>
             <span>{copiedMsg || `Kode kelas: ${classCode}`}</span>
-          </button>
-
-          <button
-            id="add-student-btn"
-            type="button"
-            onClick={() => {
-              setNewStudentName('');
-              setAddError('');
-              setAddModalOpen(true);
-            }}
-            className="sticker-btn inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label px-gutter-lg py-2.5 transition-transform duration-press ease-press cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
-            <span>Tambah siswa</span>
           </button>
         </div>
       </header>
@@ -187,7 +153,6 @@ export default function DaftarSiswaClient() {
               <thead className="bg-surface-container-low border-b-[3px] border-ink">
                 <tr>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Nama siswa</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Akurasi</th>
                   <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface text-right">
                     <span className="sr-only">Aksi</span>
                   </th>
@@ -196,7 +161,7 @@ export default function DaftarSiswaClient() {
               <tbody id="student-tbody" className="divide-y divide-outline-variant text-body-lg">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-gutter-lg py-gutter-xl text-center font-body text-body-lg text-on-surface-variant">
+                    <td colSpan={2} className="px-gutter-lg py-gutter-xl text-center font-body text-body-lg text-on-surface-variant">
                       Tidak ada siswa yang cocok dengan pencarian ini.
                     </td>
                   </tr>
@@ -210,9 +175,6 @@ export default function DaftarSiswaClient() {
                             <StudentAvatar student={s} sizeClass="w-9 h-9 text-body-md" />
                             <span className="font-title text-body-lg font-semibold text-on-surface">{s.name}</span>
                           </div>
-                        </td>
-                        <td className="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">
-                          {s.accuracy || 0}%
                         </td>
                         <td className="px-gutter-lg py-gutter-md text-right">
                           <Link
@@ -241,14 +203,9 @@ export default function DaftarSiswaClient() {
                 const detailHref = `/guru/detail-siswa?nis=${encodeURIComponent(s.nis)}`;
                 return (
                   <li key={s.id} className="p-gutter-md flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <StudentAvatar student={s} sizeClass="w-10 h-10 text-body-md" />
-                        <p className="font-title text-title-md text-on-surface truncate">{s.name}</p>
-                      </div>
-                      <span className="font-body text-[14px] text-on-surface tabular-nums shrink-0">
-                        <strong>{s.accuracy || 0}%</strong>
-                      </span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <StudentAvatar student={s} sizeClass="w-10 h-10 text-body-md" />
+                      <p className="font-title text-title-md text-on-surface truncate">{s.name}</p>
                     </div>
                     <Link
                       href={detailHref}
@@ -264,70 +221,6 @@ export default function DaftarSiswaClient() {
           </ul>
         </div>
       </section>
-
-      {addModalOpen && (
-        <div
-          id="student-modal"
-          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-gutter-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-student-name"
-        >
-          <div className="sticker-card bg-surface-container-lowest rounded-xl max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex items-start justify-between gap-gutter-md">
-              <div>
-                <h3 id="modal-student-name" className="font-headline text-headline-md text-on-surface">
-                  Tambah Siswa ke {classLabel}
-                </h3>
-                <p className="font-body text-body-md text-on-surface-variant">
-                  Siswa baru langsung berstatus disetujui
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup detail"
-                onClick={() => setAddModalOpen(false)}
-                className="w-10 h-10 rounded-full border-2 border-ink bg-surface-container-lowest hover:bg-surface-container-low flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleAddStudent} className="bg-surface-container-low border-2 border-ink rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
-              <label htmlFor="quick-stu-name" className="font-label text-label-md text-on-surface">Nama lengkap</label>
-              <input
-                id="quick-stu-name"
-                type="text"
-                value={newStudentName}
-                onChange={(e) => {
-                  setNewStudentName(e.target.value);
-                  setAddError('');
-                }}
-                placeholder="Contoh: Rina Marlina"
-                className="rounded-md bg-surface-container-lowest border-2 border-ink px-3 py-2 font-body text-body-md"
-              />
-              {addError && <p className="font-body text-[13px] text-error font-semibold">{addError}</p>}
-              <button
-                id="quick-stu-save"
-                type="submit"
-                className="sticker-btn-sm mt-2 rounded-full bg-lima text-ink font-label text-label-md px-4 py-2 min-h-[44px] cursor-pointer"
-              >
-                Tambahkan Siswa
-              </button>
-            </form>
-
-            <div className="flex justify-end gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                className="sticker-btn-sm rounded-full bg-primary-container text-on-primary-container font-label text-body-md font-semibold px-gutter-lg py-2 cursor-pointer"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </TeacherLayout>
   );
 }

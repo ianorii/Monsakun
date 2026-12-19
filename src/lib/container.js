@@ -44,12 +44,29 @@ async function buildContainer() {
 }
 
 export async function getContainer() {
-  if (!globalForMonsakun.__monsakunContainerPromise) {
-    globalForMonsakun.__monsakunContainerPromise = buildContainer().catch((err) => {
+  if (globalForMonsakun.__monsakunContainerPromise) {
+    try {
+      const existing = await globalForMonsakun.__monsakunContainerPromise;
+      const isStale =
+        !existing ||
+        !existing.services ||
+        !existing.services.authService ||
+        typeof existing.services.authService.getTeacherProfile !== 'function' ||
+        typeof existing.services.authService.updateTeacherProfile !== 'function' ||
+        typeof existing.services.authService.changeTeacherPassword !== 'function';
+      if (isStale) {
+        globalForMonsakun.__monsakunContainerPromise = null;
+      } else {
+        return existing;
+      }
+    } catch {
       globalForMonsakun.__monsakunContainerPromise = null;
-      throw err;
-    });
+    }
   }
+  globalForMonsakun.__monsakunContainerPromise = buildContainer().catch((err) => {
+    globalForMonsakun.__monsakunContainerPromise = null;
+    throw err;
+  });
   return globalForMonsakun.__monsakunContainerPromise;
 }
 
