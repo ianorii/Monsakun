@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
+import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
 import { calculateOverallScoring } from '@/utils/scoring';
 
 function getRankBadgeClass(rank) {
@@ -35,21 +35,22 @@ export default function BerandaSiswaClient() {
   const [joinCode, setJoinCode] = useState('');
   const [joinStatus, setJoinStatus] = useState({ text: '', isError: false });
 
-  const selectedPackKey =
-    rawSelectedPackKey === 'all' || rawSelectedPackKey === 'weekly' || packs.some((pk) => pk.id === rawSelectedPackKey)
-      ? (rawSelectedPackKey === 'weekly' ? 'all' : rawSelectedPackKey)
-      : packs.length
-        ? packs[0].id
-        : 'all';
-
   function isPackSolved(pk) {
-    if (!currentStudent) return false;
-    const st = currentStudent.packStats && currentStudent.packStats[pk.id];
-    return Boolean(
-      (st && st.solved) ||
-        (currentStudent.solvedProblemIds && currentStudent.solvedProblemIds.includes(pk.id))
-    );
+    return isStudentPackCompleted(currentStudent, pk);
   }
+
+  const solvedPacks = packs.filter(isPackSolved);
+  const solvedCount = solvedPacks.length;
+  const hasSolvedAnyPack = Boolean(stuClass && solvedCount > 0);
+
+  const selectedPackKey =
+    rawSelectedPackKey === 'all' ||
+    rawSelectedPackKey === 'weekly' ||
+    solvedPacks.some((pk) => pk.id === rawSelectedPackKey)
+      ? (rawSelectedPackKey === 'weekly' ? 'all' : rawSelectedPackKey)
+      : solvedPacks.length
+        ? solvedPacks[0].id
+        : 'all';
 
   async function handleLogout(e) {
     e.preventDefault();
@@ -91,8 +92,7 @@ export default function BerandaSiswaClient() {
   const nick = currentStudent
     ? currentStudent.nickname || currentStudent.name.split(' ')[0] || 'Siswa'
     : 'Siswa';
-  const solvedCount = packs.filter(isPackSolved).length;
-  const weeklyLb = stuClass ? getLeaderboard(stuClass, 'all') : [];
+  const weeklyLb = hasSolvedAnyPack ? getLeaderboard(stuClass, 'all') : [];
   const myWeeklyRankIdx = currentStudent ? weeklyLb.findIndex((s) => s.id === currentStudent.id) : -1;
 
   const memberships =
@@ -109,11 +109,11 @@ export default function BerandaSiswaClient() {
     return true;
   });
 
-  const activePackObj = packs.find((p) => p.id === selectedPackKey);
+  const activePackObj = solvedPacks.find((p) => p.id === selectedPackKey);
   const rankHref = activePackObj
     ? `/peringkat-siswa?packId=${encodeURIComponent(activePackObj.id)}`
     : '/peringkat-siswa';
-  const leaderboardRows = stuClass ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
+  const leaderboardRows = hasSolvedAnyPack ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
 
   const classLabel =
     stuClass && state.classes && state.classes[stuClass] && state.classes[stuClass].label
@@ -167,7 +167,7 @@ export default function BerandaSiswaClient() {
               </span>
             </Link>
 
-            {stuClass && (
+            {hasSolvedAnyPack && (
               <Link
                 href={rankHref}
                 className="sticker-btn-sm inline-flex items-center gap-1.5 rounded-full bg-lima text-ink px-3 sm:px-3.5 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
@@ -203,7 +203,7 @@ export default function BerandaSiswaClient() {
             </h1>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-gutter-md shrink-0">
+          <div className={`grid ${hasSolvedAnyPack ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-gutter-md shrink-0`}>
             <div className="sticker-card-sm bg-secondary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
               <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-secondary-container">Paket Tuntas</span>
               <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
@@ -216,12 +216,14 @@ export default function BerandaSiswaClient() {
                 {(currentStudent && currentStudent.accuracy) || 0}%
               </span>
             </div>
-            <div className="sticker-card-sm bg-tertiary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
-              <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-tertiary-container">Peringkat</span>
-              <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
-                {myWeeklyRankIdx !== -1 ? `#${myWeeklyRankIdx + 1}` : '—'}
-              </span>
-            </div>
+            {hasSolvedAnyPack && (
+              <div className="sticker-card-sm bg-tertiary-container rounded-lg px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-between gap-1 sm:min-w-[140px]">
+                <span className="font-label text-[13px] sm:text-[14px] leading-tight text-on-tertiary-container">Peringkat</span>
+                <span className="font-display text-title-lg sm:text-headline-md text-ink tabular-nums">
+                  {myWeeklyRankIdx !== -1 ? `#${myWeeklyRankIdx + 1}` : '—'}
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
@@ -317,7 +319,7 @@ export default function BerandaSiswaClient() {
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <section className={`${stuClass ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`} aria-labelledby="pack-list-heading">
+          <section className={`${hasSolvedAnyPack ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`} aria-labelledby="pack-list-heading">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <h2 id="pack-list-heading" className="font-headline text-headline-md text-ink">Paket Soal</h2>
 
@@ -430,7 +432,7 @@ export default function BerandaSiswaClient() {
             </div>
           </section>
 
-          {stuClass && (
+          {hasSolvedAnyPack && (
             <aside
               id="leaderboard-widget"
               className="lg:col-span-5 lg:sticky lg:top-6 sticker-card bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
@@ -455,7 +457,7 @@ export default function BerandaSiswaClient() {
                   onChange={(e) => setSelectedPackKey(e.target.value)}
                   className="w-full rounded-lg border-[3px] border-ink bg-surface-container-low px-3.5 py-2.5 min-h-[44px] font-label text-label-md text-ink focus:outline-none focus:ring-0 focus:border-ink"
                 >
-                  {packs.map((pk) => (
+                  {solvedPacks.map((pk) => (
                     <option key={pk.id} value={pk.id}>
                       {pk.title} ({pk.eq})
                     </option>

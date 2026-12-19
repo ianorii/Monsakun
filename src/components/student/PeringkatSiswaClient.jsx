@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StudentAvatar from '@/components/common/StudentAvatar';
 import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
+import { getActiveStudentClassId, isStudentPackCompleted } from '@/utils/monsakunHelpers';
 
 function PodiumCard({ rank, student, isMe, isPackMode, elevated }) {
   const sizeClass =
@@ -72,11 +72,17 @@ export default function PeringkatSiswaClient() {
     ? getActiveStudentClassId(currentStudent, state.session)
     : (state.session && state.session.classId) || '';
 
+  const packs = studentClass ? getPacksForClass(studentClass, false) : [];
+  const selectablePacks = currentStudent
+    ? packs.filter((pk) => isStudentPackCompleted(currentStudent, pk))
+    : packs;
+  const canViewLeaderboard = !currentStudent || Boolean(studentClass && selectablePacks.length > 0);
+
   useEffect(() => {
-    if (ready && currentStudent && !studentClass) {
+    if (ready && currentStudent && !canViewLeaderboard) {
       router.replace('/siswa');
     }
-  }, [ready, currentStudent, studentClass, router]);
+  }, [ready, currentStudent, canViewLeaderboard, router]);
   const classLabel =
     studentClass && state.classes && state.classes[studentClass] && state.classes[studentClass].label
       ? state.classes[studentClass].label
@@ -84,12 +90,13 @@ export default function PeringkatSiswaClient() {
         ? `Kelas ${studentClass}`
         : 'Belum ada kelas';
 
-  const packs = studentClass ? getPacksForClass(studentClass, false) : [];
   const reqPackId = searchParams.get('packId') || 'all';
 
   const [rawSelectedPackId, setSelectedPackId] = useState(reqPackId);
   const selectedPackId =
-    rawSelectedPackId === 'all' || rawSelectedPackId === 'weekly' || packs.some((p) => p.id === rawSelectedPackId)
+    rawSelectedPackId === 'all' ||
+    rawSelectedPackId === 'weekly' ||
+    selectablePacks.some((p) => p.id === rawSelectedPackId)
       ? (rawSelectedPackId === 'weekly' ? 'all' : rawSelectedPackId)
       : 'all';
 
@@ -102,12 +109,12 @@ export default function PeringkatSiswaClient() {
   }
 
   const isPackMode = selectedPackId !== 'all';
-  const packObj = packs.find((p) => p.id === selectedPackId);
+  const packObj = selectablePacks.find((p) => p.id === selectedPackId);
   const rows = studentClass ? getLeaderboard(studentClass, selectedPackId) : [];
   const myId = currentStudent ? currentStudent.id : null;
   const myRankIdx = myId ? rows.findIndex((r) => r.id === myId) : -1;
 
-  if (ready && currentStudent && !studentClass) {
+  if (ready && currentStudent && !canViewLeaderboard) {
     return (
       <div className="min-h-dvh stage-bg flex items-center justify-center p-6 font-label text-on-surface">
         Memuat...
@@ -171,7 +178,7 @@ export default function PeringkatSiswaClient() {
               className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] sm:text-label-md cursor-pointer focus:outline-none"
             >
               <option value="all">Keseluruhan</option>
-              {packs.map((pk) => (
+              {selectablePacks.map((pk) => (
                 <option key={pk.id} value={pk.id}>
                   {pk.title} ({pk.eq})
                 </option>
