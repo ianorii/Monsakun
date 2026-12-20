@@ -788,24 +788,6 @@ export default function StoryPuzzleClient() {
           </>
         )}
       </main>
-
-      {/* <footer className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 text-ink font-body text-[14px]">
-        <div className="flex items-center gap-4">
-          {isDemo ? (
-            <Link href="/login" className="font-label text-[14px] underline underline-offset-4 py-1">
-              Daftar &amp; Mulai Belajar
-            </Link>
-          ) : isPreview ? (
-            <Link href="/teacher" className="font-label text-[14px] underline underline-offset-4 py-1">
-              Beranda Guru
-            </Link>
-          ) : (
-            <Link href="/student" className="font-label text-[14px] underline underline-offset-4 py-1">
-              Pilih Paket Lain
-            </Link>
-          )}
-        </div>
-      </footer> */}
     </div>
   );
 }
