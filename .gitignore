@@ -44,3 +44,6 @@ data/*.db-tmp
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# sql
+data.sql

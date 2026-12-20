@@ -151,7 +151,7 @@ export default function TeacherLeaderboardClient() {
             <option value="all">Keseluruhan</option>
             {packs.map((pk) => (
               <option key={pk.id} value={pk.id}>
-                {pk.title} ({pk.eq})
+                {pk.title}
               </option>
             ))}
           </select>
@@ -195,7 +195,7 @@ export default function TeacherLeaderboardClient() {
                         <Link
                           href={detailUrl}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-gutter-sm font-title text-title-md text-on-surface underline underline-offset-2"
+                          className="inline-flex items-center gap-gutter-sm font-title text-title-md text-on-surface"
                         >
                           <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
                           <span>{r.name}</span>
@@ -234,7 +234,7 @@ export default function TeacherLeaderboardClient() {
                       <span className="font-display text-title-md text-on-surface tabular-nums w-7 shrink-0">#{rankNum}</span>
                       <StudentAvatar student={r} sizeClass="w-9 h-9 text-label-md" />
                       <div className="min-w-0">
-                        <p className="font-title text-title-md text-on-surface truncate underline underline-offset-2">{r.name}</p>
+                        <p className="font-title text-title-md text-on-surface truncate">{r.name}</p>
                         <p className="font-body text-[14px] text-on-surface-variant tabular-nums">Akurasi {acc}%</p>
                       </div>
                     </div>

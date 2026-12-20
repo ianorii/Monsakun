@@ -105,13 +105,6 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
               >
                 {teacherName}
               </p>
-              <span
-                className={`inline-flex items-center rounded-full border-2 border-ink px-2.5 py-0.5 font-label text-[11px] leading-none font-bold text-ink ${
-                  activeNav === 'profile' ? 'bg-surface-container-lowest' : 'bg-primary-container'
-                }`}
-              >
-                Guru
-              </span>
             </div>
             <span
               className="material-symbols-outlined text-[20px] text-ink shrink-0 transition-transform duration-press group-hover:translate-x-0.5"
