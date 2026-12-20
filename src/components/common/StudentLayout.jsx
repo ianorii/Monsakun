@@ -6,16 +6,21 @@
  * Description: Menyediakan kerangka navigasi, bilah sisi, dan aksi keluar untuk halaman siswa.
  */
 
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import StudentAvatar from '@/components/common/StudentAvatar';
-import { useMonsakun } from '@/context/MonsakunContext';
-import { getActiveStudentClassId } from '@/utils/monsakunHelpers';
-import { calculateOverallScoring } from '@/utils/scoring';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import StudentAvatar from "@/components/common/StudentAvatar";
+import { useMonsakun } from "@/context/MonsakunContext";
+import { getActiveStudentClassId } from "@/utils/monsakunHelpers";
+import { calculateOverallScoring } from "@/utils/scoring";
 
-export default function StudentLayout({ activeNav, rankHref, classId, children }) {
+export default function StudentLayout({
+  activeNav,
+  rankHref,
+  classId,
+  children,
+}) {
   const { state, currentStudent, getPacksForClass } = useMonsakun();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -23,34 +28,42 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
   const stuClass = classId || activeClassId;
   const packs = stuClass ? getPacksForClass(stuClass, false) : [];
   const overallScoring = currentStudent
-    ? calculateOverallScoring({ packs, attempts: currentStudent.scoringAttempts || [] })
+    ? calculateOverallScoring({
+        packs,
+        attempts: currentStudent.scoringAttempts || [],
+      })
     : { totalScore: 0 };
 
   const studentDisplay = currentStudent
-    ? currentStudent.username || currentStudent.name || 'Siswa'
-    : 'Siswa';
-  const resolvedRankHref = rankHref || '/leaderboard';
+    ? currentStudent.username || currentStudent.name || "Siswa"
+    : "Siswa";
+  const resolvedRankHref = rankHref || "/leaderboard";
 
   const navItems = [
-    { key: 'home', to: '/student', icon: 'home', label: 'Beranda' },
-    { key: 'leaderboard', to: resolvedRankHref, icon: 'emoji_events', label: 'Peringkat' },
+    { key: "home", to: "/student", icon: "home", label: "Beranda" },
+    {
+      key: "leaderboard",
+      to: resolvedRankHref,
+      icon: "emoji_events",
+      label: "Peringkat",
+    },
   ];
 
   useEffect(() => {
     if (!drawerOpen) return;
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key === "Escape") setDrawerOpen(false);
     }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [drawerOpen]);
 
   async function handleLogout(e) {
     e.preventDefault();
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch("/api/auth/logout", { method: "POST" });
     } catch {}
-    window.location.assign('/');
+    window.location.assign("/");
   }
 
   const sidebarContent = (isMobileDrawer = false) => (
@@ -64,7 +77,12 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
               aria-label="Tutup menu"
               className="sticker-btn-sm inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-ink w-11 h-11 cursor-pointer transition-transform duration-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+              <span
+                className="material-symbols-outlined text-[22px]"
+                aria-hidden="true"
+              >
+                close
+              </span>
             </button>
           </div>
         )}
@@ -80,7 +98,10 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
           <span className="truncate">{overallScoring.totalScore} skor</span>
         </div>
 
-        <nav aria-label="Navigasi Siswa" className="flex flex-col gap-gutter-xs">
+        <nav
+          aria-label="Navigasi Siswa"
+          className="flex flex-col gap-gutter-xs"
+        >
           {navItems.map((item) => {
             const isCurrent = activeNav === item.key;
             return (
@@ -88,14 +109,19 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
                 key={item.key}
                 href={item.to}
                 onClick={() => setDrawerOpen(false)}
-                aria-current={isCurrent ? 'page' : undefined}
+                aria-current={isCurrent ? "page" : undefined}
                 className={
                   isCurrent
-                    ? 'sticker-btn-sm flex items-center gap-gutter-sm rounded-full bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 min-h-[44px] font-label text-[15px] font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink'
-                    : 'flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 min-h-[44px] font-label text-[15px] font-semibold transition-colors duration-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink'
+                    ? "sticker-btn-sm flex items-center gap-gutter-sm rounded-full bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 min-h-[44px] font-label text-[15px] font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    : "flex items-center gap-gutter-sm rounded-full text-on-primary-container hover:bg-surface-container-lowest/60 px-gutter-md py-2.5 min-h-[44px] font-label text-[15px] font-semibold transition-colors duration-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
                 }
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
+                <span
+                  className="material-symbols-outlined text-[20px]"
+                  aria-hidden="true"
+                >
+                  {item.icon}
+                </span>
                 <span>{item.label}</span>
               </Link>
             );
@@ -109,15 +135,18 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
           title="Ganti Foto Profil"
           aria-label="Ganti Foto Profil"
           onClick={() => setDrawerOpen(false)}
-          aria-current={activeNav === 'profile' ? 'page' : undefined}
+          aria-current={activeNav === "profile" ? "page" : undefined}
           className={`group flex items-center justify-between gap-gutter-sm rounded-xl border-[3px] border-ink p-3 shadow-[0_4px_0_#2E170D] transition-[transform,box-shadow,background-color] duration-press hover:-translate-y-0.5 hover:shadow-[0_6px_0_#2E170D] active:translate-y-[3px] active:shadow-[0_1px_0_#2E170D] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${
-            activeNav === 'profile'
-              ? 'bg-primary-container'
-              : 'bg-surface-container-lowest hover:bg-surface-container-low'
+            activeNav === "profile"
+              ? "bg-primary-container"
+              : "bg-surface-container-lowest hover:bg-surface-container-low"
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <StudentAvatar student={currentStudent} sizeClass="w-10 h-10 text-label-md" />
+            <StudentAvatar
+              student={currentStudent}
+              sizeClass="w-10 h-10 text-label-md"
+            />
             <p
               title={studentDisplay}
               className="font-display text-[16px] leading-tight font-extrabold text-on-surface truncate"
@@ -128,12 +157,17 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
         </Link>
 
         <button
-          id={isMobileDrawer ? 'logout-btn-mobile' : 'logout-btn'}
+          id={isMobileDrawer ? "logout-btn-mobile" : "logout-btn"}
           type="button"
           onClick={handleLogout}
           className="sticker-btn-sm w-full inline-flex items-center justify-center gap-2 rounded-full bg-beri text-ink px-4 py-2.5 min-h-[44px] font-label text-label-md transition-transform duration-press cursor-pointer focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span
+            className="material-symbols-outlined text-[18px]"
+            aria-hidden="true"
+          >
+            logout
+          </span>
           <span>Keluar</span>
         </button>
       </div>
@@ -152,7 +186,12 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
           aria-controls="student-mobile-drawer"
           className="sticker-btn-sm inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-ink w-11 h-11 cursor-pointer transition-transform duration-press focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
-          <span className="material-symbols-outlined text-[24px]" aria-hidden="true">menu</span>
+          <span
+            className="material-symbols-outlined text-[24px]"
+            aria-hidden="true"
+          >
+            menu
+          </span>
         </button>
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest border-[3px] border-ink px-3 py-1 min-h-[40px] font-label text-[14px] font-bold text-ink tabular-nums">

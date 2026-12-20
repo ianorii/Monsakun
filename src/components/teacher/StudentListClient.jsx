@@ -44,9 +44,12 @@ export default function StudentListClient() {
   );
 
   const q = search.trim().toLowerCase();
-  const filteredRows = approvedList.filter(
-    (s) => !q || s.name.toLowerCase().includes(q)
-  );
+  const filteredRows = approvedList
+    .filter((s) => !q || s.name.toLowerCase().includes(q))
+    .slice()
+    .sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' })
+    );
 
   // Salin kode gabung kelas ke papan klip dan tampilkan umpan balik singkat.
   function handleCopyCode() {
