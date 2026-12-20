@@ -43,7 +43,7 @@ export default function TeacherLayout({ activeNav, activeClass, children }) {
 
   return (
     <div className="dash-bg text-on-surface font-body antialiased min-h-dvh flex flex-col lg:flex-row">
-      <aside className="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md lg:gap-gutter-lg min-h-0 lg:min-h-dvh">
+      <aside className="w-full lg:w-64 shrink-0 sidebar-grad border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md lg:gap-gutter-lg min-h-0 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto">
         <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
           <div className="flex lg:hidden items-center justify-end gap-gutter-sm">
             <button
