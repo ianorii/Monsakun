@@ -464,16 +464,9 @@ export default function StoryPuzzleClient() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
             <span>{backLabel}</span>
           </Link>
-          <span className="hidden sm:inline-flex items-center rounded-full bg-surface-container-lowest border-2 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-on-surface">
+          <span className="hidden sm:inline-flex items-center rounded-full bg-surface-container-lowest border-3 border-ink px-3.5 py-1.5 min-h-[44px] font-label text-[14px] text-on-surface">
             <span>{activePack ? activePack.title : 'Belum ada paket'}</span>
           </span>
-          {(isDemo || isPreview) && (
-            <span className="inline-flex items-center rounded-full bg-tertiary-container border-2 border-ink px-3 py-1 font-label text-[14px] text-on-tertiary-container">
-              {isDemo
-                ? 'Mode Demo · Tidak disimpan'
-                : 'Mode Pratinjau Guru · Tidak disimpan'}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-gutter-sm order-2">
@@ -566,7 +559,7 @@ export default function StoryPuzzleClient() {
         ) : (
           <>
             {puzzles.length > 1 && (
-              <nav aria-label="Navigasi nomor soal" className="w-full overflow-x-auto pb-1">
+              <nav aria-label="Navigasi nomor soal" className="w-full overflow-x-auto p-1">
                 <div className="flex items-center gap-2 min-w-max">
                   {puzzles.map((q, idx) => {
                     const st = (effectiveScoring && effectiveScoring.questionStates[q.id]) || { status: 'unanswered' };
@@ -796,7 +789,7 @@ export default function StoryPuzzleClient() {
         )}
       </main>
 
-      <footer className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 text-ink font-body text-[14px]">
+      {/* <footer className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 text-ink font-body text-[14px]">
         <div className="flex items-center gap-4">
           {isDemo ? (
             <Link href="/login" className="font-label text-[14px] underline underline-offset-4 py-1">
@@ -812,7 +805,7 @@ export default function StoryPuzzleClient() {
             </Link>
           )}
         </div>
-      </footer>
+      </footer> */}
     </div>
   );
 }
