@@ -44,11 +44,27 @@ class ClassRepository {
       }
     }
     for (const row of rows) {
-      if (clean.indexOf(row.id.toUpperCase()) === 0 && !row.id.startsWith('c_')) {
+      if (clean.indexOf(row.id.toUpperCase()) === 0 && !row.id.startsWith('c_') && !/^C\d+$/i.test(row.id)) {
         return row;
       }
     }
     return null;
+  }
+
+  // Menghasilkan ID kelas berurutan dengan format C001, C002, dst.
+  async generateNextId() {
+    const rows = await this.db.all('SELECT id FROM classes');
+    let maxNum = 0;
+    for (const row of rows) {
+      const m = /^C(\d+)$/i.exec(String(row.id || '').trim());
+      if (m) {
+        const num = Number(m[1]);
+        if (Number.isInteger(num) && num > maxNum) {
+          maxNum = num;
+        }
+      }
+    }
+    return 'C' + String(maxNum + 1).padStart(3, '0');
   }
 
   async create({ id, code, label, teacherId }) {

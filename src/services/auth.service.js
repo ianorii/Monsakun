@@ -21,13 +21,16 @@ class AuthService {
     this.teacherRepo = teacherRepo;
   }
 
-  // Ulangi pembuatan ID dan kode kelas jika terjadi benturan dengan data yang sudah ada.
+  // Membuat kelas personal guru dengan ID berurutan (C001, C002, dst.) dan kode gabung unik.
   async _createPersonalClassForTeacher(teacherId, teacherName) {
     const firstWord = String(teacherName || 'Baru').trim().split(/\s+/)[0].slice(0, 20) || 'Baru';
-    let classId = 'c_' + crypto.randomBytes(4).toString('hex');
+    let classId = await this.classRepo.generateNextId();
+    while (await this.classRepo.findByCodeOrId(classId)) {
+      const num = Number(classId.slice(1)) || 0;
+      classId = 'C' + String(num + 1).padStart(3, '0');
+    }
     let code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
-    while ((await this.classRepo.findByCodeOrId(classId)) || (await this.classRepo.findByCodeOrId(code))) {
-      classId = 'c_' + crypto.randomBytes(4).toString('hex');
+    while (await this.classRepo.findByCodeOrId(code)) {
       code = 'MONSA-' + crypto.randomBytes(2).toString('hex').toUpperCase();
     }
     return this.classRepo.create({
