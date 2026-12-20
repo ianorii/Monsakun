@@ -24,6 +24,22 @@ class TeacherRepository {
     return this.db.get('SELECT * FROM teachers WHERE id = ?', [id]);
   }
 
+  // Menghasilkan ID guru berurutan dengan format T001, T002, dst.
+  async generateNextId() {
+    const rows = await this.db.all('SELECT id FROM teachers');
+    let maxNum = 0;
+    for (const row of rows) {
+      const m = /^T(\d+)$/i.exec(String(row.id || '').trim());
+      if (m) {
+        const num = Number(m[1]);
+        if (Number.isInteger(num) && num > maxNum) {
+          maxNum = num;
+        }
+      }
+    }
+    return 'T' + String(maxNum + 1).padStart(3, '0');
+  }
+
   async create({ id, email, passwordHash, name, defaultClassId }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     await this.db.run(

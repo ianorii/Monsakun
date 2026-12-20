@@ -51,15 +51,28 @@ class StudentService {
       throw new ValidationError('Kelas tidak valid atau bukan milik akun guru ini.');
     }
     const rawPin = String(pin || '1234').trim() || '1234';
+    let id = await this.studentRepo.generateNextId();
+    while (await this.studentRepo.findById(id)) {
+      const num = Number(id.slice(1)) || 0;
+      id = 'S' + String(num + 1).padStart(3, '0');
+    }
+    const baseUser = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'siswa';
+    let generatedUsername = `${baseUser}_${id.toLowerCase()}`;
+    while (await this.studentRepo.findByUsername(generatedUsername)) {
+      generatedUsername = `${baseUser}_${id.toLowerCase()}_${Math.floor(Math.random() * 90 + 10)}`;
+    }
     return this.studentRepo.create({
-      id: 's_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-      username: '',
+      id,
+      username: generatedUsername,
       passwordHash: hashPassword(rawPin),
       name: cleanName,
       classId: cls.id,
       status: 'approved',
       avatarSrc: '',
       avatarBg: 'bg-lima',
+      completedPacks: 0,
+      score: 0,
+      accuracy: 0,
       joinedAgo: 'Baru saja'
     });
   }

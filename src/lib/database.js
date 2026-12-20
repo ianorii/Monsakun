@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS classes (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
   label TEXT NOT NULL,
-  teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna'
+  teacher_id TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS teachers (
@@ -29,25 +29,21 @@ CREATE TABLE IF NOT EXISTS teachers (
 
 CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY,
-  username TEXT NOT NULL DEFAULT '',
+  username TEXT NOT NULL UNIQUE CHECK (username <> ''),
   password_hash TEXT NOT NULL DEFAULT '',
   name TEXT NOT NULL,
   class_id TEXT NOT NULL DEFAULT '',
   avatar_src TEXT NOT NULL DEFAULT '',
   avatar_bg TEXT NOT NULL DEFAULT 'bg-lima',
+  completed_packs INTEGER NOT NULL DEFAULT 0,
+  score INTEGER NOT NULL DEFAULT 0,
   accuracy INTEGER NOT NULL DEFAULT 0
 );
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_students_username
-  ON students(username)
-  WHERE username <> '';
 
 CREATE TABLE IF NOT EXISTS student_classes (
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'pending',
-  joined_ago TEXT NOT NULL DEFAULT 'Baru saja',
-  created_at BIGINT NOT NULL,
   PRIMARY KEY (student_id, class_id)
 );
 
@@ -235,9 +231,10 @@ async function createConnection(optionsOrDatabaseUrl) {
   });
   const pgWrapper = new MonsakunPgDatabase(pool);
   await pgWrapper.exec(PG_SCHEMA_SQL);
-  await pgWrapper.exec("ALTER TABLE classes ADD COLUMN IF NOT EXISTS teacher_id TEXT NOT NULL DEFAULT 'teacher_ratna';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
   await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
+  await pgWrapper.exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS completed_packs INTEGER NOT NULL DEFAULT 0;");
+  await pgWrapper.exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS score INTEGER NOT NULL DEFAULT 0;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS attempt_no INTEGER;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS answer_json TEXT;");

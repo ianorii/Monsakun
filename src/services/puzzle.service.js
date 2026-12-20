@@ -12,6 +12,7 @@ const { ValidationError, NotFoundError } = require('../utils/errors');
 const {
   PENALTY_PER_WRONG_ATTEMPT,
   calculatePackScoring,
+  calculateOverallScoring,
 } = require('../utils/scoring');
 
 // Format baru memakai daftar opsi dan kunci jawaban bernomor (1-based) alih-alih kartu legacy.
@@ -187,8 +188,13 @@ class PuzzleService {
         solved: isCorrect
       });
 
+      const allPacks = await this.packRepo.findAll();
+      const allStudentAttempts = await this.studentRepo.getScoringAttempts(student.id);
+      const overall = calculateOverallScoring({ packs: allPacks, attempts: allStudentAttempts });
       await this.studentRepo.updateProgress(student.id, {
-        accuracy: nextScoring.accuracy
+        completedPacks: overall.completedPacksCount,
+        score: overall.totalScore,
+        accuracy: overall.avgAccuracy !== null ? overall.avgAccuracy : nextScoring.accuracy
       });
 
       updatedStudent = await this.studentRepo.findById(student.id, false);

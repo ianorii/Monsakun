@@ -158,7 +158,11 @@ class AuthService {
       throw new ValidationError('Username sudah dipakai teman lain. Coba pilih username lain ya.');
     }
 
-    const id = 'stu_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    let id = await this.studentRepo.generateNextId();
+    while (await this.studentRepo.findById(id)) {
+      const num = Number(id.slice(1)) || 0;
+      id = 'S' + String(num + 1).padStart(3, '0');
+    }
     const student = await this.studentRepo.create({
       id,
       username: cleanUsername,
@@ -167,7 +171,10 @@ class AuthService {
       classId: '',
       status: 'approved',
       avatarSrc: '',
-      avatarBg: 'bg-lima'
+      avatarBg: 'bg-lima',
+      completedPacks: 0,
+      score: 0,
+      accuracy: 0
     });
 
     const activeSid = sid || this.newSessionId();
@@ -242,9 +249,13 @@ class AuthService {
       throw new ValidationError('Email sudah terdaftar. Silakan masuk dengan akun tersebut.');
     }
 
-    const id = 'teacher_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     // Bungkus pembuatan kelas dan akun guru dalam satu transaksi agar tidak meninggalkan data yatim.
     const runCreate = async () => {
+      let id = await this.teacherRepo.generateNextId();
+      while (await this.teacherRepo.findById(id)) {
+        const num = Number(id.slice(1)) || 0;
+        id = 'T' + String(num + 1).padStart(3, '0');
+      }
       const personalClass = await this._createPersonalClassForTeacher(id, cleanName);
       const teacher = await this.teacherRepo.create({
         id,

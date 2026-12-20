@@ -79,7 +79,11 @@ class StudentRepository {
     const avatarSrc = row.avatar_src || '';
     const avatarType = avatarSrc ? (avatarSrc.startsWith('data:') ? 'upload' : 'preset') : 'initial';
     const primaryMembership = memberships.find((m) => m.classId === (row.sc_class_id || row.class_id)) || memberships[0] || null;
-    const totalPoints = Object.values(packStats).reduce((sum, st) => sum + (Number(st.points) || 0), 0);
+    const totalPoints = Math.max(
+      Number(row.score) || 0,
+      Object.values(packStats).reduce((sum, st) => sum + (Number(st.points) || 0), 0)
+    );
+    const completedPacks = Math.max(Number(row.completed_packs) || 0, solvedProblemIds.length);
     const totalPacks = Object.keys(packQuestionCounts || {}).length || 15;
     const dto = {
       id: row.id,
@@ -93,7 +97,9 @@ class StudentRepository {
       avatarType,
       avatarSrc,
       avatarBg: row.avatar_bg || 'bg-lima',
-      doneCount: solvedProblemIds.length,
+      completedPacks,
+      score: totalPoints,
+      doneCount: completedPacks,
       totalCount: totalPacks,
       accuracy: Number(row.accuracy) || 0,
       weeklyPoints: totalPoints,
@@ -112,7 +118,7 @@ class StudentRepository {
       },
       lastAttempt: null,
       teacherNote: '',
-      joinedAgo: row.sc_joined_ago || (primaryMembership ? primaryMembership.joinedAgo : 'Baru saja'),
+      joinedAgo: 'Baru saja',
       history
     };
     if (includeAuth) {
@@ -123,15 +129,15 @@ class StudentRepository {
 
   async _loadMembershipsMap(studentId = null) {
     const sql = studentId
-      ? `SELECT sc.student_id, sc.class_id, sc.status, sc.joined_ago, sc.created_at, c.code AS class_code, c.label AS class_label
+      ? `SELECT sc.student_id, sc.class_id, sc.status, c.code AS class_code, c.label AS class_label
          FROM student_classes sc
          JOIN classes c ON c.id = sc.class_id
          WHERE sc.student_id = ?
-         ORDER BY sc.created_at ASC`
-      : `SELECT sc.student_id, sc.class_id, sc.status, sc.joined_ago, sc.created_at, c.code AS class_code, c.label AS class_label
+         ORDER BY sc.class_id ASC`
+      : `SELECT sc.student_id, sc.class_id, sc.status, c.code AS class_code, c.label AS class_label
          FROM student_classes sc
          JOIN classes c ON c.id = sc.class_id
-         ORDER BY sc.created_at ASC`;
+         ORDER BY sc.class_id ASC`;
     const rows = await this.db.all(sql, studentId ? [studentId] : []);
     const byStudent = {};
     for (const r of rows) {
@@ -141,7 +147,7 @@ class StudentRepository {
         classCode: r.class_code,
         classLabel: r.class_label,
         status: r.status,
-        joinedAgo: r.joined_ago || 'Baru saja'
+        joinedAgo: 'Baru saja'
       });
     }
     return byStudent;
@@ -246,11 +252,11 @@ class StudentRepository {
         params.push(filters.status);
       }
       const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-      sql = `SELECT s.*, sc.class_id AS sc_class_id, sc.status AS sc_status, sc.joined_ago AS sc_joined_ago
+      sql = `SELECT s.*, sc.class_id AS sc_class_id, sc.status AS sc_status
              FROM students s
              JOIN student_classes sc ON sc.student_id = s.id
              ${where}
-             ORDER BY sc.created_at DESC, s.id DESC`;
+             ORDER BY s.id DESC`;
     } else {
       if (filters.status) {
         clauses.push('EXISTS (SELECT 1 FROM student_classes sc WHERE sc.student_id = s.id AND sc.status = ?)');
@@ -346,43 +352,60 @@ class StudentRepository {
     return row ? Number(row.cnt) : 0;
   }
 
+  // Menghasilkan ID siswa berurutan S001, S002, ..., S999, S1000, dst.
+  async generateNextId() {
+    const rows = await this.db.all('SELECT id FROM students');
+    let maxNum = 0;
+    for (const row of rows) {
+      const m = /^S(\d+)$/i.exec(String(row.id || '').trim());
+      if (m) {
+        const num = Number(m[1]);
+        if (Number.isInteger(num) && num > maxNum) {
+          maxNum = num;
+        }
+      }
+    }
+    return 'S' + String(maxNum + 1).padStart(3, '0');
+  }
+
   async create(student) {
     const now = Date.now();
+    const cleanUsername = String(student.username || '').trim();
     await this.db.run(
       `INSERT INTO students (
-        id, username, password_hash, name, class_id, avatar_src, avatar_bg, accuracy
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, username, password_hash, name, class_id, avatar_src, avatar_bg, completed_packs, score, accuracy
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         student.id,
-        String(student.username || '').trim(),
+        cleanUsername,
         student.passwordHash || '',
         student.name,
         student.classId || '',
         student.avatarSrc || '',
         student.avatarBg || 'bg-lima',
-        student.accuracy || 0
+        Number(student.completedPacks) || 0,
+        Number(student.score) || 0,
+        Number(student.accuracy) || 0
       ]
     );
     if (student.classId) {
       await this.db.run(
-        `INSERT INTO student_classes (student_id, class_id, status, joined_ago, created_at)
-         VALUES (?, ?, ?, ?, ?)
+        `INSERT INTO student_classes (student_id, class_id, status)
+         VALUES (?, ?, ?)
          ON CONFLICT DO NOTHING`,
-        [student.id, student.classId, student.status || 'pending', student.joinedAgo || 'Baru saja', now]
+        [student.id, student.classId, student.status || 'pending']
       );
     }
     return this.findById(student.id);
   }
 
-  async upsertMembership({ studentId, classId, status, joinedAgo }) {
-    const now = Date.now();
+  async upsertMembership({ studentId, classId, status }) {
     await this.db.run(
-      `INSERT INTO student_classes (student_id, class_id, status, joined_ago, created_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO student_classes (student_id, class_id, status)
+       VALUES (?, ?, ?)
        ON CONFLICT(student_id, class_id) DO UPDATE SET
-         status = excluded.status,
-         joined_ago = excluded.joined_ago`,
-      [studentId, classId, status, joinedAgo || 'Baru saja', now]
+         status = excluded.status`,
+      [studentId, classId, status]
     );
     const stu = await this.db.get('SELECT class_id FROM students WHERE id = ?', [studentId]);
     if (stu && status === 'approved' && !stu.class_id) {
@@ -418,7 +441,7 @@ class StudentRepository {
       const nextMembership = await this.db.get(
         `SELECT class_id FROM student_classes
          WHERE student_id = ? AND status = 'approved'
-         ORDER BY created_at ASC
+         ORDER BY class_id ASC
          LIMIT 1`,
         [studentId]
       );
@@ -455,8 +478,13 @@ class StudentRepository {
   }
   async updateProgress(id, patch) {
     await this.db.run(
-      'UPDATE students SET accuracy = ? WHERE id = ?',
-      [Number(patch && patch.accuracy) || 0, id]
+      'UPDATE students SET completed_packs = ?, score = ?, accuracy = ? WHERE id = ?',
+      [
+        Number(patch && patch.completedPacks) || 0,
+        Number(patch && patch.score) || 0,
+        Number(patch && patch.accuracy) || 0,
+        id
+      ]
     );
   }
 
