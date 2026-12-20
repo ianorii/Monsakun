@@ -26,6 +26,7 @@ export default function StudentDetailClient() {
   const approvedStudents = (state.students || []).filter((s) => s.status === 'approved');
 
   const [selectedClass, setActiveClass] = useState('');
+  const [selectedPackId, setSelectedPackId] = useState('');
 
   // Ambil siswa berdasarkan parameter ?nis; jika tidak cocok, fallback ke siswa approved pertama.
   const activeStudent =
@@ -42,16 +43,63 @@ export default function StudentDetailClient() {
         classIds[0] ||
         '';
 
-  const histList = (activeStudent && activeStudent.history) || [];
+  const allPacks = state.packs || [];
+  const scoringAttempts = (activeStudent && activeStudent.scoringAttempts) || [];
+
+  const attemptPackIds = new Set(scoringAttempts.map((a) => a.packId).filter(Boolean));
+  const packOptions = [];
+  const seenPackIds = new Set();
+  for (const p of allPacks) {
+    if (!p || !p.id || seenPackIds.has(p.id)) continue;
+    if (!activeClass || p.classId === activeClass || attemptPackIds.has(p.id)) {
+      seenPackIds.add(p.id);
+      packOptions.push(p);
+    }
+  }
+  for (const pid of attemptPackIds) {
+    if (!seenPackIds.has(pid)) {
+      seenPackIds.add(pid);
+      packOptions.push({ id: pid, title: pid, questions: [] });
+    }
+  }
+
+  const activePackId =
+    selectedPackId && packOptions.some((p) => p.id === selectedPackId)
+      ? selectedPackId
+      : (packOptions.find((p) => attemptPackIds.has(p.id)) || packOptions[0] || {}).id || '';
+
+  const activePack = packOptions.find((p) => p.id === activePackId) || null;
+  const questionOrderMap = {};
+  if (activePack && Array.isArray(activePack.questions)) {
+    activePack.questions.forEach((q, idx) => {
+      if (q && q.id) {
+        questionOrderMap[q.id] = Number(q.orderNo) || idx + 1;
+      }
+    });
+  }
+
+  const filteredAttempts = scoringAttempts
+    .filter((a) => (!activePackId || a.packId === activePackId))
+    .map((a) => {
+      const qNo = questionOrderMap[a.questionId] || null;
+      const isOk = a.isCorrect === true || a.isCorrect === 1 || a.isCorrect === '1';
+      return {
+        id: `${a.id || ''}_${a.questionId}_${a.attemptNo}`,
+        questionNo: qNo,
+        attemptNo: Number(a.attemptNo) || 1,
+        isCorrect: isOk,
+        result: isOk ? 'Tepat' : 'Salah',
+      };
+    })
+    .sort((a, b) => {
+      const qDiff = (a.questionNo || 9999) - (b.questionNo || 9999);
+      if (qDiff !== 0) return qDiff;
+      return a.attemptNo - b.attemptNo;
+    });
+
   const overallScoring = activeStudent
-    ? calculateOverallScoring({ packs: state.packs || [], attempts: activeStudent.scoringAttempts || [] })
+    ? calculateOverallScoring({ packs: allPacks, attempts: scoringAttempts })
     : { totalScore: 0 };
-  const studentClassLabel =
-    activeStudent && activeStudent.classId && classes[activeStudent.classId] && classes[activeStudent.classId].label
-      ? classes[activeStudent.classId].label
-      : activeStudent && activeStudent.classId
-        ? `Kelas ${activeStudent.classId}`
-        : '';
 
   return (
     <TeacherLayout activeNav="students" activeClass={activeClass} onClassChange={setActiveClass}>
@@ -86,34 +134,53 @@ export default function StudentDetailClient() {
       </header>
 
       <section className="flex flex-col gap-gutter-md">
-        <h2 className="font-headline text-headline-md text-on-surface">Riwayat</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+          <h2 className="font-headline text-headline-md text-on-surface">Riwayat</h2>
+          {packOptions.length > 0 && (
+            <select
+              id="history-pack-select"
+              aria-label="Pilih paket soal"
+              value={activePackId}
+              onChange={(e) => setSelectedPackId(e.target.value)}
+              className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] rounded-full border-2 border-ink bg-surface-container-lowest text-ink px-4 py-2 font-label text-[14px] cursor-pointer focus:outline-none"
+            >
+              {packOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title || p.id}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
 
         <div className="sticker-card bg-surface-container-lowest rounded-xl overflow-hidden">
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full table-fixed text-left border-collapse">
               <thead className="bg-surface-container-low border-b-[3px] border-ink">
                 <tr>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Waktu</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Paket &amp; Soal</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Percobaan</th>
-                  <th scope="col" className="px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Hasil</th>
+                  <th scope="col" className="w-1/3 px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Soal</th>
+                  <th scope="col" className="w-1/3 px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Percobaan</th>
+                  <th scope="col" className="w-1/3 px-gutter-lg py-gutter-md font-label text-body-md font-semibold text-on-surface">Hasil</th>
                 </tr>
               </thead>
               <tbody id="history-tbody" className="divide-y divide-outline-variant text-body-lg">
-                {histList.length === 0 ? (
+                {filteredAttempts.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                      {activeStudent ? 'Belum ada riwayat pengerjaan terbaru.' : 'Belum ada siswa di kelas ini.'}
+                    <td colSpan={3} className="px-gutter-lg py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
+                      {activeStudent ? 'Belum ada riwayat pengerjaan untuk paket ini.' : 'Belum ada siswa di kelas ini.'}
                     </td>
                   </tr>
                 ) : (
-                  histList.map((h, i) => {
-                    const ok = h.result === 'Tepat';
+                  filteredAttempts.map((h) => {
+                    const ok = h.isCorrect;
                     return (
-                      <tr key={i}>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface-variant tabular-nums">{h.time}</td>
-                        <td className="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">{h.pack}</td>
-                        <td className="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">{h.tries}</td>
+                      <tr key={h.id}>
+                        <td className="px-gutter-lg py-gutter-md font-title text-body-lg font-semibold text-on-surface tabular-nums">
+                          {h.questionNo != null ? h.questionNo : '—'}
+                        </td>
+                        <td className="px-gutter-lg py-gutter-md font-body text-body-lg text-on-surface tabular-nums">
+                          Ke-{h.attemptNo}
+                        </td>
                         <td className="px-gutter-lg py-gutter-md">
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full ${
@@ -135,34 +202,33 @@ export default function StudentDetailClient() {
           </div>
 
           <ul id="history-mobile-list" className="md:hidden divide-y-2 divide-outline-variant">
-            {histList.length === 0 ? (
+            {filteredAttempts.length === 0 ? (
               <li className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-on-surface-variant">
-                {activeStudent ? 'Belum ada riwayat pengerjaan terbaru.' : 'Belum ada siswa di kelas ini.'}
+                {activeStudent ? 'Belum ada riwayat pengerjaan untuk paket ini.' : 'Belum ada siswa di kelas ini.'}
               </li>
             ) : (
-              histList.map((h, i) => {
-                const ok = h.result === 'Tepat';
+              filteredAttempts.map((h) => {
+                const ok = h.isCorrect;
                 return (
-                  <li key={i} className="p-gutter-md flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-title text-title-md text-on-surface">{h.pack}</p>
-                        <p className="font-body text-[14px] text-on-surface-variant">{h.pattern}</p>
-                      </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full ${
-                          ok ? 'bg-secondary-container text-on-secondary-container' : 'bg-error-container text-on-error-container'
-                        } border-2 border-ink px-2.5 py-0.5 font-label text-[13px] font-semibold shrink-0`}
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          {ok ? 'check_circle' : 'warning'}
-                        </span>
-                        <span>{h.result}</span>
-                      </span>
+                  <li key={h.id} className="p-gutter-md flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-title text-title-md text-on-surface tabular-nums">
+                        Soal {h.questionNo != null ? h.questionNo : '—'}
+                      </p>
+                      <p className="font-body text-[14px] text-on-surface-variant tabular-nums">
+                        Percobaan Ke-{h.attemptNo}
+                      </p>
                     </div>
-                    <p className="font-body text-[14px] text-on-surface-variant tabular-nums">
-                      {h.time} · {h.tries}
-                    </p>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full ${
+                        ok ? 'bg-secondary-container text-on-secondary-container' : 'bg-error-container text-on-error-container'
+                      } border-2 border-ink px-2.5 py-0.5 font-label text-[13px] font-semibold shrink-0`}
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {ok ? 'check_circle' : 'warning'}
+                      </span>
+                      <span>{h.result}</span>
+                    </span>
                   </li>
                 );
               })
