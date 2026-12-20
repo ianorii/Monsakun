@@ -190,7 +190,7 @@ export default function StudentLayout({ activeNav, rankHref, classId, children }
       )}
 
       {/* Sidebar desktop */}
-      <aside className="hidden lg:flex lg:w-64 shrink-0 sidebar-grad border-r-[3px] border-ink p-gutter-lg flex-col min-h-dvh lg:sticky lg:top-0 lg:h-dvh">
+      <aside className="hidden lg:flex lg:w-64 shrink-0 sidebar-grad border-r-[3px] border-ink p-gutter-lg flex-col lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto">
         {sidebarContent(false)}
       </aside>
 

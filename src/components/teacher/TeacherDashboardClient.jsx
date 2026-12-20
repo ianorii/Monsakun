@@ -375,7 +375,6 @@ export default function TeacherDashboardClient() {
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-ceri hover:bg-error text-on-error px-4 py-2 min-h-[44px] font-label text-[14px] cursor-pointer transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                      {/* <span>Hapus</span> */}
                     </button>
                   </div>
                 </article>

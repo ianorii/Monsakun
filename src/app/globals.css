@@ -129,6 +129,14 @@
   --transition-duration-stage-shift: 300ms;
 }
 
+@layer base {
+  html,
+  body {
+    background-color: #FFEFA8;
+    overscroll-behavior-y: none;
+  }
+}
+
 .material-symbols-outlined,
 .material-symbols-rounded,
 .material-symbols-sharp,
