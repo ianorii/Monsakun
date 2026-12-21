@@ -155,6 +155,38 @@ class PackRepository {
     return this._mapPackRow(row, questionsByPack[id] || []);
   }
 
+  // Menghasilkan ID paket berurutan P001, P002, ..., P999, P1000, dst.
+  async generateNextPackId() {
+    const rows = await this.db.all('SELECT id FROM packs');
+    let maxNum = 0;
+    for (const row of rows) {
+      const m = /^P(\d+)$/i.exec(String(row.id || '').trim());
+      if (m) {
+        const num = Number(m[1]);
+        if (Number.isInteger(num) && num > maxNum) maxNum = num;
+      }
+    }
+    return 'P' + String(maxNum + 1).padStart(3, '0');
+  }
+
+  // Menghasilkan daftar ID soal berurutan Q001, Q002, ..., Q999, Q1000, dst.
+  async generateNextQuestionIds(count = 1) {
+    const rows = await this.db.all('SELECT id FROM pack_questions');
+    let maxNum = 0;
+    for (const row of rows) {
+      const m = /^Q(\d+)$/i.exec(String(row.id || '').trim());
+      if (m) {
+        const num = Number(m[1]);
+        if (Number.isInteger(num) && num > maxNum) maxNum = num;
+      }
+    }
+    const ids = [];
+    for (let i = 1; i <= Math.max(0, Number(count) || 0); i++) {
+      ids.push('Q' + String(maxNum + i).padStart(3, '0'));
+    }
+    return ids;
+  }
+
   async create(pack) {
     const now = Date.now();
     const questions = Array.isArray(pack.questions) && pack.questions.length > 0

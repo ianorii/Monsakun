@@ -167,10 +167,16 @@ class PackService {
       }
     }
 
-    const packId = existing ? existing.id : ('p_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+    let packId = existing ? existing.id : await this.packRepo.generateNextPackId();
+    if (!existing) {
+      while (await this.packRepo.findById(packId)) {
+        const num = Number(packId.slice(1)) || 0;
+        packId = 'P' + String(num + 1).padStart(3, '0');
+      }
+    }
     const rawQuestions = Array.isArray(questions) && questions.length > 0
       ? questions
-      : [{ id: `${packId}_q1`, eq, pattern, instruction, hint, options, answerKeys }];
+      : [{ id: '', eq, pattern, instruction, hint, options, answerKeys }];
 
     if (rawQuestions.length > MAX_QUESTIONS_PER_PACK) {
       throw new ValidationError(`Maksimal ${MAX_QUESTIONS_PER_PACK} soal per paket.`);
@@ -183,6 +189,18 @@ class PackService {
     if (isStrict && rawQuestions.length < MIN_QUESTIONS_PER_PACK) {
       throw new ValidationError(`Paket minimal berisi ${MIN_QUESTIONS_PER_PACK} soal sebelum diterbitkan.`);
     }
+
+    const existingQuestionIds = new Set(
+      (existing && Array.isArray(existing.questions) ? existing.questions : []).map((q) => q.id)
+    );
+    const newQuestionCount = rawQuestions.filter((rawQ) => {
+      const rawId = String((rawQ && rawQ.id) || '').trim();
+      return !rawId || !existingQuestionIds.has(rawId);
+    }).length;
+    const nextQuestionIds = newQuestionCount > 0
+      ? await this.packRepo.generateNextQuestionIds(newQuestionCount)
+      : [];
+    let nextQCursor = 0;
 
     const cleanQuestions = rawQuestions.map((rawQ, idx) => {
       const qNum = idx + 1;
@@ -204,7 +222,9 @@ class PackService {
       }
 
       const rawId = String((rawQ && rawQ.id) || '').trim();
-      const qId = rawId || `${packId}_q${qNum}_${Date.now().toString(36).slice(-4)}`;
+      const qId = rawId && existingQuestionIds.has(rawId)
+        ? rawId
+        : nextQuestionIds[nextQCursor++];
       const qInstruction = String((rawQ && rawQ.instruction) || '').trim();
       return {
         id: qId,
