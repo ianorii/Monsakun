@@ -133,8 +133,8 @@ export default function StudentDashboardClient() {
 
   const activePackObj = solvedPacks.find((p) => p.id === selectedPackKey);
   const rankHref = activePackObj
-    ? `/leaderboard?packId=${encodeURIComponent(activePackObj.id)}`
-    : '/leaderboard';
+    ? `/student/leaderboard?packId=${encodeURIComponent(activePackObj.id)}`
+    : '/student/leaderboard';
   const leaderboardRows = hasSolvedAnyPack ? getLeaderboard(stuClass, selectedPackKey).slice(0, 5) : [];
 
   const classLabel =
@@ -318,7 +318,7 @@ export default function StudentDashboardClient() {
                   const isCompleted = sc.isCompleted;
                   const isInProgress = !isCompleted && sc.status === 'Sedang mengerjakan';
                   const totalQ = sc.totalQuestions || (Array.isArray(pk.questions) ? pk.questions.length : 0);
-                  const playUrl = `/story-puzzle?packId=${encodeURIComponent(pk.id)}`;
+                  const playUrl = `/student/story-puzzle?packId=${encodeURIComponent(pk.id)}`;
                   const showStats = isCompleted || isInProgress;
 
                   const actionLabel = isCompleted ? 'Lihat hasil' : isInProgress ? 'Lanjutkan' : 'Mulai';

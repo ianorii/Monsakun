@@ -480,7 +480,7 @@ export default function StoryPuzzleClient() {
           </div>
           {currentStudent && (
             <Link
-              href="/profile"
+              href="/student/profile"
               className="inline-flex items-center justify-center leading-none rounded-full bg-surface-container-lowest border-[3px] border-ink p-1 min-w-[44px] min-h-[44px] text-on-surface"
               title="Ganti Foto Profil"
               aria-label="Ganti Foto Profil"

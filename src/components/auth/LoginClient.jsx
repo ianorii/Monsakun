@@ -137,7 +137,7 @@ export default function LoginClient() {
     try {
       await enterDemo();
     } catch {}
-    router.push('/story-puzzle?demo=1');
+    router.push('/student/story-puzzle?demo=1');
   }
 
   // Validasi form masuk guru dan sorot kedua input bila kredensial tidak cocok.

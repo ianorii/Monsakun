@@ -350,7 +350,7 @@ export default function TeacherDashboardClient() {
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                     </Link>
                     <Link
-                      href={`/story-puzzle?preview=1&packId=${encodeURIComponent(p.id)}`}
+                      href={`/student/story-puzzle?preview=1&packId=${encodeURIComponent(p.id)}`}
                       className="sticker-btn-sm inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-container-lowest text-ink px-4 py-2 min-h-[44px] font-label text-[14px] transition-transform duration-press"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>

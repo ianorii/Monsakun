@@ -404,7 +404,7 @@ export default function QuestionEditorClient() {
   }
 
   const previewUrl = targetPack
-    ? `/story-puzzle?preview=1&packId=${encodeURIComponent(targetPack.id)}`
+    ? `/student/story-puzzle?preview=1&packId=${encodeURIComponent(targetPack.id)}`
     : '/teacher';
 
   if (!reqPackId || (ready && !targetPack)) {

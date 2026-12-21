@@ -243,7 +243,7 @@ export default function StudentLeaderboardClient() {
     const params = new URLSearchParams();
     if (nextClassId) params.set('classId', nextClassId);
     params.set('packId', nextPackId || 'all');
-    router.replace(`/leaderboard?${params.toString()}`, { scroll: false });
+    router.replace(`/student/leaderboard?${params.toString()}`, { scroll: false });
   }
 
   // Saat pindah kelas, reset pilihan paket ke agregat keseluruhan.

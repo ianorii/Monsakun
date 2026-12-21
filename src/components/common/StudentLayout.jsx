@@ -37,7 +37,7 @@ export default function StudentLayout({
   const studentDisplay = currentStudent
     ? currentStudent.username || currentStudent.name || "Siswa"
     : "Siswa";
-  const resolvedRankHref = rankHref || "/leaderboard";
+  const resolvedRankHref = rankHref || "/student/leaderboard";
 
   const navItems = [
     { key: "home", to: "/student", icon: "home", label: "Beranda" },
@@ -131,7 +131,7 @@ export default function StudentLayout({
 
       <div className="flex flex-col gap-gutter-sm">
         <Link
-          href="/profile"
+          href="/student/profile"
           title="Ganti Foto Profil"
           aria-label="Ganti Foto Profil"
           onClick={() => setDrawerOpen(false)}
