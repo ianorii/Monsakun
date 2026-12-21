@@ -12,7 +12,6 @@ const { ValidationError, NotFoundError } = require('../utils/errors');
 const {
   PENALTY_PER_WRONG_ATTEMPT,
   calculatePackScoring,
-  calculateOverallScoring,
 } = require('../utils/scoring');
 
 // Format baru memakai daftar opsi dan kunci jawaban bernomor (1-based) alih-alih kartu legacy.
@@ -51,9 +50,6 @@ class PuzzleService {
     }
 
     const targetQId = targetQuestion.id;
-    const questionLabel = packQuestions.length > 1
-      ? `${pack.title} (Soal ${targetQuestion.orderNo || 1}/${packQuestions.length}) · ${targetQuestion.eq}`
-      : `${pack.title} · ${targetQuestion.eq}`;
     const durationSec = Math.max(5, Number(elapsedSec) || 60);
     const useNewFormat = isNewFormatQuestion(targetQuestion);
 
@@ -109,19 +105,7 @@ class PuzzleService {
           key.every((num, idx) => Number(num) === submittedAnswer[idx])
       );
     } else {
-      if (!Array.isArray(slotCardIds) || slotCardIds.length !== 3 || slotCardIds.some((id) => !id)) {
-        throw new ValidationError('Pasang 3 kartu cerita dulu sebelum diperiksa ya!');
-      }
-      submittedAnswer = slotCardIds.slice();
-      const allCards = (targetQuestion.cards || []).concat(targetQuestion.decoys || []);
-      slotTexts = slotCardIds.map((cid) => {
-        const found = allCards.find((c) => c.id === cid);
-        return found ? found.text : '';
-      });
-      isCorrect =
-        slotCardIds[0] === targetQuestion.correctOrder[0] &&
-        slotCardIds[1] === targetQuestion.correctOrder[1] &&
-        slotCardIds[2] === targetQuestion.correctOrder[2];
+      throw new ValidationError('Format soal tidak didukung. Pastikan soal memiliki opsi dan kunci jawaban yang valid.');
     }
 
     const penaltyAdded = isCorrect ? 0 : PENALTY_PER_WRONG_ATTEMPT;
@@ -160,11 +144,6 @@ class PuzzleService {
         attemptNo,
         answer: submittedAnswer,
         isCorrect,
-        time: 'Baru saja',
-        pack: questionLabel,
-        pattern: targetQuestion.pattern || pack.pattern || '',
-        tries: `Ke-${attemptNo}`,
-        result: isCorrect ? 'Tepat' : 'Salah',
         createdAt: now
       });
 
@@ -186,15 +165,6 @@ class PuzzleService {
         bestTimeSec: durationSec,
         attempts: qState.attemptsCount || attemptNo,
         solved: isCorrect
-      });
-
-      const allPacks = await this.packRepo.findAll();
-      const allStudentAttempts = await this.studentRepo.getScoringAttempts(student.id);
-      const overall = calculateOverallScoring({ packs: allPacks, attempts: allStudentAttempts });
-      await this.studentRepo.updateProgress(student.id, {
-        completedPacks: overall.completedPacksCount,
-        score: overall.totalScore,
-        accuracy: overall.avgAccuracy !== null ? overall.avgAccuracy : nextScoring.accuracy
       });
 
       updatedStudent = await this.studentRepo.findById(student.id, false);

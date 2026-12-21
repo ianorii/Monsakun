@@ -17,6 +17,24 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
+function formatAttemptTimeLabel(createdAt) {
+  const ts = Number(createdAt) || 0;
+  if (!ts) return '-';
+  const diffSec = Math.floor((Date.now() - ts) / 1000);
+  if (diffSec < 60) return 'Baru saja';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} jam lalu`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 7) return `${diffDay} hari lalu`;
+  return new Date(ts).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
 class StudentRepository {
   constructor(db) {
     this.db = db;
@@ -79,11 +97,12 @@ class StudentRepository {
     const avatarSrc = row.avatar_src || '';
     const avatarType = avatarSrc ? (avatarSrc.startsWith('data:') ? 'upload' : 'preset') : 'initial';
     const primaryMembership = memberships.find((m) => m.classId === (row.sc_class_id || row.class_id)) || memberships[0] || null;
-    const totalPoints = Math.max(
-      Number(row.score) || 0,
-      Object.values(packStats).reduce((sum, st) => sum + (Number(st.points) || 0), 0)
-    );
-    const completedPacks = Math.max(Number(row.completed_packs) || 0, solvedProblemIds.length);
+    const totalPoints = Object.values(packStats).reduce((sum, st) => sum + (Number(st.points) || 0), 0);
+    const completedPacks = solvedProblemIds.length;
+    const attemptedStats = Object.values(questionStats).filter((q) => Number(q.attempts) > 0);
+    const accuracy = attemptedStats.length > 0
+      ? Math.round(attemptedStats.reduce((sum, q) => sum + (Number(q.accuracy) || 0), 0) / attemptedStats.length)
+      : 0;
     const totalPacks = Object.keys(packQuestionCounts || {}).length || 15;
     const dto = {
       id: row.id,
@@ -101,7 +120,7 @@ class StudentRepository {
       score: totalPoints,
       doneCount: completedPacks,
       totalCount: totalPacks,
-      accuracy: Number(row.accuracy) || 0,
+      accuracy,
       weeklyPoints: totalPoints,
       totalPoints,
       avgTimeSec: 0,
@@ -183,20 +202,48 @@ class StudentRepository {
   }
 
   async _loadHistoryMap(studentId = null) {
+    const baseSelect = `
+      SELECT
+        ah.student_id,
+        ah.pack_id,
+        ah.question_id,
+        ah.attempt_no,
+        ah.is_correct,
+        ah.created_at,
+        p.title AS pack_title,
+        pq.order_no AS question_order_no,
+        pq.eq AS question_eq,
+        pq.pattern AS question_pattern
+      FROM attempt_history ah
+      LEFT JOIN packs p ON p.id = ah.pack_id
+      LEFT JOIN pack_questions pq ON pq.id = ah.question_id
+    `;
     const sql = studentId
-      ? 'SELECT * FROM attempt_history WHERE student_id = ? ORDER BY created_at DESC, id DESC LIMIT 20'
-      : 'SELECT * FROM attempt_history ORDER BY created_at DESC, id DESC';
+      ? `${baseSelect} WHERE ah.student_id = ? ORDER BY ah.created_at DESC, ah.id DESC LIMIT 20`
+      : `${baseSelect} ORDER BY ah.created_at DESC, ah.id DESC`;
     const rows = await this.db.all(sql, studentId ? [studentId] : []);
     const byStudent = {};
     for (const r of rows) {
       if (!byStudent[r.student_id]) byStudent[r.student_id] = [];
       if (byStudent[r.student_id].length < 20) {
+        const packTitle = r.pack_title || r.pack_id || '';
+        const packLabel = r.question_eq
+          ? (r.question_order_no
+              ? `${packTitle} (Soal ${r.question_order_no}) · ${r.question_eq}`
+              : `${packTitle} · ${r.question_eq}`)
+          : packTitle;
+        const attemptNo = Number(r.attempt_no) || 0;
+        const resultLabel = Number(r.is_correct) === 1
+          ? 'Tepat'
+          : Number(r.is_correct) === 0
+            ? 'Salah'
+            : '-';
         byStudent[r.student_id].push({
-          time: r.time_label,
-          pack: r.pack_label,
-          pattern: r.pattern,
-          tries: r.tries,
-          result: r.result
+          time: formatAttemptTimeLabel(r.created_at),
+          pack: packLabel,
+          pattern: r.question_pattern || '',
+          tries: attemptNo > 0 ? `Ke-${attemptNo}` : '-',
+          result: resultLabel
         });
       }
     }
@@ -373,8 +420,8 @@ class StudentRepository {
     const cleanUsername = String(student.username || '').trim();
     await this.db.run(
       `INSERT INTO students (
-        id, username, password_hash, name, class_id, avatar_src, avatar_bg, completed_packs, score, accuracy
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, username, password_hash, name, class_id, avatar_src, avatar_bg
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         student.id,
         cleanUsername,
@@ -382,10 +429,7 @@ class StudentRepository {
         student.name,
         student.classId || '',
         student.avatarSrc || '',
-        student.avatarBg || 'bg-lima',
-        Number(student.completedPacks) || 0,
-        Number(student.score) || 0,
-        Number(student.accuracy) || 0
+        student.avatarBg || 'bg-lima'
       ]
     );
     if (student.classId) {
@@ -476,17 +520,6 @@ class StudentRepository {
       [passwordHash, id]
     );
   }
-  async updateProgress(id, patch) {
-    await this.db.run(
-      'UPDATE students SET completed_packs = ?, score = ?, accuracy = ? WHERE id = ?',
-      [
-        Number(patch && patch.completedPacks) || 0,
-        Number(patch && patch.score) || 0,
-        Number(patch && patch.accuracy) || 0,
-        id
-      ]
-    );
-  }
 
   async upsertQuestionStat(studentId, questionId, packId, stat) {
     await this.db.run(
@@ -510,9 +543,8 @@ class StudentRepository {
       : (entry.isCorrect ? 1 : 0);
     await this.db.run(
       `INSERT INTO attempt_history (
-        student_id, pack_id, question_id, attempt_no, answer_json, is_correct,
-        pack_label, pattern, tries, result, time_label, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        student_id, pack_id, question_id, attempt_no, answer_json, is_correct, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         studentId,
         entry.packId || '',
@@ -520,11 +552,6 @@ class StudentRepository {
         entry.attemptNo !== undefined && entry.attemptNo !== null ? Number(entry.attemptNo) : null,
         entry.answer !== undefined && entry.answer !== null ? JSON.stringify(entry.answer) : null,
         isCorrectVal,
-        entry.pack,
-        entry.pattern,
-        entry.tries,
-        entry.result,
-        entry.time,
         createdAt
       ]
     );

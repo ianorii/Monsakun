@@ -3,7 +3,7 @@
  * Filename   : route.js
  * Programmer : Moh Arya Dhinata
  * Email      : mohammad.aryadhhinata52@student.upi.edu
- * Description: Endpoint GET untuk memeriksa kesiapan server dan koneksi basis data.
+ * Description: Endpoint GET untuk memeriksa kesiapan server dan koneksi database.
  */
 
 import { NextResponse } from 'next/server';

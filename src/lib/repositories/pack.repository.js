@@ -34,40 +34,28 @@ class PackRepository {
       instruction: row.instruction || '',
       hint: row.hint || '',
       options: safeJsonParse(row.options_json, []),
-      answerKeys: safeJsonParse(row.answer_keys_json, []),
-      correctOrder: safeJsonParse(row.correct_order_json, ['c1', 'c2', 'c3']),
-      cards: safeJsonParse(row.cards_json, []),
-      decoys: safeJsonParse(row.decoys_json, [])
+      answerKeys: safeJsonParse(row.answer_keys_json, [])
     };
   }
 
   _mapPackRow(row, questions = []) {
     if (!row) return null;
-    const mappedQuestions = Array.isArray(questions) && questions.length > 0
-      ? questions
-      : [{
-          id: `${row.id}_q1`,
-          packId: row.id,
-          orderNo: 1,
-          eq: row.eq || '',
-          eqHtml: row.eq_html || '',
-          pattern: row.pattern || '',
-          instruction: row.instruction || '',
-          hint: row.hint || '',
-          options: safeJsonParse(row.options_json, []),
-          answerKeys: safeJsonParse(row.answer_keys_json, []),
-          correctOrder: safeJsonParse(row.correct_order_json, ['c1', 'c2', 'c3']),
-          cards: safeJsonParse(row.cards_json, []),
-          decoys: safeJsonParse(row.decoys_json, [])
-        }];
-
-    const primary = mappedQuestions[0];
+    const mappedQuestions = Array.isArray(questions) ? questions : [];
+    const primary = mappedQuestions[0] || {
+      eq: '',
+      eqHtml: '',
+      pattern: '',
+      instruction: '',
+      hint: '',
+      options: [],
+      answerKeys: []
+    };
     return {
       id: row.id,
       title: row.title,
       classId: row.class_id,
       status: row.status,
-      // Field tingkat paket tetap disinkronkan dengan soal pertama agar tampilan lama tetap kompatibel.
+      // Field tingkat paket diambil dari soal pertama agar tampilan tetap kompatibel.
       eq: primary.eq,
       eqHtml: primary.eqHtml,
       pattern: primary.pattern,
@@ -75,9 +63,6 @@ class PackRepository {
       hint: primary.hint,
       options: primary.options,
       answerKeys: primary.answerKeys,
-      correctOrder: primary.correctOrder,
-      cards: primary.cards,
-      decoys: primary.decoys,
       questionCount: mappedQuestions.length,
       questions: mappedQuestions
     };
@@ -101,7 +86,7 @@ class PackRepository {
 
   async _syncPackQuestions(packId, questions, now) {
     const existingRows = await this.db.all(
-      'SELECT id, correct_order_json, cards_json, decoys_json FROM pack_questions WHERE pack_id = ?',
+      'SELECT id FROM pack_questions WHERE pack_id = ?',
       [packId]
     );
     const existingMap = new Map(existingRows.map((r) => [r.id, r]));
@@ -141,13 +126,11 @@ class PackRepository {
         await this.db.run(
           `INSERT INTO pack_questions (
             id, pack_id, order_no, eq, eq_html, pattern, instruction, hint,
-            options_json, answer_keys_json, correct_order_json, cards_json, decoys_json,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            options_json, answer_keys_json, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             q.id, packId, orderNo, q.eq, q.eqHtml, q.pattern, q.instruction, q.hint,
             JSON.stringify(q.options || []), JSON.stringify(q.answerKeys || []),
-            '[]', '[]', '[]',
             now, now
           ]
         );
@@ -186,22 +169,11 @@ class PackRepository {
           options: pack.options || [],
           answerKeys: pack.answerKeys || []
         }];
-    const primary = questions[0];
-
     await this.db.transaction(async () => {
       await this.db.run(
-        `INSERT INTO packs (
-          id, title, class_id, status, eq, eq_html, pattern, instruction, hint,
-          options_json, answer_keys_json, correct_order_json, cards_json, decoys_json,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          pack.id, pack.title, pack.classId, pack.status,
-          primary.eq, primary.eqHtml, primary.pattern, primary.instruction, primary.hint,
-          JSON.stringify(primary.options || []), JSON.stringify(primary.answerKeys || []),
-          '[]', '[]', '[]',
-          now, now
-        ]
+        `INSERT INTO packs (id, title, class_id, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [pack.id, pack.title, pack.classId, pack.status, now, now]
       );
       await this._syncPackQuestions(pack.id, questions, now);
     });
@@ -222,22 +194,12 @@ class PackRepository {
           options: pack.options || [],
           answerKeys: pack.answerKeys || []
         }];
-    const primary = questions[0];
 
     await this.db.transaction(async () => {
-      // Jangan timpa kolom lama (correct_order_json, cards_json, decoys_json) agar data lama tidak hilang diam-diam.
       await this.db.run(
-        `UPDATE packs SET
-          title = ?, class_id = ?, status = ?, eq = ?, eq_html = ?,
-          pattern = ?, instruction = ?, hint = ?,
-          options_json = ?, answer_keys_json = ?, updated_at = ?
+        `UPDATE packs SET title = ?, class_id = ?, status = ?, updated_at = ?
          WHERE id = ?`,
-        [
-          pack.title, pack.classId, pack.status,
-          primary.eq, primary.eqHtml, primary.pattern, primary.instruction, primary.hint,
-          JSON.stringify(primary.options || []), JSON.stringify(primary.answerKeys || []),
-          now, id
-        ]
+        [pack.title, pack.classId, pack.status, now, id]
       );
       await this._syncPackQuestions(id, questions, now);
     });

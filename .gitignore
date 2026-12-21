@@ -47,3 +47,4 @@ next-env.d.ts
 
 # sql
 data.sql
+migrations

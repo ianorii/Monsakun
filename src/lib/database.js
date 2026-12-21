@@ -34,10 +34,7 @@ CREATE TABLE IF NOT EXISTS students (
   name TEXT NOT NULL,
   class_id TEXT NOT NULL DEFAULT '',
   avatar_src TEXT NOT NULL DEFAULT '',
-  avatar_bg TEXT NOT NULL DEFAULT 'bg-lima',
-  completed_packs INTEGER NOT NULL DEFAULT 0,
-  score INTEGER NOT NULL DEFAULT 0,
-  accuracy INTEGER NOT NULL DEFAULT 0
+  avatar_bg TEXT NOT NULL DEFAULT 'bg-lima'
 );
 
 CREATE TABLE IF NOT EXISTS student_classes (
@@ -52,16 +49,6 @@ CREATE TABLE IF NOT EXISTS packs (
   title TEXT NOT NULL,
   class_id TEXT NOT NULL REFERENCES classes(id),
   status TEXT NOT NULL DEFAULT 'Draf',
-  eq TEXT NOT NULL DEFAULT '',
-  eq_html TEXT NOT NULL DEFAULT '',
-  pattern TEXT NOT NULL DEFAULT '',
-  instruction TEXT NOT NULL DEFAULT '',
-  hint TEXT NOT NULL DEFAULT '',
-  correct_order_json TEXT NOT NULL DEFAULT '[]',
-  cards_json TEXT NOT NULL DEFAULT '[]',
-  decoys_json TEXT NOT NULL DEFAULT '[]',
-  options_json TEXT NOT NULL DEFAULT '[]',
-  answer_keys_json TEXT NOT NULL DEFAULT '[]',
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL
 );
@@ -77,9 +64,6 @@ CREATE TABLE IF NOT EXISTS pack_questions (
   hint TEXT NOT NULL DEFAULT '',
   options_json TEXT NOT NULL DEFAULT '[]',
   answer_keys_json TEXT NOT NULL DEFAULT '[]',
-  correct_order_json TEXT NOT NULL DEFAULT '[]',
-  cards_json TEXT NOT NULL DEFAULT '[]',
-  decoys_json TEXT NOT NULL DEFAULT '[]',
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL
 );
@@ -107,11 +91,6 @@ CREATE TABLE IF NOT EXISTS attempt_history (
   attempt_no INTEGER,
   answer_json TEXT,
   is_correct INTEGER,
-  pack_label TEXT NOT NULL,
-  pattern TEXT NOT NULL,
-  tries TEXT NOT NULL,
-  result TEXT NOT NULL,
-  time_label TEXT NOT NULL,
   created_at BIGINT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -231,10 +210,6 @@ async function createConnection(optionsOrDatabaseUrl) {
   });
   const pgWrapper = new MonsakunPgDatabase(pool);
   await pgWrapper.exec(PG_SCHEMA_SQL);
-  await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS options_json TEXT NOT NULL DEFAULT '[]';");
-  await pgWrapper.exec("ALTER TABLE packs ADD COLUMN IF NOT EXISTS answer_keys_json TEXT NOT NULL DEFAULT '[]';");
-  await pgWrapper.exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS completed_packs INTEGER NOT NULL DEFAULT 0;");
-  await pgWrapper.exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS score INTEGER NOT NULL DEFAULT 0;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT '';");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS attempt_no INTEGER;");
   await pgWrapper.exec("ALTER TABLE attempt_history ADD COLUMN IF NOT EXISTS answer_json TEXT;");
@@ -242,22 +217,6 @@ async function createConnection(optionsOrDatabaseUrl) {
   await pgWrapper.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS uq_pack_questions_pack_order
     ON pack_questions(pack_id, order_no);
-  `);
-  // Salin paket soal lama ke tabel pack_questions tanpa membuat duplikat.
-  await pgWrapper.exec(`
-    INSERT INTO pack_questions (
-      id, pack_id, order_no, eq, eq_html, pattern, instruction, hint,
-      options_json, answer_keys_json, correct_order_json, cards_json, decoys_json,
-      created_at, updated_at
-    )
-    SELECT
-      p.id || '_q1', p.id, 1, p.eq, p.eq_html, p.pattern, p.instruction, p.hint,
-      p.options_json, p.answer_keys_json, p.correct_order_json, p.cards_json, p.decoys_json,
-      p.created_at, p.updated_at
-    FROM packs p
-    WHERE NOT EXISTS (
-      SELECT 1 FROM pack_questions pq WHERE pq.pack_id = p.id
-    );
   `);
   return pgWrapper;
 }
